@@ -5506,12 +5506,24 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
   by the face's light at each one's position (pale pink-white against the night, the fog and the trees; dark only in front
   of the bright face; fainter in the mist), each on its own loose orbit with a wing beat and a short smear when quick;
   drawn at the photo's resolution with its grain, about 22 fps, on one canvas over the light's region only.
+  Seventh pass (the owner: the moths "jitter in place rapidly", the ones in front of the board were darker than it, and
+  "the text also still doesn't fit the spot on the billboard, quite frankly I'm very disappointed"; the clock had laid out
+  four digit places with a blank leading one, so short times sat against the right edge). The clock: a 25 × 9 dot panel
+  on the face's homography; only the characters shown are laid out, centred (every time is 19 or 23 dots wide, so "1:00"
+  and "9:01" get three dark columns each side, "10:10" and "12:59" one), the middle 7 rows lit, one dark row top and
+  bottom, the same size for every time; checked at 4× at 2560 and 1400 for 1:00, 9:01, 10:10, 12:59 (a console-only
+  test call `__suforest.timeAs('12:59')`). The moths: smooth loops and figure-eights round slowly drifting centres, some
+  swooping in to the face and out, a few looping off into the dark; steady speeds under about 1.5 m/s; the wing beat a
+  brightness flicker only; always pale, a touch brighter than the face in front of it, never dark.
 - **Forum: votes to hide** (the owner, 29 November 2026): an open vote says "N more votes required" (`votesNeeded`: the
   hide count from the server less the YESes). At the top of the forum, under the notifications, a card for each open vote
   you can still answer (not your post, not one you've voted on: `renderVotes`, `#fvotes`): "Hide post? A vote by … on a
   post by …", how many more it needs, the start of the post; pressing it opens the forum and the thread, scrolls to the
   post and outlines it (`jumpToPost`, shared with the notifications), where YES and NO are. No new calls: it's drawn from
-  the posts already loaded. Checked in the preview with a vote put in the page (the mock has none open).
+  the posts already loaded. Checked in the preview with a vote put in the page (the mock has none open). Then (the owner:
+  "There should be notifications for each vote to hide and a button to dismiss"): a card for every open vote (no cap),
+  each with a dismiss button (`.fvx`), and "Dismiss all"; dismissed ones are kept in your synced settings
+  (`tt.votedismiss`, the last 100) and the vote still shows on the post.
 - **Vercel CPU** (the owner, 28 November 2026: Hobby's 4 hours of Fluid Active CPU a month 90% used, "A lot seems to be
   coming from leaderboards … it sends a call literally every time you open it"). Active CPU counts computing, not waiting,
   so the cost is mostly calls that needn't happen:

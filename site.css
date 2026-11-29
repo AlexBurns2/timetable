@@ -584,6 +584,12 @@ html[data-gameicons="emoji"] .qtile .ico .ph{display:none}
 /* how many more YESes a vote takes, and the cards at the top of the forum for the votes you can still answer */
 .fvneed{margin-top:5px;font-size:.75rem;color:var(--muted)}
 .fvotes .fnotew b{margin-right:4px}
+.fvrow{display:flex;align-items:flex-start;gap:4px}
+.fvrow .fvcard{flex:1;min-width:0}
+.fvx{flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin-top:3px;padding:0;border:0;border-radius:999px;
+  background:none;color:var(--muted);cursor:pointer}
+.fvx:hover,.fvx:focus-visible{background:var(--panel-2);color:var(--text)}
+.fvx svg{width:15px;height:15px}
 .fvbtn:disabled:not([aria-pressed="true"]){opacity:.6}          /* the vote's over, or you've answered (yours stays marked) */
 .fvbtn[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
 .fvbtn[aria-pressed="true"] b{color:var(--accent)}

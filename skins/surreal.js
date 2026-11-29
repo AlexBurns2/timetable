@@ -551,10 +551,10 @@
       /* the moths (the owner, 29 November 2026, after photographs of insects round floodlights): a cloud of them in the
          board's light, in 3D round the face, thickest just in front of it (the side its light goes) and thinning out into
          the night past its edges. Each is lit by the face as it would be (inverse square, and the angle it's lit from), so
-         out against the dark they're pale specks in its pastel light, while the ones in front of the bright face itself
-         show as small dark shapes. They're placed and moved in metres and seen through the photograph's camera, so nearer
-         ones are a touch bigger and further ones fade into the mist. Each flutters on a small loose orbit of its own, a
-         little smeared when it's quick, as a long exposure would.
+         out against the dark they're pale specks in its pastel light, and those in front of the bright face itself catch its
+         light close to, a touch brighter than it, with a faint glow (never dark shapes). They're placed and moved in metres and seen through the photograph's camera, so nearer
+         ones are a touch bigger and further ones fade into the mist. Each flies a smooth path of its own (below), a little
+         smeared on its quicker swoops, as a long exposure would.
          Round 7's rule holds: each is a pixel or two of the photograph, drawn on its pixel grid from small soft sprites
          (made at 4x and brought down, softened as the board is), the photograph's own grain on them (a fixed grain, in the
          photograph's place, that only what's drawn takes on), and enlarged with the picture. About 22 frames a second, only
@@ -576,7 +576,7 @@
         if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) c = !c; } return c; };
       /* the sprites: a moth at a few sizes, wings open, half and shut, at a few levels of light, drawn at 4x and brought
          down to the photograph's pixels, softened (0.6 px) as the board is */
-      const LEVELS = [[46, 34, 54], [110, 92, 120], [172, 150, 182], [222, 200, 230], [252, 238, 252]];
+      const LEVELS = [[96, 80, 106], [140, 120, 150], [186, 164, 196], [226, 206, 234], [255, 248, 255]];   // (pale, the face's light: never dark)
       const SIZES = [1.1, 1.5, 2.0, 2.7], PH = [1, .6, .25];
       const sprite = (sz, ph, col) => {
         const P = 8, k = 4, big = document.createElement('canvas'); big.width = big.height = P * k; const g = big.getContext('2d');
@@ -588,53 +588,73 @@
         cx.filter = 'blur(.6px)'; cx.imageSmoothingQuality = 'high'; cx.drawImage(big, 0, 0, P, P); return c;
       };
       const SPR = SIZES.map(sz => PH.map(ph => LEVELS.map(col => sprite(sz, ph, col))));
+      const GLOW = (() => { const c = document.createElement('canvas'); c.width = c.height = 12; const g = c.getContext('2d');
+        const r = g.createRadialGradient(6, 6, 0, 6, 6, 5); r.addColorStop(0, 'rgba(255,240,255,.9)'); r.addColorStop(.4, 'rgba(255,225,250,.35)'); r.addColorStop(1, 'rgba(255,220,250,0)');
+        g.fillStyle = r; g.fillRect(0, 0, 12, 12); return c; })();
       /* the photograph's grain, fixed in its place over the region: light and dark specks that only the moths take on */
       const grainTex = sign => { const c = document.createElement('canvas'); c.width = MW; c.height = MH; const g = c.getContext('2d'), im = g.createImageData(MW, MH), d = im.data;
         for (let i = 0; i < d.length; i += 4){ const n = gauss(); const v = sign > 0 ? Math.max(0, n) : Math.max(0, -n);
           d[i] = d[i + 1] = d[i + 2] = sign > 0 ? 255 : 0; d[i + 3] = Math.min(255, v * 26); }
         g.putImageData(im, 0, 0); return c; };
       const GL = grainTex(1), GD = grainTex(-1);
-      /* the moths themselves: each its own place in the light (board metres: a along the face, y up from its middle, n out
-         in front), a small loose orbit round it, wings beating */
-      const R = Math.random, expo = m => -m * Math.log(1 - R() * .999);
+      /* the moths themselves (the owner, 29 November 2026: "they just jitter in place"): each flies a smooth path of its own
+         round the light, never a random step. In the board's metres (a along the face, y up from its middle, n out in front),
+         a loop or a figure of eight (a Lissajous path, one frequency or two to one) round a centre that itself wanders
+         slowly; now and then a slow swoop in toward the face and back out; a few on wide loops that take them off into the
+         dark and back. Each keeps its own steady, unhurried speed (well under two metres a second: on a laptop a moth
+         takes seconds to cross its patch). The wing beat is only a little flicker of its brightness. Those in front of the
+         face stay in front and those behind stay behind, so none flies through the board. */
+      const R = Math.random, expo = m => -m * Math.log(1 - R() * .999), between = (lo, hi) => lo + R() * (hi - lo);
       const moths = Array.from({ length:130 }, () => {
-        const front = R() < .62, n = front ? Math.min(VN1 - 1, expo(4.5)) : -Math.min(-VN0 - 1, .6 + expo(3.2));
-        const a = Math.max(-VA + 1, Math.min(VA - 1, (R() + R() + R() - 1.5) * 10)), y = Math.max(VY0 + 1, Math.min(VY1 - 1, (R() + R() + R() - 1.5) * 6.5));
-        return { a, y, n, r:.35 + R() * 1.1, th:R() * 6.3, w:(.5 + R() * 1.2) * (R() < .5 ? -1 : 1), tilt:R() * 6.3, jx:0, jy:0, jn:0,
-                 ph:R() * 6.3, f:10 + R() * 9, trail:[] };
+        const wide = R() < .1, front = R() < .62;
+        const Ra = wide ? between(4, 8) : between(.6, 2.4), Ry = wide ? between(1.5, 3) : between(.3, 1.4), Rn = wide ? between(1, 3) : between(.2, 1.2);
+        const Dn = between(.3, 1.2), Sw = R() < .45 ? between(1, 3.5) : 0;          // the slow wander of its centre, and its swoops in
+        const reach = Rn + Dn + .5;
+        const n0 = front ? Math.min(VN1 - 1, reach + Sw + expo(3.5)) : -Math.min(-VN0 - 1, reach + expo(2.6));
+        const a0 = Math.max(-VA + 2, Math.min(VA - 2, (R() + R() + R() - 1.5) * 9)), y0 = Math.max(VY0 + 2, Math.min(VY1 - 2, (R() + R() + R() - 1.5) * 6));
+        const w = (wide ? between(.12, .22) : between(.2, .48)) * (R() < .5 ? -1 : 1);
+        return { a0, y0, n0, Ra, Ry, Rn, Dn, Sw, w, k:R() < .4 ? 2 : 1, p:[R() * 6.3, R() * 6.3, R() * 6.3, R() * 6.3, R() * 6.3, R() * 6.3, R() * 6.3],
+                 fd:between(.04, .1), fs:between(.05, .11), ph:R() * 6.3, f:between(9, 15), trail:[] };
       });
-      /* the light on a moth from the face: inverse square from a few points over the face, as it faces them */
+      /* the light on a moth from the face: inverse square from a few points over the face, as it faces them (both sides lit) */
       const FS = []; for (const u of [-.4, 0, .4]) for (const v of [-.3, .3]) FS.push([u * BRD.fw, v * BRD.fh]);
       const lightAt = (a, y, n) => { let e = 0; for (const [fa, fy] of FS){ const da = a - fa, dy = y - fy, d2 = da * da + dy * dy + n * n + .5;
-        e += Math.max(0, .25 + .75 * Math.abs(n) / Math.sqrt(d2)) / d2; } return e / FS.length * 20; };   // (both faces lit)
-      let mraf = 0, mlast = 0, mdead = false;
+        e += Math.max(0, .25 + .75 * Math.abs(n) / Math.sqrt(d2)) / d2; } return e / FS.length * 20; };
+      /* where a moth is at time t (seconds of Animation), in the board's metres */
+      const at3 = (b, t) => {
+        const swoop = b.Sw ? b.Sw * Math.pow(.5 + .5 * Math.sin(b.fs * t + b.p[6]), 3) : 0;   // (mostly out, now and then in close)
+        const a = b.a0 + b.Ra * Math.sin(b.w * t + b.p[0]) + 1.2 * Math.sin(b.fd * t + b.p[3]);
+        const y = b.y0 + b.Ry * Math.sin(b.k * b.w * t + b.p[1]) + .8 * Math.sin(b.fd * 1.3 * t + b.p[4]);
+        const n = b.n0 + b.Rn * Math.cos(b.w * t + b.p[2]) + b.Dn * Math.sin(b.fd * .7 * t + b.p[5]) - Math.sign(b.n0) * swoop;
+        return [a, y, n];
+      };
+      let mraf = 0, mlast = 0, mdead = false, mt = 0;
       function mframe(now){
         mraf = 0;
         if (mdead) return;
-        if (!moving() || document.hidden){ mx.clearRect(0, 0, MW, MH); mlast = 0; return; }
-        const dt = mlast ? Math.min(.06, (now - mlast) / 1000) : 0; mlast = now;
+        if (!moving() || document.hidden){ mx.clearRect(0, 0, MW, MH); mlast = 0; for (const b of moths) b.trail.length = 0; return; }
+        const dt = mlast ? Math.min(.06, (now - mlast) / 1000) : 0; mlast = now; mt += dt;
         mx.globalCompositeOperation = 'source-over'; mx.clearRect(0, 0, MW, MH);
         for (const b of moths){
-          /* a loose orbit, the speed and size of it wandering, and a flutter on top: never more than a couple of metres */
-          b.th += b.w * dt; b.w += (R() - .5) * 2.4 * dt; b.w = Math.max(-1.9, Math.min(1.9, b.w)); if (Math.abs(b.w) < .4) b.w = Math.sign(b.w || 1) * .4;
-          b.jx += ((R() - .5) * 2 - b.jx * 6) * dt * 6; b.jy += ((R() - .5) * 2 - b.jy * 6) * dt * 6; b.jn += ((R() - .5) * 2 - b.jn * 6) * dt * 6;
-          const ca = Math.cos(b.th), sa = Math.sin(b.th);
-          const a = b.a + b.r * ca + b.jx * .4, y = b.y + b.r * .6 * sa * Math.cos(b.tilt) + b.jy * .4, n = Math.max(VN0, b.n + b.r * sa * Math.sin(b.tilt) + b.jn * .4);
-          const p = world(a, y, n), [px, py] = proj(p), x0 = px - MX0, y0 = py - MY0;
+          const [a, y, n] = at3(b, mt), p = world(a, y, n), [px, py] = proj(p), x0 = px - MX0, y0 = py - MY0;
           b.ph += b.f * dt * 6.283;
-          /* lit as it would be; out in the dark, pale; against the bright face, dark; fading into the mist with distance */
-          const e = lightAt(a, y, n), lit = Math.min(1, Math.pow(e, .55));
-          const hid = inFace(x0, y0), against = n > 0 && hid;
+          const hid = inFace(x0, y0);
           if (hid && n <= 0){ b.trail.length = 0; continue; }           // (behind the board: it hides them)
-          const lev = against ? (lit > .5 ? 1 : 0) : Math.max(0, Math.min(4, Math.round(lit * 4.4 - .2)));
-          const al = (against ? .7 : Math.min(1, .3 + lit)) * Math.exp(-(p[2] - BRD.zc + 20) / 160);
-          if (al < .04) { b.trail.length = 0; continue; }
-          const sz = Math.max(0, Math.min(3, Math.round((CAM.f * .055 / p[2]) * 1.6 - 1.2 + (b.r > 1 ? 1 : 0)))), ph = Math.floor((b.ph / Math.PI) % 3 + 3) % 3;
+          /* lit as it would be: pale where the light reaches it, fading into the mist with distance; in front of the face,
+             always a touch brighter than the face, with a faint glow (it's catching the face's light, close to) */
+          const e = lightAt(a, y, n), lit = hid ? 1 : Math.min(1, Math.pow(e, .55));
+          const lev = hid ? 4 : Math.max(0, Math.min(4, Math.round(lit * 4.4 - .2)));
+          const al = (hid ? .95 : Math.min(1, .3 + lit)) * Math.exp(-(p[2] - BRD.zc + 20) / 160) * (.86 + .14 * Math.sin(b.ph));   // (the wing beat: a flicker)
+          if (al < .04){ b.trail.length = 0; continue; }
+          const sz = Math.max(0, Math.min(3, Math.round((CAM.f * .055 / p[2]) * 1.6 - 1.2 + (b.Ra > 2 ? 1 : 0)))), ph = Math.floor((b.ph / Math.PI) % 3 + 3) % 3;
           const spr = SPR[sz][ph][lev];
-          /* a short smear behind it when it's quick (where it was a frame or two ago) */
+          /* a short smear behind it, only on its quicker swoops (where it was a frame or two ago) */
           b.trail.unshift([x0, y0]); if (b.trail.length > 3) b.trail.length = 3;
-          for (let k = b.trail.length - 1; k >= 0; k--){
-            const [tx, ty] = b.trail[k]; mx.globalAlpha = al * (k ? .32 / k : 1);
+          const sp = b.trail.length > 1 ? Math.hypot(b.trail[0][0] - b.trail[1][0], b.trail[0][1] - b.trail[1][1]) / Math.max(dt, .01) : 0;
+          const tl = sp > 38 ? b.trail.length : 1;
+          if (hid || lit > .85){ mx.globalAlpha = al * (hid ? .5 : .3); mx.drawImage(GLOW, x0 - 6, y0 - 6); }   // (a faint glow round the bright ones)
+          for (let k = tl - 1; k >= 0; k--){
+            const [tx, ty] = b.trail[k]; mx.globalAlpha = al * (k ? .3 / k : 1);
             mx.drawImage(spr, tx - 4, ty - 4);
           }
         }
@@ -649,7 +669,9 @@
       /* the clock: where a point of its window (u across, v down, 0..1) is in the photograph */
       const h = S.win, at = (u, v) => { const w = h[6] * u + h[7] * v + h[8]; return [(h[0] * u + h[1] * v + h[2]) / w, (h[3] * u + h[4] * v + h[5]) / w]; };
       /* the dot matrix fills its window, a small margin all round, as a real panel does */
-      const COLS = 23, ROWS = 7, pu = .93 / COLS, pv = .84 / ROWS, gu = (1 - COLS * pu) / 2, gv = (1 - ROWS * pv) / 2;
+      /* the panel's own dot matrix fills its window: 25 x 9 dots, so the widest time (12:59, 23 columns with a narrow 1)
+         and the 7-row digits have at least one dark dot all round; a small inset keeps the outer dots off the window's edge */
+      const COLS = 25, ROWS = 9, pu = 1 / (COLS + .6), pv = 1 / (ROWS + .6), gu = (1 - COLS * pu) / 2, gv = (1 - ROWS * pv) / 2;
       const cell = (c, r) => at(gu + (c + .5) * pu, gv + (r + .5) * pv);
       const qs = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)], MG = 10;
       const X0 = Math.floor(Math.min(...qs.map(p => p[0]))) - MG, Y0 = Math.floor(Math.min(...qs.map(p => p[1]))) - MG;
@@ -657,22 +679,30 @@
       const cv = canvasAt(X0, Y0, W, H), x = cv.getContext('2d', { willReadFrequently:true });
       /* which dots are lit: [hour's tens][hour][:][minute's tens][minute], a column of space between each; the hour's tens
          dark below ten, as a real clock's are */
+      /* which dots are lit: only the characters shown (9:01, 12:59: no blank leading digit), a column of space between each,
+         the hour's leading 1 narrow; the whole centred in the panel (every time is 19 or 23 columns wide, so it centres
+         exactly in 25), the digits on the middle 7 of its 9 rows */
       function cells(d){
-        const hr = d.getHours() % 12 || 12, mi = d.getMinutes(), on = [];
-        const glyph = (g, w, c0) => { for (let r = 0; r < ROWS; r++) for (let c = 0; c < w; c++) if (g[r * w + c] === '1') on.push([c0 + c, r]); };
-        if (hr >= 10) glyph(LED1, 3, 0);
-        glyph(LED[hr % 10], 5, 4);
-        on.push([10, 2], [10, 4]);
-        glyph(LED[Math.floor(mi / 10)], 5, 12); glyph(LED[mi % 10], 5, 18);
+        const hr = d.getHours() % 12 || 12, mi = d.getMinutes(), parts = [];
+        if (hr >= 10) parts.push([LED1, 3]);
+        parts.push([LED[hr % 10], 5], ['colon', 1], [LED[Math.floor(mi / 10)], 5], [LED[mi % 10], 5]);
+        const width = parts.reduce((s_, [, w]) => s_ + w, 0) + parts.length - 1, on = [];
+        let c0 = (COLS - width) / 2;
+        for (const [g, w] of parts){
+          if (g === 'colon') on.push([c0, 3], [c0, 5]);
+          else for (let r = 0; r < 7; r++) for (let c = 0; c < w; c++) if (g[r * w + c] === '1') on.push([c0 + c, r + 1]);
+          c0 += w + 1;
+        }
         return on;
       }
+      let shown = null;                                                  // (testing only: __suforest.timeAs('12:59'))
       let off = null;                                                    // rows dropped out for a moment (the flicker)
       /* drawn as forest.py drew the board: at three times the photograph's resolution, brought down to its pixels, softened
          as the board was (0.7 px), seen through the same mist, then given the photograph's grain. Each dot is a pixel or
          two of the photograph; the canvas is enlarged with the picture, smoothly, like it. */
       const SS = 3, hi = document.createElement('canvas'); hi.width = W * SS; hi.height = H * SS; const hx = hi.getContext('2d');
       function draw(){
-        const lit = cells(new Date()).filter(([, r]) => !(off && off.includes(r)));
+        const lit = cells(shown || new Date()).filter(([, r]) => !(off && off.includes(r)));
         const on = new Set(lit.map(([c, r]) => c + ',' + r));
         hx.setTransform(SS, 0, 0, SS, -X0 * SS, -Y0 * SS); hx.clearRect(X0, Y0, W, H);
         /* each dot foreshortened as the board is: narrow along its row, full height, turned with the row's slope */
@@ -709,7 +739,7 @@
           after(t, () => { if (!moving()) return calm(); dim.style.opacity = o ? String(o) : ''; }); t += ms; }
       }
       function rows(){                                                   // a few of the clock's rows drop out and come back
-        calm(); const r0 = Math.floor(Math.random() * 5), n = 1 + Math.floor(Math.random() * 3);
+        calm(); const r0 = 1 + Math.floor(Math.random() * 5), n = 1 + Math.floor(Math.random() * 3);
         const set = Array.from({ length:n }, (_, i) => Math.min(ROWS - 1, r0 + i));
         off = set; draw();
         after(150, () => { off = null; draw(); });
@@ -726,7 +756,8 @@
       const mo = new MutationObserver(kick); mo.observe(root, { attributes:true, attributeFilter:['data-fx', 'data-motion'] });
       kick(); place();
       window.__suforest = { dip, rows, draw, box:() => cv.getBoundingClientRect().toJSON(), dim:() => dim.style.opacity, layout:S.img,
-        moths:() => moths.length, skyTo:o => sky && sky.draw(o) };   // (for testing)
+        moths:() => moths.length, skyTo:o => sky && sky.draw(o),
+        timeAs:t => { if (t){ const [hh, mm] = t.split(':').map(Number); shown = new Date(2000, 0, 1, hh, mm); } else shown = null; draw(); } };   // (for testing)
       own(() => { clearTimeout(tm); clearTimeout(tf); calm(); mo.disconnect(); document.removeEventListener('visibilitychange', vis); delete window.__suforest; });
     }
     /* a different shape of window (wide or not, upright or not): the other placement */

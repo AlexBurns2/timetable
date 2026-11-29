@@ -429,21 +429,31 @@ const votesNeeded = h => { const n = Math.max(1, hideAt - (h.yes || 0)); return 
 /* ── votes to hide, at the top of the forum (the owner, 29 November 2026): a small card for each post with a vote on that
    you can still answer (not yours, not one you've voted on), which goes to the post, opening its thread, where YES and NO
    are. Gone once you've voted or the vote has ended. ── */
+/* (29 November 2026, the owner: a notification for each vote, and a way to dismiss one.) Dismissed ones are kept in your
+   synced settings (tt.votedismiss, the last 100), so they stay gone on your other devices; the vote still shows on the post. */
+const voteDismissed = () => { const v = TT.get('tt.votedismiss', []); return Array.isArray(v) ? v : []; };
 function renderVotes(posts){
   const el = $('fvotes'); if (!el) return;
-  const open = [];
+  const open = [], gone = new Set(voteDismissed());
   (posts || []).forEach(p => [p].concat(p.replies || []).forEach(x => {
     const h = x.hide;
-    if (h && !h.hidden && !h.kept && !h.mine && x.canHide && signedIn) open.push({ x, thread:p.id });
+    if (h && !h.hidden && !h.kept && !h.mine && x.canHide && signedIn && !gone.has(x.id)) open.push({ x, thread:p.id });
   }));
   el.hidden = !open.length;
   if (!open.length){ el.innerHTML = ''; return; }
-  el.innerHTML = '<div class="fnoteshd"><b>' + plural(open.length, 'vote to hide a post', 'votes to hide a post') + '</b></div>' +
-    open.slice(0, 4).map(({ x, thread }) => '<button type="button" class="fnote fvcard" data-id="' + esc(x.id) + '" data-thread="' + esc(thread) + '">' +
-      '<span class="fnotew"><b>Hide post?</b> A vote by ' + esc(x.hide.by) + ' on a post by ' + esc(x.name) + '<i>' + esc(votesNeeded(x.hide)) + '</i></span>' +
-      '<span class="fnotet">' + esc(String(x.body || '').replace(/\s+/g, ' ').slice(0, 140)) + '</span></button>').join('') +
-    (open.length > 4 ? '<p class="fnotemore">and ' + (open.length - 4) + ' more</p>' : '');
+  const xIcon = window.Icon ? Icon.svg('x') : '&#10005;';
+  el.innerHTML = '<div class="fnoteshd"><b>' + plural(open.length, 'vote to hide a post', 'votes to hide a post') + '</b>' +
+      (open.length > 1 ? '<button type="button" class="flink fvall">Dismiss all</button>' : '') + '</div>' +
+    open.map(({ x, thread }) => '<div class="fvrow">' +
+      '<button type="button" class="fnote fvcard" data-id="' + esc(x.id) + '" data-thread="' + esc(thread) + '">' +
+        '<span class="fnotew"><b>Hide post?</b> A vote by ' + esc(x.hide.by) + ' on a post by ' + esc(x.name) + '<i>' + esc(votesNeeded(x.hide)) + '</i></span>' +
+        '<span class="fnotet">' + esc(String(x.body || '').replace(/\s+/g, ' ').slice(0, 140)) + '</span></button>' +
+      '<button type="button" class="fvx" data-id="' + esc(x.id) + '" title="Dismiss" aria-label="Dismiss this notification">' + xIcon + '</button>' +
+    '</div>').join('');
+  const dismiss = ids => { TT.set('tt.votedismiss', voteDismissed().concat(ids).slice(-100)); renderVotes(lastPosts || []); };
   el.querySelectorAll('.fvcard').forEach(b => b.onclick = () => jumpToPost(b.dataset.id, b.dataset.thread));
+  el.querySelectorAll('.fvx').forEach(b => b.onclick = () => dismiss([b.dataset.id]));
+  const all = el.querySelector('.fvall'); if (all) all.onclick = () => dismiss(open.map(o => o.x.id));
 }
 /* go to a post in the forum: open the forum and its thread, scroll to it, and outline it for a moment */
 function jumpToPost(id, thread){
