@@ -5725,4 +5725,9 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
     (round 2: .043, .41).
   - Checked: Home, the timetable, Games and Calendar: no page errors, no `console.error` or warnings; 1920 x 1080, 1536 x 864 at 125%,
     3440 x 1440, 3440 x 1235, 5120 x 1440.
+- **The car's contact shadow** (the owner, 30 November: "I just dont like the hard rectangular shadow directly under the car"):
+  it was a near-black slab a little inside the body with 10 cm corners, and its straight edge showed past the sills. Now it
+  is darkest deep under the middle and eases out over about 80 cm to nothing just past the sills, tucked in under the
+  overhangs, with corners rounded by 55 cm; the tyre patches still anchor it. Stills remade. Checked at 1920 x 1080 and
+  3440 x 1440; no page errors on the four pages.
 - Next free stamp: `20261127h` / v139.

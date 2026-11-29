@@ -2015,10 +2015,15 @@ async function build(canvas, kind, dark){
          under the body, falling off within a few tens of centimetres of its edge, and a wider, fainter darkening round it (the
          light the car keeps off the road). Worked out from the footprint, a rounded rectangle a little inside the body */
       { const w = 128, h = 256, W2 = 3.4, D2 = 6.2, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h);
-        body.computeBoundingBox(); const hx = (body.boundingBox.max.x - body.boundingBox.min.x) / 2 - .2, hz = (body.boundingBox.max.z - body.boundingBox.min.z) / 2 - .3;
-        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){ const px = ((i + .5) / w - .5) * W2, pz = ((j + .5) / h - .5) * D2, qx = Math.abs(px) - hx, qz = Math.abs(pz) - hz;
-          const d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - .1;
-          const a = d < 0 ? .97 : Math.min(.97, .97 * Math.exp(-((d / .2) ** 2)) + .4 * Math.exp(-d / .45));
+        /* (the owner, 30 November 2026: "I just dont like the hard rectangular shadow directly under the car". It was a near-black
+           slab a little inside the body with 10 cm corners, so its straight edge showed past the sills. Now it is shaped like the
+           light that gets under a car: darkest deep under the middle, easing out over about 80 cm to nothing just past the sills,
+           tucked in under the overhangs front and back, its corners rounded by 55 cm; the tyre patches below still anchor it.) */
+        body.computeBoundingBox(); const R = .55, hx = (body.boundingBox.max.x - body.boundingBox.min.x) / 2 - .15, hz = (body.boundingBox.max.z - body.boundingBox.min.z) / 2 - .6;
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){ const px = ((i + .5) / w - .5) * W2, pz = ((j + .5) / h - .5) * D2, qx = Math.abs(px) - (hx - R), qz = Math.abs(pz) - (hz - R);
+          const d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - R;
+          const t = clamp((d + .5) / .8, 0, 1), core = 1 - t * t * (3 - 2 * t);
+          const a = Math.min(.95, .82 * core ** 1.5 + .22 * Math.exp(-Math.max(d, 0) / .55));
           im.data.set([0, 0, 0, Math.round(a * 255 * clamp((Math.min(i, w - 1 - i, j, h - 1 - j)) / 4, 0, 1))], (j * w + i) * 4); }
         x.putImageData(im, 0, 0); dark(W2, D2, 0, 0, 1, keep(new T.CanvasTexture(c))); }
       const P = body.getAttribute('position'), N = P.count, tyre = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], patch = glowTex(64, 64, [[0, 1], [.45, .9], [1, 0]]);
