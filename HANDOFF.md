@@ -5524,6 +5524,15 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
   "There should be notifications for each vote to hide and a button to dismiss"): a card for every open vote (no cap),
   each with a dismiss button (`.fvx`), and "Dismiss all"; dismissed ones are kept in your synced settings
   (`tt.votedismiss`, the last 100) and the vote still shows on the post.
+- **Surrealism's forum spaced out** (the owner: "quite ugly … needs to be spaced out more"): the forum is one glass pane
+  there and had no padding at its sides, so the heading, the box and the posts ran into its edges. Now 22–24 px inside,
+  more room between the heading, the notifications, the box, the posts (14 px apart, 16–18 px inside each) and Show more.
+- **Synthwave's resolution** (the owner: "it still just doesn't look good, I think it could be missing antialiasing"): the
+  edges were smoothed already (four samples, and TAA), but on a computer the scene was capped at 1.35 million pixels at
+  one per CSS pixel (`FX.scenes.synth` `maxPx`, `dpr`), so a 2560 × 1080 screen drew at 0.70 a side and an ultrawide at
+  about half, stretched up soft and stepped, and a scaled display drew under its own pixels. Now `dpr` 1.5 and `maxPx`
+  3.7e6: 2560 × 1080 draws at 2560 × 1080, a 1536 × 864 window at 125% at 1920 × 1080. A computer that can't keep up still
+  steps itself down (fx.js `BG.q`). Phones are as before.
 - **Vercel CPU** (the owner, 28 November 2026: Hobby's 4 hours of Fluid Active CPU a month 90% used, "A lot seems to be
   coming from leaderboards … it sends a call literally every time you open it"). Active CPU counts computing, not waiting,
   so the cost is mostly calls that needn't happen:

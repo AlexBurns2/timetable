@@ -1775,7 +1775,12 @@ async function build(canvas, kind, dark){
 
 /* ═══════════════ the scene fx.js drives ═══════════════ */
 FX.scenes.synth = {
-  dpr:STILL ? 2 : SMALL ? .7 : 1, maxPx:STILL ? 4e6 : SMALL ? 5.5e5 : 1.35e6, fps:30,
+  /* (29 November 2026, the owner: "it still just doesn't look good, I think it could be missing antialiasing". The edges were
+     smoothed (four samples, and the steadying across frames), but on a computer the picture was capped at 1.35 million
+     pixels at one per CSS pixel, so an ultrawide drew at about half size each way and was stretched up, soft and stepped,
+     and a scaled display (125%, 150%) drew under its own pixels. Now up to 1.5 per CSS pixel and 3.7 million pixels; a
+     computer that can't keep up still steps itself down (fx.js, BG.q).) */
+  dpr:STILL ? 2 : SMALL ? .7 : 1.5, maxPx:STILL ? 4e6 : SMALL ? 5.5e5 : 3.7e6, fps:30,
   create(canvas, env){
     /* A device that asks to save data or is short of memory keeps the stylesheet's still picture, and Three.js is never fetched.
        Reduce motion is NOT checked here: theme.js already turns Animation off for it (html[data-fx="off"], and then nothing
