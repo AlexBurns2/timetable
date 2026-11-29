@@ -332,7 +332,7 @@ const GLSL_HASH = 'float h21(vec2 p){ p = fract(p * vec2(233.34, 851.73)); p += 
 const ROOM_V = 'attribute vec3 aO; attribute vec3 aU; attribute vec4 aR; attribute vec4 aK; attribute vec3 aWin;\n' +
   'varying vec3 vW; varying vec3 vO; varying vec3 vU; varying vec4 vR; varying vec4 vK; varying vec3 vWin;\n' +
   'void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vO = aO; vU = aU; vR = aR; vK = aK; vWin = aWin; gl_Position = projectionMatrix * viewMatrix * w; }';
-const ROOM_F = 'uniform vec3 uTV, uLamp, uLo, uHi, uNeon; uniform float uK;\n' +
+const ROOM_F = 'uniform vec3 uTV, uTVp, uLamp, uLo, uHi, uNeon; uniform float uK;\n' + GLSL_HASH +
   'varying vec3 vW; varying vec3 vO; varying vec3 vU; varying vec4 vR; varying vec4 vK; varying vec3 vWin;\n' +
   'float h1(float x){ return fract(sin(x * 127.1 + 31.7) * 43758.5453); }\n' +
   'float sqw(float x, float duty){ float w = fwidth(x) + 1e-4, a = x - w * .5, b = x + w * .5;\n' +       /* stripes, averaged over the pixel (so slats far off grey out instead of crawling) */
@@ -349,7 +349,7 @@ const ROOM_F = 'uniform vec3 uTV, uLamp, uLo, uHi, uNeon; uniform float uK;\n' +
   '  float t = min(min(tf.x, tf.y), tf.z);\n' +
   '  vec3 n = t == tf.x ? vec3(-sign(d.x), 0., 0.) : t == tf.y ? vec3(0., -sign(d.y), 0.) : vec3(0., 0., -1.), h = p + d * t;\n' +
   /* its colours, by its seed: walls a muted rose or slate, a darker floor, a lighter ceiling */
-  '  vec3 wallC = mix(vec3(.24, .17, .21), vec3(.15, .16, .22), h1(sd * 7.1)) * (.8 + .4 * h1(sd * 3.3));\n' +
+  '  vec3 wallC = mix(vec3(.24, .17, .17), vec3(.2, .16, .14), h1(sd * 7.1)) * (.85 + .3 * h1(sd * 3.3));\n' +      /* (one warm family: the owner, 2026-11-29, "all the different colours are a bit chaotic") */
   '  vec3 alb = n.y > .5 ? mix(vec3(.11, .06, .04), vec3(.07, .055, .09), h1(sd * 5.7)) : n.y < -.5 ? wallC * 1.1 : wallC * (n.z < -.5 ? 1. : .86);\n' +
   '  if (abs(n.y) < .5 && h.y < .09) alb *= .45;\n' +      /* the skirting */
   '  float pu = mix(lo.x + .55, hi.x - .55, h1(sd * 9.3)), hall = 0.;\n' +
@@ -362,19 +362,20 @@ const ROOM_F = 'uniform vec3 uTV, uLamp, uLo, uHi, uNeon; uniform float uK;\n' +
   '  vec2 b2 = boxHit(p, ri, vec3(lo.x, 0., hi.z * .3), vec3(lo.x + .42, 1.7 + .4 * h1(sd * 1.3), hi.z * .3 + .9), nb);\n' +
   '  if (h1(sd * 12.7) > .35 && b2.x < b2.y && b2.x > 0. && b2.x < t){ t = b2.x; n = nb; h = p + d * t; alb = vec3(.06, .045, .06); hall = 0.; }\n' +
   /* its light: 0 warm, from a lamp hanging from the ceiling; 1 cool, a lamp in the far corner; 2 pink; 3 only the hall\'s light; 4 none; 5 a television, in front of the sofa, its screen away from us */
-  '  vec3 Lp = vec3(mix(lo.x + .6, hi.x - .6, h1(sd * 2.2)), hi.y - .42, hi.z * .55), Lc = vec3(1., .5, .24);\n' +
-  '  if (kind > .5 && kind < 1.5){ Lp = vec3(hi.x - .5, 1.3, hi.z - .5); Lc = vec3(.36, .52, 1.); }\n' +
-  '  else if (kind > 1.5 && kind < 2.5){ Lc = vec3(1., .26, .55); }\n' +
+  '  vec3 Lp = vec3(mix(lo.x + .6, hi.x - .6, h1(sd * 2.2)), hi.y - .42, hi.z * .55), Lc = vec3(1., .52, .25);\n' +
+  '  if (kind > .5 && kind < 1.5){ Lp = vec3(hi.x - .5, 1.3, hi.z - .5); Lc = vec3(1., .58, .3); }\n' +      /* (a lamp in the far corner; it was a cool blue) */
+  '  else if (kind > 1.5 && kind < 2.5){ Lc = vec3(1., .45, .2) * .85; }\n' +                            /* (a deeper amber; it was pink) */
   '  else if (kind > 2.5 && kind < 3.5){ Lp = vec3(pu, 1.1, hi.z + .3); Lc = vec3(1., .5, .26) * .3; }\n' +
   '  else if (kind > 3.5 && kind < 4.5){ Lc = vec3(0.); }\n' +
-  '  else if (kind > 4.5){ Lp = vec3(fu, .7, .7); Lc = uTV; }\n' +
+  '  else if (kind > 4.5){ Lp = vec3(lo.x + .25, .55, hi.z - .35); Lc = uTV * 3.2; }\n' +      /* a television in the far corner, low, its screen not in sight: only its light across the room */
   '  vec3 q = Lp - h; float d2 = dot(q, q), nl = max(dot(n, q * inversesqrt(d2 + 1e-4)), 0.);\n' +
-  '  vec3 col = alb * (Lc * ((.12 + .88 * nl) * 3.2 / (1. + d2 * 1.1) + .035) + vec3(.004, .003, .008) * (1. + 2. * exp(-h.z)));\n' +      /* the lamp; a little of its light about the room; a little of the night through the window, near it */
+  '  float tvp = kind > 4.5 ? .78 + .44 * mix(vnoise(h.xy * 1.7 + h.z + uTVp.x), vnoise(h.xy * 1.7 + h.z + uTVp.y), uTVp.z) : 1.;\n' +      /* the television's light falls in a pattern that changes with its picture: a little, softly (uTVp: the last pattern, the next, how far between) */
+  '  vec3 col = alb * (Lc * ((.12 + .88 * nl) * 4. * tvp / (1. + d2 * 1.1) + .05) + vec3(.004, .003, .008) * (1. + 2. * exp(-h.z)));\n' +      /* the lamp; a little of its light about the room; a little of the night through the window, near it */
   '  col = mix(col, Lc * 1.6, hall);\n' +
   '  if (kind < 2.5){ vec3 lp = Lp - p; float tl = dot(lp, d), dl2 = dot(lp, lp) - tl * tl; if (tl > 0. && tl < t) col += Lc * .7 * exp(-dl2 / .01); }\n' +      /* the lamp itself, where it is in sight */
   /* a blind or curtains, just behind the glass, lit from behind by the room */
   '  vec3 hc = p + d * (.1 / d.z); float cx = (hc.x + vWin.x) / (2. * vWin.x), cy = (hc.y - vWin.y) / vWin.z, cv = 0., op = .95;\n' +
-  '  vec3 fab = mix(vec3(.5, .4, .34), vec3(.42, .2, .3), h1(sd * 5.1));\n' +
+  '  vec3 fab = mix(vec3(.5, .4, .32), vec3(.46, .31, .26), h1(sd * 5.1));\n' +
   '  if (cover > .5 && cover < 1.5){ cv = step(1. - amt, cx) * sqw(hc.x / .085, .8); }\n' +                         /* vertical blinds, drawn to one side */
   '  else if (cover > 1.5 && cover < 2.5){ float e = amt * .5; cv = 1. - smoothstep(e - .02, e + .02, cx) + smoothstep(1. - e - .02, 1. - e + .02, cx);\n' +      /* curtains, one each side */
   '    float k = hc.x * 36., f = clamp(1. - fwidth(k) * .4, 0., 1.); fab *= .8 + .2 * sin(k) * f; }\n' +
@@ -409,8 +410,8 @@ const GLASS_V = 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(posit
 const GLASS_F = 'uniform vec3 uN, uLo, uHi, uCin, uCinC; uniform float uK; varying vec3 vW;\n' + GLSL_HASH +
   'void main(){ vec3 dw = normalize(vW - cameraPosition); float c = max(dot(-dw, uN), 0.), F = .04 + .96 * pow(1. - c, 5.);\n' +
   '  vec3 r = reflect(dw, uN); float el = r.y;\n' +
-  '  vec3 env = el > 0. ? mix(uLo, uHi, smoothstep(0., .4, el)) : mix(uLo * .25, vec3(.012, .007, .018), smoothstep(0., .08, -el));\n' +
-  '  env += uLo * .5 * exp(-el * el / .0012);\n' +
+  '  vec3 env = el > 0. ? mix(uLo * .7, uHi, smoothstep(0., .12, el)) : mix(uLo * .25, vec3(.012, .007, .018), smoothstep(0., .08, -el));\n' +
+  '  env += uLo * .3 * exp(-el * el / .0012);\n' +
   '  vec3 qc = uCin - vW; float az = atan(r.x, -r.z) - atan(qc.x, -qc.z); az = atan(sin(az), cos(az)); float ec = qc.y * inversesqrt(dot(qc.xz, qc.xz)), de = el - ec;\n' +
   '  env += uCinC * exp(-az * az / .03 - de * de / .03) * .7;\n' +
   '  float k = min(F * 1.9 * (.75 + .5 * vnoise(vW.zy * 2.3 + vW.x)), 1.);\n' +
@@ -468,11 +469,12 @@ const ST_N = SMALL ? 7 : 11;                                   // samples down a
 const STREET = {
   name:'SynthStreet',
   uniforms:{ color:{ value:null }, tDiffuse:{ value:null }, textureMatrix:{ value:null }, uDeep:{ value:null }, uFog:{ value:null }, uFogR:{ value:null }, uRip:{ value:1 }, uQuay:{ value:-1e6 }, uTime:{ value:0 },
-             uPlaza:{ value:null }, uPave:{ value:null }, uTile:{ value:1.2 }, tAsph:{ value:null }, tConc:{ value:null }, uRT:{ value:null }, uCot:{ value:4.4 } },
+             uPlaza:{ value:null }, uPave:{ value:null }, uTile:{ value:1.2 }, tAsph:{ value:null }, tConc:{ value:null }, uRT:{ value:null }, uCot:{ value:4.4 }, uEdge:{ value:null }, uShTex:{ value:null }, uShBox:{ value:null }, uShK:{ value:1 }, uSunC:{ value:null }, uSunL:{ value:null } },
   vertexShader:'uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW;\n' +
     'void main(){ vUv = textureMatrix * vec4(position, 1.); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
   fragmentShader:'uniform vec3 color, uDeep, uFog, uPave; uniform sampler2D tDiffuse, tAsph, tConc; uniform vec2 uFogR, uRT; uniform float uQuay, uTile, uCot, uTime; uniform vec4 uPlaza;\nvarying vec4 vUv; varying vec3 vW;\n' + GLSL_HASH +
     'const float JN = 46.;\n' +                                                                   /* a slab is this many joints wide */
+    'uniform vec4 uEdge[24]; uniform sampler2D uShTex; uniform vec4 uShBox; uniform float uShK; uniform vec3 uSunC, uSunL;\n' +
     'void main(){\n' +
     '  vec3 V = cameraPosition - vW; float d = length(V); V /= d; vec2 p = vW.xz;\n' +
     '  float water = 1. - step(uQuay, vW.z);\n' +                                                 /* beyond the quay (z < uQuay): water */
@@ -486,11 +488,30 @@ const STREET = {
     '  float g1 = texture2D(tAsph, p * vec2(.33, .083)).r, g2 = texture2D(tAsph, p * vec2(.161, .04) + vec2(.371, .617)).r;\n' +     /* the grain, at two sizes. Drawn out along the street (a grain is a few millimetres: seen this low and this far off it would be far finer than a pixel in depth, so nothing), so that near us it is a speckle of a pixel or two, and gone further off */
     '  float g3 = texture2D(tConc, mat2(.6, .8, -.8, .6) * p / 23. + .37).b;\n' +                                                      /* the patches a road has, some metres across: rougher here, wetter there (the concrete scan's dips, seen very large: soft shapes from a real surface) */
     '  float grain = g1 * .5 + g2 * .5, roughA = clamp(.8 + (g3 - .5) * .55 + (.5 - lowN) * .3, .5, 1.);\n' +
+    /* (round 2, the owner: "the road doesn't look much like asphalt at the moment, the roughness is incredibly subtle and looks two
+       dimensional ... it looks perfectly uniform because there are no puddles ... more like a dirty mirror than a wet road".) Puddles
+       (pud), where water stands: still, nearly a mirror, darker. Between them the asphalt only damp: rougher, giving back less and
+       blurrier, the stones showing. And the stones' relief (an, a normal from the scan, only where a stone is bigger than a pixel),
+       so their tops catch the low sun */
+    '  float pn = vnoise(p * vec2(.2, .13) + 1.3) * .6 + vnoise(p * vec2(.6, .45) + 7.1) * .25 + (1. - g3) * .3 + (grain - .5) * .07;\n' +      /* (round 4: its edge broken by the stones, and soft) */
+    '  float pud = road * smoothstep(.57, .65, pn), prim = road * smoothstep(.46, .6, pn) * (1. - pud);\n' +      /* prim: the rim round a puddle, asphalt soaked dark */
+    '  float dry = road * (1. - smoothstep(.36, .5, pn)) * smoothstep(.62, .78, lowN);\n' +      /* the drier patches */
+    '  float pf = length(fwidth(p)), relief = road * (1. - pud) * (1. - smoothstep(.015, .06, pf));\n' +
+    '  vec2 ap = p * .7; float ah = texture2D(tAsph, ap).r, ahx = texture2D(tAsph, ap + vec2(.002, 0.)).r, ahz = texture2D(tAsph, ap + vec2(0., .002)).r;\n' +
+    '  vec3 an = normalize(vec3((ah - ahx) * 9. * relief, 1., (ah - ahz) * 9. * relief));\n' +
+    '  roughA = mix(clamp(roughA + .15, .5, 1.), .04, pud);\n' +
     /* the plaza */
     '  vec2 pc = p / 4.1; vec3 C = textureGrad(tConc, pc + vec2(h21(id + 1.3), h21(id + 5.1)) * plaza, dFdx(pc), dFdy(pc)).rgb;\n' +
     '  float pudC = smoothstep(.42, .8, (1. - C.b) * .6 + lowN * .5 + slab * .12);\n' +            /* water stands in its dips */
     '  float roughC = clamp(.28 + (C.g - .5) * .35 + slab * .1 - pudC * .2, .05, .45);\n' +
     '  float rough = mix(mix(roughA, roughC, plaza), .155, water);\n' +
+    '  vec2 su = (p - uShBox.xy) / uShBox.zw; float sh = su.x > 0. && su.x < 1. && su.y > 0. && su.y < 1. ? texture2D(uShTex, su).r : 1.;\n' +      /* the low sun's shadow here (1: in the sun) */
+    /* the gutter along each kerb (2026-11-29): a channel of smoother, darker stone some 30 cm wide where water stands, a joint at its
+       edge, and every dozen metres a drain's grate (the kerbs: uEdge, the pavements' edges) */
+    '  float ge = 1e4, gal = 0.; for (int i = 0; i < 24; i++){ vec4 s = uEdge[i]; vec2 ab = s.zw - s.xy, ap = p - s.xy; float L2 = max(dot(ab, ab), 1e-6), t = clamp(dot(ap, ab) / L2, 0., 1.), e = length(ap - ab * t); if (e < ge){ ge = e; gal = t * sqrt(L2); } }\n' +
+    '  float gw = max(fwidth(ge), 1e-4), gut = road * (1. - smoothstep(.3 - gw, .3 + gw, ge)), gj = road * (1. - smoothstep(0., 1.5 * gw + .006, abs(ge - .31))) * (1. - smoothstep(.02, .06, gw));\n' +
+    '  float ga = mod(gal + 4., 12.) - 6., grate = gut * step(abs(ga), .28) * step(ge, .26), slots = grate * smoothstep(.4, .6, fract(ga / .07)) * (1. - smoothstep(.02, .05, gw));\n' +
+    '  rough = mix(rough, .12, gut * (1. - grate));\n' +
     /* what the mirror saw, smeared */
     /* the bay: a slow swell, so that it is water and not more wet concrete (the owner, 2026-11-23: "the ocean should have a slight
        wavy shimmer (not the flickering from before) like the timetable page bay scene so it looks distinguished from the wet
@@ -505,7 +526,7 @@ const STREET = {
     '      + (vnoise(vec2(p.x * .009 + 7.7, p.y * .024 + uTime * .09)) - .5) * (1. - smoothstep(.15, .5, fw * .024)) * .5;\n' +
     '    uv.y += s * .02 * uv.w; uv.x += s * .0012 * uv.w; }\n' +
     '  vec2 st = uv.xy / uv.w;\n' +
-    '  st += (vec2(g1, g2) - .5) * vec2(.004, .02) * roughA * road;\n' +                         /* each grain mirrors from a little elsewhere */                         /* each grain mirrors from a little elsewhere */
+    '  st += (vec2(g1, g2) - .5) * vec2(.004, .02) * roughA * road * (1. - pud) + an.xz * vec2(.004, .016) * relief;\n' +                         /* each grain mirrors from a little elsewhere */                         /* each grain mirrors from a little elsewhere */
     '  st += (vec2(h21(id + 3.7), h21(id + 9.2)) - .5) * vec2(.0015, .0035) * fine;\n' +          /* each slab lies a little out of level */
     '  float Sv = mix(.004, .2, rough * rough);\n' +                                              /* the streak\'s half-length, in screen heights */
     '  float below = .5 * uCot * V.y / sqrt(max(1. - V.y * V.y, 1e-4)), up = min(1., below * .85 / Sv);\n' +      /* how far under the horizon this is (the streak stops short of it) */
@@ -517,11 +538,31 @@ const STREET = {
     '    if (sum > -1. && sum < 150.){ refl += s * w; ws += w; } }\n' +                            /* (a sample that is not a number is left out: one bad pixel would otherwise darken a whole patch for a frame) */
     '  refl /= max(ws, 1e-4);\n' +
     '  float fr = .05 + .95 * pow(1. - max(V.y, 0.), 5.);\n' +
-    '  float wetA = mix(.72, .36, roughA) * (.45 + 1.1 * grain + 7. * pow(max(grain - .6, 0.), 2.));\n' +      /* the pores give little back; a few grains glint */
+    '  float wetA = mix(mix(.6, .28, roughA) * (.4 + 1.1 * grain + 7. * pow(max(grain - .6, 0.), 2.)), .97, pud);\n' +      /* damp asphalt gives back less; a puddle nearly all */      /* the pores give little back; a few grains glint */
     '  float wetC = mix(.6, .93, pudC) * (1. + .2 * slab) * (1. - .5 * joint) * (1.1 - .25 * C.g);\n' +
     '  float k = clamp(mix(mix(wetA, wetC, plaza), .9, water) * (fr * 1.1 + .25), 0., 1.);\n' +
-    '  vec3 baseA = uDeep * (.3 + 1.4 * grain) * (.75 + .5 * g3), baseC = uPave * (.55 + .9 * C.r + .3 * slab) * (1. - .45 * joint);\n' +
+    '  vec3 baseA = uDeep * (.3 + 1.4 * grain) * (.75 + .5 * g3) * (1. - .55 * pud) * (1. - .45 * prim), baseC = uPave * (.55 + .9 * C.r + .3 * slab) * (1. - .45 * joint);\n' +
+    '  baseA += uSunC * 3. * sh * relief * pow(max(dot(reflect(-uSunL, an), V), 0.), 16.) * smoothstep(.5, .85, ah);\n' +      /* the low sun on the stones' tops */
+    '  k *= 1. - grate * .85; baseA *= (1. - .35 * gut) * (1. - .5 * gj) * (1. - .6 * slots);\n' +
     '  vec3 c = mix(mix(mix(baseA, baseC, plaza), uDeep * .865, water), refl * color, k);\n' +
+    /* the low sun's shadows (uShTex: a picture of the ground's shadow, drawn once; 1 is in the sun). In shadow the ground is darker,
+       its reflection too (so a shadow reads across the sun's own reflection, as in the owner's picture); in the sun it takes a
+       little warm light, the stones of the road most */
+    '  { float land = 1. - water;\n' +
+    /* (round 3 and 4: the shadows had to be seen at a glance, without lighting the ground beige: the sun is 3.4 degrees up, so on level
+       ground it gives next to no diffuse light. What it gives is glare: the wet surface mirrors it, as the sea does its "sun road". So
+       the warmth is in that glare only: where the mirrored ray from this point meets the sun, drawn out towards us (wider in height
+       than across, by how rough the surface is), sharp and strong in a puddle, broader and dimmer and broken by the stones on damp
+       asphalt, none on a dry patch; and a faint warm tint over the rest. In shadow it is gone, and the ground cool and darker: the
+       shadows cross the glare as dark bands) */
+    '    vec3 rv = vec3(-V.x, V.y, -V.z); float dA = atan(rv.x, -rv.z) - atan(uSunL.x, -uSunL.z), dE = asin(clamp(rv.y, -1., 1.)) - asin(uSunL.y);\n' +
+    '    float gl = (exp(-dA * dA / .0009 - dE * dE / .0025) + .25 * exp(-dA * dA / .0036 - dE * dE / .005)) * 1.3;\n' +      /* glare as a puddle (or the bay) gives it: narrow, strong */
+    '    float rgA = mix(clamp(roughA, .5, 1.), .35, plaza), wA = mix(.08, .26, rgA), wE = mix(.1, .34, rgA);\n' +      /* as damp asphalt or the plaza's slabs give it: broader and dimmer (the plaza one width for every slab: their own roughness made a chequer) */
+    '    float gd = (exp(-dA * dA / (wA * wA) - dE * dE / (wE * wE)) + .25 * exp(-dA * dA / (4. * wA * wA) - dE * dE / (2. * wE * wE))) * mix(1.3, .5, rgA);\n' +
+    '    gd *= mix(1., .12 + 2.6 * grain * grain * grain, road) * (1. - .55 * plaza) * (1. - .9 * prim);\n' +      /* (on damp asphalt only the stones' wet tops catch it, so it is broken; none on the soaked rim round a puddle; the plaza already mirrors the sun's disc itself) */
+    '    float glare = mix(mix(gd, gl, pud * pud), gl, water) * (1. - dry);\n' +
+    '    vec3 lit = uSunC * (.12 + 3.6 * glare);\n' +
+    '    c = c * mix(vec3(1.), vec3(.62, .68, 1.) * uShK, (1. - sh) * land) + lit * sh * land; }\n' +
     '  c = mix(c, uFog, smoothstep(uFogR.x, uFogR.y, d) * .85);\n' +
     '  gl_FragColor = vec4(c, 1.);\n}'
 };
@@ -569,21 +610,46 @@ const DOWN_F = 'uniform sampler2D tSrc; uniform vec2 uTx; varying vec2 vUv;\n' +
    longer twinkles as the camera drifts. Nothing is reprojected: the scenes it runs in hardly move (the bay's camera drifts a
    twenty-fifth of a pixel a frame). The history is held within the range of this frame's neighbours (widened by uCl of that
    range), so nothing that moves can leave a trail. */
+/* the steadying (2026-11-29; the owner: "the TAA is causing some mild ghosting and the bands on the sun occasionally blurring
+   together"). The history is clipped to what this frame's 3 x 3 neighbourhood allows: its mean, give or take uCl of its spread (one
+   standard deviation), in luma and chroma (YCoCg), the colour pulled straight towards the mean until it fits. The old clamp
+   widened the neighbourhood's range by all of itself each side, so it hardly held anything back, and what moved left a trail.
+   Alpha too: the picture is drawn over nothing (the sky and the sun come after, see SEP in build), and its alpha is how much of a
+   pixel the scene covers */
 const TAA_F = 'uniform sampler2D tCur, tHist; uniform vec2 uTx; uniform float uK, uCl; varying vec2 vUv;\n' + SANE +
-  'void main(){ vec3 c = sane(texture2D(tCur, vUv).rgb), lo = c, hi = c;\n' +
-  '  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec3 n = sane(texture2D(tCur, vUv + uTx * vec2(float(x), float(y))).rgb); lo = min(lo, n); hi = max(hi, n); }\n' +
-  '  vec3 e = (hi - lo) * uCl, h = clamp(sane(texture2D(tHist, vUv).rgb), lo - e, hi + e);\n' +
-  '  gl_FragColor = vec4(mix(h, c, uK), 1.); }';
+  'vec3 yc(vec3 c){ return vec3(.25 * c.r + .5 * c.g + .25 * c.b, .5 * c.r - .5 * c.b, -.25 * c.r + .5 * c.g - .25 * c.b); }\n' +
+  'vec3 rgb(vec3 y){ return vec3(y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z); }\n' +
+  'void main(){ vec4 c0 = texture2D(tCur, vUv); vec3 c = yc(sane(c0.rgb)), m1 = vec3(0.), m2 = vec3(0.), lo = c, hi = c; float alo = c0.a, ahi = c0.a;\n' +
+  '  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec4 s = texture2D(tCur, vUv + uTx * vec2(float(x), float(y))); vec3 n = yc(sane(s.rgb)); m1 += n; m2 += n * n; lo = min(lo, n); hi = max(hi, n); alo = min(alo, s.a); ahi = max(ahi, s.a); }\n' +
+  '  m1 /= 9.; vec3 sg = sqrt(max(m2 / 9. - m1 * m1, 0.)) * uCl, bl = m1 - sg, bh = m1 + sg;\n' +
+  '  bl = min(bl, c); bh = max(bh, c);\n' +
+  '  vec4 h0 = texture2D(tHist, vUv); vec3 h = yc(sane(h0.rgb)), cen = (bl + bh) * .5, ext = (bh - bl) * .5 + 1e-5, v = h - cen, u = abs(v / ext);\n' +
+  '  float m = max(u.x, max(u.y, u.z)); if (m > 1.) h = cen + v / m;\n' +
+  '  gl_FragColor = vec4(max(rgb(mix(h, c, uK)), 0.), mix(clamp(h0.a, alo, ahi), c0.a, uK)); }';
+/* the steadied picture over the sky and the sun, which were drawn on their own, unshifted (SEP) */
+const COMB_F = 'uniform sampler2D tA, tB; varying vec2 vUv;\n' +
+  'void main(){ vec4 a = texture2D(tA, vUv); gl_FragColor = vec4(a.rgb + texture2D(tB, vUv).rgb * (1. - clamp(a.a, 0., 1.)), 1.); }';
+/* the street's baked layer (BAKE in build): its picture, drawn once larger than the screen, brought down to the screen's size (an
+   average of four readings), and its depth (the nearest of four, kept in eight-bit channels: half floats are too coarse for it);
+   then laid into each frame where it is nearer than what moves */
+const BAKE_C_F = 'uniform sampler2D tC; uniform vec2 uO; varying vec2 vUv;\n' +
+  'void main(){ gl_FragColor = .25 * (texture2D(tC, vUv + uO) + texture2D(tC, vUv - uO) + texture2D(tC, vUv + vec2(uO.x, -uO.y)) + texture2D(tC, vUv + vec2(-uO.x, uO.y))); }';
+const BAKE_D_F = '#include <packing>\nuniform sampler2D tD; uniform vec2 uO; varying vec2 vUv;\n' +
+  'void main(){ float d = min(min(texture2D(tD, vUv + uO).x, texture2D(tD, vUv - uO).x), min(texture2D(tD, vUv + vec2(uO.x, -uO.y)).x, texture2D(tD, vUv + vec2(-uO.x, uO.y)).x));\n' +
+  '  gl_FragColor = packDepthToRGBA(min(d, .9999999)); }';
+const BAKE_F = '#include <packing>\nuniform sampler2D tC, tD; varying vec2 vUv;\n' +
+  'void main(){ vec4 c = texture2D(tC, vUv); if (c.a < .002) discard; gl_FragColor = c; gl_FragDepth = unpackRGBAToDepth(texture2D(tD, vUv)); }';
 const UP_F = 'uniform sampler2D tSrc; uniform vec2 uTx; uniform float uW; varying vec2 vUv;\n' +
   'void main(){ vec3 c = texture2D(tSrc, vUv + vec2(-2. * uTx.x, 0.)).rgb + texture2D(tSrc, vUv + vec2(2. * uTx.x, 0.)).rgb + texture2D(tSrc, vUv + vec2(0., -2. * uTx.y)).rgb + texture2D(tSrc, vUv + vec2(0., 2. * uTx.y)).rgb;\n' +
   '  c += (texture2D(tSrc, vUv + uTx * vec2(-1., 1.)).rgb + texture2D(tSrc, vUv + uTx).rgb + texture2D(tSrc, vUv - uTx).rgb + texture2D(tSrc, vUv + uTx * vec2(1., -1.)).rgb) * 2.;\n' +
   '  gl_FragColor = vec4(c * uW / 12., 1.); }';
-const COMP_F = 'uniform sampler2D tScene, tBloom; uniform float uBloom, uExp, uGrain, uSeed, uVig; varying vec2 vUv;\n' + SANE +
+const COMP_F = 'uniform sampler2D tScene, tBloom; uniform float uBloom, uExp, uGrain, uSeed, uVig; uniform vec2 uSide; varying vec2 vUv;\n' + SANE +
   'vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }\n' +
   'void main(){\n' +
   '  vec3 c = sane(texture2D(tScene, vUv).rgb) + sane(texture2D(tBloom, vUv).rgb) * uBloom;\n' +
   '  c = aces(c * uExp);\n' +
   '  vec2 q = vUv - .5; c *= 1. - uVig * dot(q, q);\n' +
+  '  c *= 1. - uSide.y * smoothstep(uSide.x, 1., abs(q.x) * 2.);\n' +      /* a scene's own darkening of the far sides on a very wide window (look.sideA) */
   '  c = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));\n' +
   '  vec3 h3 = fract(vec3(gl_FragCoord.xy, uSeed) * .1031); h3 += dot(h3, h3.zyx + 31.32); c += (fract((h3.x + h3.y) * h3.z) - .5) * uGrain;\n' +
   '  gl_FragColor = vec4(c, 1.);\n}';
@@ -662,7 +728,7 @@ async function build(canvas, kind, dark){
   const neonLine = k => { const m = keep(new T.LineBasicMaterial({ color:0xffffff })); m.userData.k = k; neonMats.push(m); return m; };
 
   /* palms (palmArrays): a geometry per variant, made once and shared; dark against the sky, lit round the edges by the low sun */
-  const palmMat = std({ color:'#ffffff', roughness:.8, vertexColors:true, side:T.DoubleSide, envMapIntensity:.35 });
+  const palmMat = std({ color:'#ffffff', roughness:.8, vertexColors:true, side:T.DoubleSide, envMapIntensity:.35 }); palmMat.userData.dyn = true;
   /* the fronds sway, a little and slowly (the owner asked): about six seconds a swing, a frond's tip moving some fifteen
      centimetres either way, in a breeze that comes and goes; the trunk keeps still */
   const palmU = { value:0 };
@@ -697,12 +763,13 @@ async function build(canvas, kind, dark){
       sea.onBeforeRender = function(r, s, cam){ if (!(jitX || jitY)) return drawMirror.call(this, r, s, cam);
         cam.setViewOffset(W, H, viewX, 0, W, H); drawMirror.call(this, r, s, cam); cam.setViewOffset(W, H, viewX + jitX, jitY, W, H); };
       if (u.uPlaza){ u.uPlaza.value = new T.Vector4(1, 1, 0, 0); u.uPave.value = new T.Color(0, 0, 0); }      // (no plaza, until a scene lays one)
+      if (u.uShTex){ const wt = keep(new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1)); wt.needsUpdate = true; u.uShTex.value = wt; u.uShBox.value = new T.Vector4(0, 0, 1, 1); u.uSunC.value = new T.Color(0, 0, 0); u.uSunL.value = new T.Vector3(0, 1, 0); }      /* (no shadows until a scene draws them) */
       if (u.uRT){ u.uRT.value = new T.Vector2(256, 256);          /* the street: the mirror's picture with its softened copies (mipmaps), for smearing; and a flat grey until the ground's scans come */
         const rt = sea.getRenderTarget(); rt.texture.generateMipmaps = true; rt.texture.minFilter = T.LinearMipmapLinearFilter;
         const flat = keep(new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1)); flat.needsUpdate = true; u.tAsph.value = u.tConc.value = flat; }
       dispose.push({ dispose:() => sea.dispose() });
     } else sea = new T.Mesh(g, std({ color:'#0c0716', roughness:.12, metalness:.9 }));
-    sea.rotation.x = -Math.PI / 2; scene.add(sea);
+    sea.rotation.x = -Math.PI / 2; scene.add(sea); sea.userData.dyn = true;      /* (dyn: changes from frame to frame, so never baked: see BAKE) */
     return sea;
   };
 
@@ -750,7 +817,7 @@ async function build(canvas, kind, dark){
       const items = list.filter(t => t.n === n); if (!items.length || !M[n]) continue;
       for (const part in M[n].parts){
         const im = new T.InstancedMesh(M[n].parts[part], towerMat[part] || towerMat.dark, items.length);
-        items.forEach((t, i) => { _e.set(0, t.ry, 0); _q.setFromEuler(_e); _s.set(t.s, t.s * 1.15, t.s); _p.set(t.x, t.y == null ? 2.5 : t.y, t.z); im.setMatrixAt(i, _m.compose(_p, _q, _s)); });
+        items.forEach((t, i) => { _e.set(0, t.ry, 0); _q.setFromEuler(_e); _s.set(t.s, t.s * (t.sy || 1.15), t.s); _p.set(t.x, t.y == null ? 2.5 : t.y, t.z); im.setMatrixAt(i, _m.compose(_p, _q, _s)); });
         im.computeBoundingSphere(); scene.add(im);
       }
     }
@@ -1013,6 +1080,7 @@ async function build(canvas, kind, dark){
 
   if (kind === 'bay'){
     /* towers on the far shore, the sun just behind them; two palms in front, to the right */
+    look.taaClip = 2.4;      /* (the bay: more room for the history, as the city's reflection in the water twinkled a little more at 1.6; nothing here moves fast enough to ghost, and the sun is no longer steadied) */
     sunDir = DIR(-.06, .15); sunR = 98; look.fogNear = 140; look.fogFar = 1100; look.seaRip = 1.1;
     makeSea(3000, 1);
     const shore = std({ color:'#0b0712', roughness:.9 });
@@ -1116,6 +1184,14 @@ async function build(canvas, kind, dark){
     makeSea(2400, 1, STREET);
     if (sea.material.uniforms && sea.material.uniforms.uQuay) sea.material.uniforms.uQuay.value = GR.z0 - .15;      // past the model's far edge the ground is water
     await Promise.race([document.fonts ? document.fonts.load('700 64px Saira') : null, new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+    /* the video shop's lettering (round 2, the owner: "I think it needs a different font too, the current one looks quite generic"): Damion,
+       a bold retro script by Vernon Adams under the SIL Open Font License (PHOTO-LOG.md), from Google Fonts, which the site already loads its
+       fonts from (no new host). Without it (offline, blocked), the shop's sign is drawn as it was, glowing letters in a system script */
+    const SIGN_FONT = await (async () => { try {
+        if (!document.querySelector('link[data-sy-font]')){ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Damion&display=block'; l.dataset.syFont = '1';
+          await new Promise(res => { l.onload = l.onerror = res; setTimeout(res, 2500); document.head.appendChild(l); }); }
+        await Promise.race([document.fonts.load('400 120px "Damion"'), new Promise(r => setTimeout(r, 2500))]);
+        return document.fonts.check('400 120px "Damion"') ? '"Damion"' : null; } catch { return null; } })();
     /* the ground's two scans (tools/synth/ground.py). One that doesn't come leaves the flat grey in its place: smooth ground, but the scene still draws */
     const waits = [];
     if (sea.material.uniforms && sea.material.uniforms.tAsph){ const u = sea.material.uniforms;
@@ -1219,17 +1295,93 @@ async function build(canvas, kind, dark){
             '    float d = length(q); gsum += uRingC[i] * (.3 + .7 * max(dot(n, q / max(d, 1e-4)), 0.)) * (1.9 * exp(-d * d * 5.5) + .1 / (1. + d * d * 2.)); }\n' +
             '  for (int i = 0; i < ' + NP + '; i++){ vec3 q = uPt[i] - vGW; float d2 = dot(q, q); gsum += uPtC[i] * (.3 + .7 * max(dot(n, q * inversesqrt(d2 + 1e-5)), 0.)) * (1.5 * exp(-d2 * 2.6) + .1 / (1. + d2 * 1.2)); }\n' +
             '  totalEmissiveRadiance += gsum * (diffuseColor.rgb * .5 + .05) * uGlowK * ' + (k || 1).toFixed(2) + '; }'); };
-      m.customProgramCacheKey = () => 'sy-glow2.' + NR + '.' + NP + '.' + (k || 1); return m; };
+      m.customProgramCacheKey = () => 'sy-glow2.' + NR + '.' + NP + '.' + (k || 1); m.userData.dyn = true; return m; };      /* (dyn: the marquee's colours change its light) */
+    /* ── the pavements (2026-11-29; the owner: "the pavements look very flat and bland compared to everything else, might need a
+       tiny bit more detailing like some chamfers, indents, texture etc."). Drawn in their own material's shader, no new geometry:
+       flags of 60 cm with sunken joints (averaged over the pixel, so distant ones fade instead of crawling), each flag a shade of
+       its own and the concrete scan's grain in it; along each kerb a band of longer kerb stones; the kerb's top edge bevelled, so it
+       catches a thin line of the neon's light; wet patches, darker and glossier. Where the kerbs are: every edge of the model's
+       pavements (EDGES; the ground's shader uses them too, for the gutter along each kerb). ── */
+    /* ── the low sun as the key light (round 2, the owner: "the shadows should really be coming from the setting sun, I think thats why
+       it looks so weird. In the reference, there are some gentle shadows from the neon, but the sun is casting long shadows, you can
+       see it with the car and the person crossing"). Its light comes from exactly where the sun's disc is drawn (SH.L is sunDir: the
+       owner, seeing the light from a little to the left of it, "make sure the shadows actually line up with the sun ... the shadows are
+       at a nonsensical angle and the car's shadow is still straight down"), only a few degrees up, so every shadow is long and runs
+       straight away from the sun: on the ground they all lead back to the sun and fan out towards us. Nothing here moves but the
+       palms' fronds, so the shadows are drawn once (look.shadows: when the scene
+       is first drawn, and after a resize, as the car is parked by the window): a depth picture from the sun (SH.rt), and from it a
+       picture of the ground's shadow (SH.mask), which the ground's shader reads; the pavements read the depth picture themselves
+       (paveM, sunLit). The palms' shadows are of them at rest. Also the sun's light (look.sunKey): warm, from SH.L. ── */
+    const SH = { L:sunDir.clone().normalize(), box:new T.Vector4(-75, -16, 120, 54), C:V(-15, 0, 10), sunC:new T.Color(1, .42, .12) };
+    SH.cam = new T.OrthographicCamera(-60, 60, 17, -6, 1, 240); SH.cam.position.copy(SH.C).addScaledVector(SH.L, 110); SH.cam.lookAt(SH.C); SH.cam.updateMatrixWorld(); SH.cam.updateProjectionMatrix();
+    SH.M = new T.Matrix4().multiplyMatrices(SH.cam.projectionMatrix, SH.cam.matrixWorldInverse);
+    SH.rt = keep(new T.WebGLRenderTarget(4096, 1024, { depthBuffer:true, depthTexture:new T.DepthTexture(4096, 1024) })); keep(SH.rt.depthTexture);      /* (3 cm a texel across: a bollard's or a pole's shadow is only a few texels wide) */
+    SH.mask = keep(new T.WebGLRenderTarget(2048, 920, { depthBuffer:false }));
+    SH.depthM = keep(new T.MeshBasicMaterial({ colorWrite:false, side:T.DoubleSide }));
+    const SH_GLSL = 'uniform sampler2D uShD; uniform mat4 uShM;\n' +
+      'float sunLit(vec3 w, float k){ vec4 c = uShM * vec4(w, 1.); vec3 n = c.xyz / c.w * .5 + .5; if (n.x < 0. || n.x > 1. || n.y < 0. || n.y > 1. || n.z > 1.) return 1.;\n' +
+      '  float s = 0.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) s += step(n.z - .0006, textureLod(uShD, n.xy + vec2(float(i), float(j)) * k * vec2(1. / 4096., 1. / 1024.), 0.).x); return s / 9.; }\n' +
+      /* (round 3) the same, with an edge that is crisp at the foot of what casts it and softens the further the shadow runs from it
+         (as the sun is not a point): the distance to what is in the way is found first (the depth picture is linear: 239 m deep),
+         and the softening follows from it, in the light's own frame, so on the ground it is drawn out along the shadow */
+      'float sunSoft(vec3 w){ vec4 c = uShM * vec4(w, 1.); vec3 n = c.xyz / c.w * .5 + .5; if (n.x < 0. || n.x > 1. || n.y < 0. || n.y > 1. || n.z > 1.) return 1.;\n' +
+      '  vec2 m = vec2(1. / 120., 1. / 23.); float zb = 0., nb = 0.;\n' +
+      '  for (int i = 0; i < 12; i++){ float a = float(i) * 2.39996, rr = sqrt((float(i) + .5) / 12.); float z = textureLod(uShD, n.xy + vec2(cos(a), sin(a)) * rr * .35 * m, 0.).x; if (z < n.z - .0006){ zb += z; nb += 1.; } }\n' +
+      '  if (nb < .5) return 1.;\n' +
+      '  float pen = clamp((n.z - zb / nb) * 239. * .006, .008, .18), s = 0.;\n' +
+      '  for (int i = 0; i < 16; i++){ float a = float(i) * 2.39996 + .7, rr = sqrt((float(i) + .5) / 16.); s += step(n.z - .0006, textureLod(uShD, n.xy + vec2(cos(a), sin(a)) * rr * pen * m, 0.).x); }\n' +
+      '  return s / 16.; }\n';
+    SH.maskM = keep(new T.ShaderMaterial({ uniforms:{ uShD:{ value:SH.rt.depthTexture }, uShM:{ value:SH.M }, uBox:{ value:SH.box } }, vertexShader:QUAD_V, depthTest:false, depthWrite:false,
+      fragmentShader:SH_GLSL + 'uniform vec4 uBox; varying vec2 vUv; void main(){ vec2 xz = uBox.xy + vUv * uBox.zw; float s = 0.; for (int k = 0; k < 4; k++){ vec2 o = vec2(float(k / 2), float(k - k / 2 * 2)) - .5; s += sunSoft(vec3(xz.x + o.x * .03, .03, xz.y + o.y * .1)); } gl_FragColor = vec4(vec3(s * .25), 1.); }' }));
+    SH.qs = new T.Scene(); { const q = new T.Mesh(keep(new T.PlaneGeometry(2, 2)), SH.maskM); q.frustumCulled = false; SH.qs.add(q); }
+    if (sea.material.uniforms && sea.material.uniforms.uShTex){ const u = sea.material.uniforms; u.uShTex.value = SH.mask.texture; u.uShBox.value = SH.box; u.uShK.value = .2; u.uSunC.value = SH.sunC.clone().multiplyScalar(.09); u.uSunL.value = SH.L; }
+    look.sunKey = { L:SH.L, c:new T.Color(1, .56, .42), i:.7 };
+    look.shadows = () => {      /* the depth picture: everything solid, and nothing else */
+      const saved = []; scene.traverse(o => { saved.push([o, o.visible]); if (!(o.isMesh || o.isSprite || o.isPoints || o.isLine)) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
+        o.visible = !(o === sea || o === sky || o === sun || o.isSprite || o.isPoints || o.isLine || o.userData.noShadow || ms.some(m => m.transparent || m.blending !== T.NormalBlending || m.depthWrite === false)); });
+      const ov = scene.overrideMaterial; scene.overrideMaterial = SH.depthM;
+      renderer.setRenderTarget(SH.rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, SH.cam);
+      scene.overrideMaterial = ov; for (const [o, v] of saved) o.visible = v;
+      renderer.setRenderTarget(SH.mask); renderer.render(SH.qs, SH.cam); };      /* (the quad ignores the camera) */
+    const EDGES = []; for (const w of (L.walks || []).concat(L.pad ? [L.pad] : [])){ const lp = w.loop || []; for (let i = 0; i < lp.length; i++){ const a = lp[i], b = lp[(i + 1) % lp.length]; if (EDGES.length < 24) EDGES.push(new T.Vector4(a[0], a[1], b[0], b[1])); } }
+    while (EDGES.length < 24) EDGES.push(new T.Vector4(1e4, 1e4, 1e4 + 1, 1e4));
+    if (sea.material.uniforms && sea.material.uniforms.uEdge) sea.material.uniforms.uEdge.value = EDGES;
+    const EDGE_GLSL = 'uniform vec4 uEdge[24];\n' +
+      'float edgeD(vec2 p, out float along){ float best = 1e4; along = 0.; for (int i = 0; i < 24; i++){ vec4 s = uEdge[i]; vec2 ab = s.zw - s.xy, ap = p - s.xy; float L2 = max(dot(ab, ab), 1e-6), t = clamp(dot(ap, ab) / L2, 0., 1.), d = length(ap - ab * t); if (d < best){ best = d; along = t * sqrt(L2); } } return best; }\n';
+    const paveM = std({ color:'#2b2236', roughness:.9, side:T.DoubleSide, envMapIntensity:.25 }), paveU = { uEdge:{ value:EDGES }, tConc:{ value:sea.material.uniforms && sea.material.uniforms.tConc ? sea.material.uniforms.tConc.value : null }, uShD:{ value:SH.rt.depthTexture }, uShM:{ value:SH.M }, uSunC:{ value:SH.sunC }, uSunL:{ value:SH.L } };
+    paveM.onBeforeCompile = sh => { Object.assign(sh.uniforms, paveU);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPW; varying vec3 vPN;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vPW = (modelMatrix * vec4(transformed, 1.)).xyz; vPN = normalize(mat3(modelMatrix) * objectNormal);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPW; varying vec3 vPN; uniform sampler2D tConc; uniform vec3 uSunC, uSunL;\n' + GLSL_HASH + EDGE_GLSL + SH_GLSL +
+          'float pvJoint(vec2 q, float jn){ vec2 qw = max(fwidth(q), vec2(1e-5)), qa = q + .5 * qw, qb = q - .5 * qw; vec2 jc = clamp((floor(qa) + min(fract(qa) * jn, 1.) - floor(qb) - min(fract(qb) * jn, 1.)) / (jn * qw), 0., 1.); return (1. - (1. - jc.x) * (1. - jc.y)) * (1. - smoothstep(.15, .5, max(qw.x, qw.y))); }\n' +
+          'float pvTop, pvEdge, pvWet, pvSun;\n')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n' +
+          '{ vec2 p = vPW.xz; float along, ed = edgeD(p, along), top = step(.7, abs(normalize(cross(dFdx(vPW), dFdy(vPW))).y));\n' +      /* (the face's own normal: the model's are smoothed across its corners) */
+          '  vec2 pc = p / 3.7; vec3 C = textureGrad(tConc, pc, dFdx(pc), dFdy(pc)).rgb;\n' +
+          '  float kerb = 1. - smoothstep(.3, .32, ed), fl = pvJoint(p / .6 + .5, 40.), kj = pvJoint(vec2(along / 1., ed / .31), 60.);\n' +      /* flags of 60 cm; along the kerb, stones a metre long and 31 cm deep */
+          '  vec2 id = floor(p / .6 + .5); float shade = mix(.75 + .5 * h21(id), 1. + .3 * h21(vec2(floor(along), 7.)), kerb);\n' +
+          '  pvWet = smoothstep(.5, .72, vnoise(p * .35 + 4.) * .7 + (1. - C.b) * .3) * top;\n' +
+          '  float j = mix(fl, kj, kerb) * top;\n' +
+          '  diffuseColor.rgb *= shade * (.55 + .9 * C.r) * (1. - .75 * j) * (1. - .45 * pvWet) * mix(1., mix(.8, 1.45, kerb), top);\n' +
+          '  if (top < .5) diffuseColor.rgb *= mix(.55, 1., smoothstep(0., .14, vPW.y));\n' +
+          '  pvSun = sunSoft(vPW + vec3(0., .02, 0.) + uSunL * .6); diffuseColor.rgb *= mix(vec3(.42, .45, .62), vec3(1.), pvSun);\n' +      /* the low sun's shadows: cool and dark */      /* the low sun's shadows */      /* the kerb's face: grimy and wet towards the road */
+          '  pvTop = top; pvEdge = top > .5 ? 1. - smoothstep(.012, .035, ed) : smoothstep(.128, .15, vPW.y) * (1. - smoothstep(.159, .166, vPW.y)); }')      /* the bevel: the top's last few centimetres, and the face's first few */
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = max(mix(roughnessFactor, .6, pvWet) - .1 * pvEdge, .6);')      /* (no glossier than this: the low sun is a real light, and wetter it glinted white on the quay) */
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(1., .3, .72) * .07 * pvEdge + diffuseColor.rgb * .25 * (1. - pvWet);\n' +
+          '{ vec3 V = normalize(cameraPosition - vPW), fn = normalize(cross(dFdx(vPW), dFdy(vPW))); fn *= sign(dot(fn, V) + 1e-4);\n' +      /* the low sun\'s warm light where it reaches: a sheen on the wet tops, strongest towards the sun; full on what faces it (a kerb\'s face) */
+          '  vec3 rv = vec3(-V.x, V.y, -V.z); float dA = atan(rv.x, -rv.z) - atan(uSunL.x, -uSunL.z), dE = asin(clamp(rv.y, -1., 1.)) - asin(uSunL.y), wA = mix(.3, .16, pvWet), wE = mix(.5, .3, pvWet);\n' +
+          '  float glare = exp(-dA * dA / (wA * wA) - dE * dE / (wE * wE)) * (.3 + .9 * pvWet);\n' +      /* (round 4: on the flags, the sun as glare only, as on the road; and full on a face turned to it) */
+          '  totalEmissiveRadiance += uSunC * .09 * pvSun * (pvTop * (.08 + 2.6 * glare) + (1. - pvTop) * 2.2 * max(dot(fn, uSunL), 0.)); }'); };      /* (the bevel's line fainter: round 2, a thin white glint along the quay's edge was the owner's to remove) */      /* the line of light along the bevel: the street's pink, faint */
+    paveM.customProgramCacheKey = () => 'sy-pave'; paveM.userData.envK = [.35, .35];      /* (the sky's light held down: at full strength the wet bevel along the quay gave back the sun as a white streak) */
     const structM = glowLit(std({ color:'#221a33', roughness:.78, metalness:.08, side:T.DoubleSide }), 2.6), wallM = glowLit(std({ color:'#191536', roughness:.9, side:T.DoubleSide }), 2.2);      // (the canopy matt: half-glossy, the forecourt's two lights put a pale sheen on its rounded ends)
     structM.userData.envK = [.12, .12]; wallM.userData.envK = [.14, .14];            // the sky's light on them, held well down: they are lit by their neon (at .3 the canopy's rounded ends wore a pale pink sheen)
     const look1 = { building:wallM, structure:structM, letters:glowLit(std({ color:'#07050b', roughness:.55, side:T.DoubleSide }), 1.5),      // (the letters: black holders, catching a little of their own tubes' light)
-      sidewalk:std({ color:'#2b2236', roughness:.92, side:T.DoubleSide, envMapIntensity:.25 }),
+      sidewalk:paveM,
       glass:std({ color:'#0c0a18', roughness:.24, metalness:.3, transparent:true, opacity:.3, side:T.DoubleSide, depthWrite:false }) };      // (not a mirror: a mirror showed the forecourt's lamp as a white dot in the middle of the window)
     /* the cinema's four bands of neon, and the three lines up its tower, each a material of its own so that they can light in turn
        (the chase, at the foot of this scene). The model has all its red in one part (the lowest band and the tower's three lines):
        it is split here, each triangle to the nearest of their heights */
     flick.chase = [];
-    const chaseBit = (g, mat) => { scene.add(new T.Mesh(g, mat)); const pa = g.getAttribute('position'), ix = g.index.array; let y = 0; for (let i = 0; i < ix.length; i++) y += pa.getY(ix[i]); flick.chase.push({ mat, c0:mat.color.clone(), y:y / Math.max(1, ix.length) }); };
+    const chaseBit = (g, mat) => { mat.userData.dyn = true; scene.add(new T.Mesh(g, mat)); const pa = g.getAttribute('position'), ix = g.index.array; let y = 0; for (let i = 0; i < ix.length; i++) y += pa.getY(ix[i]); flick.chase.push({ mat, c0:mat.color.clone(), y:y / Math.max(1, ix.length) }); };
     const redYs = rings.filter(q => q.col === 'red').map(q => q.c[1]);
     for (const n in CP){ const neonN = /^neon /.test(n) ? n.slice(5) : null, mat = neonN ? keep(new T.MeshBasicMaterial({ color:hot(neonN, 2.2), fog:false })) : look1[n] || structM;
       if (neonN === 'red' && redYs.length > 1 && CP[n].index){ const g = CP[n], pa = g.getAttribute('position'), ix = g.index.array, groups = redYs.map(() => []);
@@ -1256,18 +1408,64 @@ async function build(canvas, kind, dark){
     const BB = bb('building'), GB = bb('glass'), FR = L.front && L.front.axis === 'x' ? L.front : null;      // FR: the building's front wall (it faces the street)
     if (BB && GB){
       const z0 = Math.max(BB.min.z + .25, GB.min.z - 1.3), z1 = Math.min(BB.max.z - .25, GB.max.z + 1.3), x0 = (FR ? FR.at : GB.max.x) + .03, x1 = Math.min(BB.max.x - .3, x0 + 4.4), hh = Math.min(3.1, GB.max.y + .35), w = z1 - z0, d = x1 - x0;
-      const bk = sheet(w, hh, 56);                                      // the back wall: a counter with its lit case, menu boards over it, posters, the way through to the screens
-      bk.W(bk.g, 0, 0, w, hh, '#5a1838', '#2a0c24'); bk.W(bk.g, 0, hh - .5, w, .5, 'rgba(255,190,120,.5)', 'rgba(255,190,120,0)', true);
-      const cw = Math.min(3.4, w * .5), cx0 = w * .5 - cw / 2; bk.R(cx0, 0, cw, 1.05, '#1a0a18'); bk.W(bk.g, cx0 + .1, .5, cw - .2, .46, '#fff2c8', '#ffb45a'); bk.R(cx0, 1.05, cw, .06, '#e7c9a0');
-      for (let i = 0; i < 3; i++){ const mx = cx0 + .08 + i * (cw - .16) / 3; bk.W(bk.g, mx, 1.75, (cw - .16) / 3 - .08, .62, '#fff6da', '#ffd9a0'); for (let k = 0; k < 4; k++) bk.R(mx + .08, 1.85 + k * .12, (cw - .16) / 3 - .3, .035, 'rgba(90,30,40,.55)'); }
-      for (const [px, c1, c2] of [[.35, '#ff5fb0', '#5a2a9a'], [w - 1.25, '#3fd0ff', '#2a2a9a']]){ bk.R(px - .05, .75, 1.0, 1.5, '#f3d9a8'); bk.W(bk.g, px, .8, .9, 1.4, c1, c2); bk.spot(bk.g, px + .45, 1.7, .5, 'rgba(255,255,255,.12)'); }
-      const fl = sheet(d, w, 24); fl.W(fl.g, 0, 0, d, w, '#4a1230', '#3a0e2a'); for (let i = 0; i < 40; i++){ const r2 = rnd(i + 3); fl.spot(fl.g, r2() * d, r2() * w, .5 + r2() * .6, 'rgba(255,150,90,.1)'); }
-      const cl = sheet(d, w, 24); cl.R(0, 0, d, w, '#1a0a16'); for (let ix = .6; ix < d; ix += 1.1) for (let iz = .6; iz < w; iz += 1.1) cl.spot(cl.g, ix, iz, .22, 'rgba(255,230,180,1)');
-      const sd = sheet(d, hh, 32); sd.W(sd.g, 0, 0, d, hh, '#521636', '#240a20'); sd.R(d * .3, .7, 1.1, 1.5, '#f0d4a0'); sd.W(sd.g, d * .3 + .06, .76, .98, 1.38, '#ffcf5a', '#c0306a');
-      faceSt(wallAt(w, hh, x1, hh / 2, (z0 + z1) / 2, bk.lit(1.25), 0));
-      wallAt(d, hh, (x0 + x1) / 2, hh / 2, z0, sd.lit(1.05), 0); wallAt(d, hh, (x0 + x1) / 2, hh / 2, z1, sd.lit(1.05), Math.PI);
-      const fg = keep(new T.PlaneGeometry(d, w)); fg.rotateX(-Math.PI / 2); const fm = new T.Mesh(fg, fl.lit(1)); fm.position.set((x0 + x1) / 2, .03, (z0 + z1) / 2); scene.add(fm);
-      const cg = keep(new T.PlaneGeometry(d, w)); cg.rotateX(Math.PI / 2); const cm = new T.Mesh(cg, cl.lit(1.6)); cm.position.set((x0 + x1) / 2, hh, (z0 + z1) / 2); scene.add(cm);
+      /* (2026-11-29, the owner: "the interior of the cinema could have a tiny bit more detail and made darker so it sticks out less,
+         the poster inside is a bit jarring and distracts from the focal point, maybe add more posters or another subtle reference to
+         OPALINE and the other themes".) Darker and calmer: the walls a deep plum, the light low from small downlights, falling off
+         down the walls. The one big bright poster is gone; a row of small framed ones instead, dim, none brighter than the wall
+         round it: made-up films, each a quiet nod to another of the site's themes (Opaline Systems' opal tile and ring; a chrome ball
+         over still water, for Surrealism; a pastel sunset over a chequered floor, for Vaporwave; a bubble over a green hill, for
+         Frutiger Aero; a rolling green hill under a blue sky, for Windows XP, none of anyone's artwork). A ticket counter with a
+         lit case, rope barriers on brass posts in front of it, a patterned carpet. */
+      const poster = (S, x, y, pw, ph, kind) => { const K = S.K, g = S.g, X = x * K, Y = S.ch - (y + ph) * K, PW = pw * K, PH = ph * K, gr = (a, b, s) => { const q = g.createLinearGradient(0, Y, 0, Y + PH); s.forEach(t => q.addColorStop(t[0], t[1])); return q; };
+        g.fillStyle = '#2e2214'; g.fillRect(X - .05 * K, Y - .05 * K, PW + .1 * K, PH + .1 * K); g.save(); g.beginPath(); g.rect(X, Y, PW, PH); g.clip();
+        if (kind === 'opal'){ g.fillStyle = gr(0, 0, [[0, '#d6c6ff'], [1, '#ffc6e2']]); g.fillRect(X, Y, PW, PH);
+          const T2 = PW * .46, tx = X + PW / 2 - T2 / 2, ty = Y + PH * .2, rr = T2 * .18, q = g.createLinearGradient(tx, ty, tx + T2, ty + T2); q.addColorStop(0, '#ffb3d9'); q.addColorStop(.5, '#a9ecf6'); q.addColorStop(1, '#cdb6f6');
+          g.fillStyle = q; g.beginPath(); g.moveTo(tx + rr, ty); g.arcTo(tx + T2, ty, tx + T2, ty + T2, rr); g.arcTo(tx + T2, ty + T2, tx, ty + T2, rr); g.arcTo(tx, ty + T2, tx, ty, rr); g.arcTo(tx, ty, tx + T2, ty, rr); g.fill();
+          g.strokeStyle = '#fff'; g.lineWidth = T2 * .1; g.beginPath(); g.arc(X + PW / 2, ty + T2 / 2, T2 * .27, 0, Math.PI * 2); g.stroke();
+          const sx = X + PW / 2 + T2 * .3, sy = ty + T2 * .22, sr = T2 * .1; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(sx, sy - sr); g.quadraticCurveTo(sx, sy, sx + sr, sy); g.quadraticCurveTo(sx, sy, sx, sy + sr); g.quadraticCurveTo(sx, sy, sx - sr, sy); g.quadraticCurveTo(sx, sy, sx, sy - sr); g.fill();
+          g.fillStyle = '#6a4fa8'; g.textAlign = 'center'; g.font = '700 ' + Math.round(PH * .07) + 'px Verdana, sans-serif'; g.fillText('OPALINE', X + PW / 2, Y + PH * .72);
+          g.font = 'italic ' + Math.max(5, Math.round(PH * .045)) + 'px Georgia, serif'; g.fillText('Thank you for choosing tomorrow.', X + PW / 2, Y + PH * .86); }
+        else if (kind === 'sphere'){ g.fillStyle = gr(0, 0, [[0, '#1c2a44'], [.6, '#c9b2a4'], [.62, '#5a6a80'], [1, '#202a3a']]); g.fillRect(X, Y, PW, PH);
+          const cx = X + PW / 2, cy = Y + PH * .42, r = PW * .26, q = g.createRadialGradient(cx - r * .35, cy - r * .4, r * .05, cx, cy, r); q.addColorStop(0, '#ffffff'); q.addColorStop(.35, '#9aa6b8'); q.addColorStop(.75, '#3a4252'); q.addColorStop(1, '#c8b8b0');
+          g.fillStyle = q; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); g.globalAlpha = .35; g.beginPath(); g.ellipse(cx, Y + PH * .62 + r * .9, r * .9, r * .5, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
+        else if (kind === 'vapor'){ g.fillStyle = gr(0, 0, [[0, '#ffb8d8'], [.55, '#ffd8b8'], [.56, '#2a1a3a'], [1, '#2a1a3a']]); g.fillRect(X, Y, PW, PH);
+          g.fillStyle = '#ffe8a8'; g.beginPath(); g.arc(X + PW / 2, Y + PH * .55, PW * .22, Math.PI, 0); g.fill();
+          for (let j = 0; j < 7; j++) for (let i = -6; i < 7; i++) if ((i + j) % 2 === 0){ const y0 = Y + PH * (.56 + .44 * Math.pow(j / 7, 1.6)), y1 = Y + PH * (.56 + .44 * Math.pow((j + 1) / 7, 1.6)), s0 = .2 + .8 * j / 7, s1 = .2 + .8 * (j + 1) / 7;
+            g.fillStyle = '#9ae6f0'; g.beginPath(); g.moveTo(X + PW / 2 + i * PW * .16 * s0, y0); g.lineTo(X + PW / 2 + (i + 1) * PW * .16 * s0, y0); g.lineTo(X + PW / 2 + (i + 1) * PW * .16 * s1, y1); g.lineTo(X + PW / 2 + i * PW * .16 * s1, y1); g.fill(); } }
+        else if (kind === 'aero'){ g.fillStyle = gr(0, 0, [[0, '#2a8ad8'], [.7, '#bfe8ff'], [1, '#bfe8ff']]); g.fillRect(X, Y, PW, PH);
+          g.fillStyle = '#3cb04a'; g.beginPath(); g.moveTo(X, Y + PH); g.quadraticCurveTo(X + PW * .5, Y + PH * .5, X + PW, Y + PH * .8); g.lineTo(X + PW, Y + PH); g.fill();
+          const cx = X + PW * .55, cy = Y + PH * .36, r = PW * .22, q = g.createRadialGradient(cx - r * .3, cy - r * .35, r * .1, cx, cy, r); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(.6, 'rgba(180,235,255,.25)'); q.addColorStop(1, 'rgba(120,220,255,.7)');
+          g.fillStyle = q; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); }
+        else { g.fillStyle = gr(0, 0, [[0, '#1e5ac8'], [.6, '#8ac0f0'], [1, '#8ac0f0']]); g.fillRect(X, Y, PW, PH);      /* 'hill': a rolling green hill, a cloud */
+          g.fillStyle = 'rgba(255,255,255,.8)'; for (const [a, b, r] of [[.3, .22, .09], [.4, .2, .11], [.5, .23, .08]]){ g.beginPath(); g.arc(X + PW * a, Y + PH * b, PW * r, 0, Math.PI * 2); g.fill(); }
+          g.fillStyle = '#4aa83a'; g.beginPath(); g.moveTo(X, Y + PH * .7); g.bezierCurveTo(X + PW * .35, Y + PH * .48, X + PW * .65, Y + PH * .55, X + PW, Y + PH * .66); g.lineTo(X + PW, Y + PH); g.lineTo(X, Y + PH); g.fill(); }
+        g.restore(); g.fillStyle = 'rgba(24,8,22,.62)'; g.fillRect(X, Y, PW, PH); };      /* (each dimmed, so it is no brighter than the wall round it) */
+      const bk = sheet(w, hh, 72);                                      /* the back wall: the counter's case and its boards, the posters either side */
+      bk.W(bk.g, 0, 0, w, hh, '#3a1029', '#170612'); bk.W(bk.g, 0, hh - .6, w, .6, 'rgba(255,170,110,.18)', 'rgba(255,170,110,0)', true);
+      for (let i = 0; i < 7; i++) bk.spot(bk.g, (i + .5) * w / 7, hh - .25, .9, 'rgba(255,170,110,.12)');      /* the downlights' light on the wall, falling off */
+      const cw = Math.min(2.6, w * .36), cx0 = w * .5 - cw / 2;
+      for (let i = 0; i < 3; i++){ const mx = cx0 + .08 + i * (cw - .16) / 3; bk.W(bk.g, mx, 1.8, (cw - .16) / 3 - .08, .5, '#6a5038', '#4a3424'); for (let k = 0; k < 3; k++) bk.R(mx + .08, 1.9 + k * .12, (cw - .16) / 3 - .3, .03, 'rgba(30,10,14,.6)'); }
+      const PK = ['opal', 'sphere', 'vapor', 'aero', 'hill'], pw = .56, ph = .8, gap = .3, nl = Math.max(1, Math.floor((cx0 - .3) / (pw + gap)));
+      const spots = []; for (let i = 0; i < nl; i++){ spots.push(cx0 - .3 - (i + 1) * (pw + gap) + gap); spots.push(cx0 + cw + .3 + i * (pw + gap)); }
+      spots.slice(0, 5).forEach((x, i) => { poster(bk, x, 1.15, pw, ph, PK[i]); bk.spot(bk.g, x + pw / 2, 2.1, .55, 'rgba(255,190,140,.08)'); });
+      const fl = sheet(d, w, 40); fl.R(0, 0, d, w, '#2a0a1a');      /* the carpet: a small repeating pattern, as a cinema's has */
+      for (let ix = 0; ix < d / .3; ix++) for (let iz = 0; iz < w / .3; iz++){ const px = ix * .3 + .15, pz = iz * .3 + .15; fl.g.fillStyle = (ix + iz) % 2 ? 'rgba(160,110,40,.35)' : 'rgba(40,110,120,.3)';
+        fl.g.beginPath(); fl.g.moveTo(px * 40, fl.ch - (pz - .06) * 40); fl.g.lineTo((px + .06) * 40, fl.ch - pz * 40); fl.g.lineTo(px * 40, fl.ch - (pz + .06) * 40); fl.g.lineTo((px - .06) * 40, fl.ch - pz * 40); fl.g.fill(); }
+      fl.W(fl.g, 0, 0, d, w, 'rgba(0,0,0,.45)', 'rgba(0,0,0,0)');
+      const cl = sheet(d, w, 24); cl.R(0, 0, d, w, '#120610'); for (let ix = .6; ix < d; ix += 1.1) for (let iz = .6; iz < w; iz += 1.1){ cl.spot(cl.g, ix, iz, .32, 'rgba(255,170,110,.25)'); cl.spot(cl.g, ix, iz, .07, 'rgba(255,220,170,1)'); }
+      const sd = sheet(d, hh, 48); sd.W(sd.g, 0, 0, d, hh, '#341024', '#150510'); for (let i = 0; i < 3; i++) sd.spot(sd.g, (i + .5) * d / 3, hh - .25, .8, 'rgba(255,170,110,.1)');
+      if (d > 2.2){ poster(sd, d * .25 - pw / 2, 1.15, pw, ph, 'hill'); poster(sd, d * .62 - pw / 2, 1.15, pw, ph, 'opal'); }
+      faceSt(wallAt(w, hh, x1, hh / 2, (z0 + z1) / 2, bk.lit(.62), 0));
+      wallAt(d, hh, (x0 + x1) / 2, hh / 2, z0, sd.lit(.6), 0); wallAt(d, hh, (x0 + x1) / 2, hh / 2, z1, sd.lit(.6), Math.PI);
+      const fg = keep(new T.PlaneGeometry(d, w)); fg.rotateX(-Math.PI / 2); const fm = new T.Mesh(fg, fl.lit(.7)); fm.position.set((x0 + x1) / 2, .03, (z0 + z1) / 2); scene.add(fm);
+      const cg = keep(new T.PlaneGeometry(d, w)); cg.rotateX(Math.PI / 2); const cm = new T.Mesh(cg, cl.lit(.8)); cm.position.set((x0 + x1) / 2, hh, (z0 + z1) / 2); scene.add(cm);
+      /* the ticket counter (a dark front, a dim lit case along its top), and rope barriers on brass posts in front of it */
+      { const zc = (z0 + z1) / 2, cm2 = std({ color:'#140810', roughness:.6 }), brass = std({ color:'#5a4020', roughness:.35, metalness:.8 }); brass.userData.envK = [.25, .25];
+        boxAt(.62, 1.02, cw, x1 - .31, .51, zc, cm2); boxAt(.5, .14, cw - .1, x1 - .31, 1.09, zc, keep(new T.MeshBasicMaterial({ color:new T.Color(.32, .2, .12), fog:false })));
+        const px = x1 - 1.55, posts = [-1.2, -.4, .4, 1.2].map(o => zc + o * Math.min(1, cw / 2.6));
+        for (const z of posts){ boxAt(.05, .92, .05, px, .46, z, brass); boxAt(.1, .05, .1, px, .95, z, brass); boxAt(.26, .03, .26, px, .015, z, brass); }
+        const rope = keep(new T.MeshBasicMaterial({ color:new T.Color(.16, .015, .03), fog:false }));
+        for (let i = 0; i < posts.length - 1; i++){ const P2 = []; for (let k = 0; k <= 10; k++){ const u = k / 10; P2.push(V(px, .88 - .16 * 4 * u * (1 - u), lerp(posts[i], posts[i + 1], u))); } scene.add(new T.Mesh(tubeAlong(P2, .018, false), rope)); } }
       /* the glass's frames: an upright at each end of a pane and every metre or so along it, a rail across at door height */
       const fr = std({ color:'#0b0810', roughness:.4, metalness:.6 }), bar = keep(new T.BoxGeometry(1, 1, 1));
       for (const g of L.glass || []){ const nx = g.n[0], nz = g.n[2], tx = -nz, tz = nx, cx = (g.min[0] + g.max[0]) / 2, cz = (g.min[2] + g.max[2]) / 2, half = Math.hypot(g.max[0] - g.min[0], g.max[2] - g.min[2]) / 2, y0 = Math.max(0, g.min[1]), y1 = g.max[1];
@@ -1275,7 +1473,7 @@ async function build(canvas, kind, dark){
         for (let i = 0; i <= nV; i++){ const s = -half + 2 * half * i / nV, m = new T.Mesh(bar, fr); m.scale.set(.07, y1 - y0, .07); m.position.set(cx + tx * s, (y0 + y1) / 2, cz + tz * s); scene.add(m); }
         for (const yy of [y1 - .03, Math.min(y1 - .45, 2.12)]){ const m = new T.Mesh(bar, fr); m.scale.set(.06, .06, half * 2); m.position.set(cx, yy, cz); m.rotation.y = Math.atan2(tx, tz); scene.add(m); } }
       const gc = V((GB.min.x + GB.max.x) / 2, 0, (GB.min.z + GB.max.z) / 2);
-      pool(GB.min.x - 2.4, .012, gc.z, 7.5, 8.5, [1, .6, .34], .5); lightAt('#ffb070', 22, V(GB.min.x - 1.2, 1.9, gc.z), 12);
+      pool(GB.min.x - 2.4, .012, gc.z, 7.5, 8.5, [1, .6, .34], .36); lightAt('#ffb070', 15, V(GB.min.x - 1.2, 1.9, gc.z), 12);      /* (the lobby's light on the forecourt: less, as the lobby is darker) */
       /* two lines of blue along the building's front, as the picture's cinema has */
       if (FR) for (const y of [FR.max[1] - .2, FR.max[1] - 2.2]) tube(V(FR.at - .07, y, FR.min[2] + .1), V(FR.at - .07, y, FR.max[2] - .1), '#2a5cff', 2.3, .06);
     }
@@ -1318,13 +1516,15 @@ async function build(canvas, kind, dark){
       const PIER = .45, nB = Math.max(2, Math.round((BW - 2 * PIER) / 2.1)), BAY = (BW - 2 * PIER) / nB, bayC = i => PIER + BAY * (i + .5);
       const WW = Math.min(1.15, BAY * .56), SILL = .72, WH = Math.min(1.6, FH - 1.1), DEEP = .2, GW = DEEP - .03;      /* a window: width, its sill over the floor, height; its reveal's depth; where its glass stands */
       const NY = Array.from({ length:nF }, (_, k) => GF + k * FH + .26);      /* the neon: along each floor's line, under its windows (as the picture's) */
-      const DOOR = [bayC(0) - .5, bayC(0) + .5], SHOP = [PIER + BAY + .2, BW - PIER - .2], shopC = (SHOP[0] + SHOP[1]) / 2, RISE = .5, GH = 3.0, GLW = .14;      /* the door; the shop's window, its glass from RISE to GH, set GLW back */
-      const signY = (GH + NY[0]) / 2 + .02;
+      const DOOR = [bayC(0) - .5, bayC(0) + .5], SHOP = [PIER + BAY + .2, BW - PIER - .2], shopC = (SHOP[0] + SHOP[1]) / 2, RISE = .5, GH = 2.8, GLW = .14;      /* the door; the shop's window, its glass from RISE to GH, set GLW back */
+      const signY = (GH + .12 + NY[0] - .08) / 2;      /* (round 2: the window's top 20 cm lower, "the rental text and the top of the window being pushed down slightly") */
       SHOPX.sign = V(x0 - .2, signY, zA + shopC);
+      SHOPX.signBox = [x0 - .1, signY, zA + shopC, 2.3, .95];      /* (for the car's reflections: the sign's plane, middle and half size; the shop's window's) */
+      SHOPX.winBox = [x0 + .14, 1.65, zA + shopC, (BW - 2 * .45 - 2.06) / 2, 1.1];
       const P = (o, U, I) => (s, y, w) => [o[0] + U[0] * s + I[0] * w, y, o[2] + U[2] * s + I[2] * w];
       const FRONT = { o:[x0, 0, zA], U:[0, 0, 1], I:[1, 0, 0] }, END = { o:[x0, 0, zA + BW], U:[1, 0, 0], I:[0, 0, -1] };      /* the two walls we see: the front (to the street) and the end (towards us) */
       FRONT.P = P(FRONT.o, FRONT.U, FRONT.I); END.P = P(END.o, END.U, END.I);
-      const TUBES = NY.flatMap(yn => [[[x0 - .14, yn, zA + .1], [x0 - .14, yn, zA + BW + .14]], [[x0 - .14, yn, zA + BW + .14], [x0 + SD - .1, yn, zA + BW + .14]]]);
+      const TUBES = SHOPX.tubes = NY.flatMap(yn => [[[x0 - .14, yn, zA + .1], [x0 - .14, yn, zA + BW + .14]], [[x0 - .14, yn, zA + BW + .14], [x0 + SD - .1, yn, zA + BW + .14]]]);
       /* ── geometry from boxes and quads, gathered into arrays and made into one mesh a material ── */
       const bag = () => ({ P:[], N:[], C:[], E:[], UV:[] });
       const quadTo = (G, a, b, c, d, n, col, em, uv) => {
@@ -1417,7 +1617,7 @@ async function build(canvas, kind, dark){
         boxL(FT, FRONT, s0 - .03, s1 + .03, RISE, RISE + .05, -.04, GLW + .02, stone, bake);           /* and its sill */
         const fz0 = GLW - .05, fz1 = GLW + .03;
         boxL(FT, FRONT, s0, s1, GH, top, fz0, fz1, frameC, bake); boxL(FT, FRONT, s0, s0 + .07, RISE, GH, fz0, fz1, frameC, bake); boxL(FT, FRONT, s1 - .07, s1, RISE, GH, fz0, fz1, frameC, bake);
-        boxL(FT, FRONT, s0, s1, 2.5, 2.55, fz0, fz1, frameC, bake);                                     /* the transom */
+        boxL(FT, FRONT, s0, s1, 2.36, 2.41, fz0, fz1, frameC, bake);                                     /* the transom */
         for (let i = 1; i < nB - 1; i++){ const m = PIER + BAY * (i + 1); boxL(FT, FRONT, m - .04, m + .04, RISE, GH, fz0, fz1, frameC, bake); } }      /* mullions, under the upstairs piers */
       { const Q = FRONT.P, [s0, s1] = DOOR, top = 2.62, dz = GLW + .1;
         quadTo(FT, Q(s0, 0, 0), Q(s0, 0, dz), Q(s0, top, dz), Q(s0, top, 0), [0, 0, 1], brickR, bake); quadTo(FT, Q(s1, 0, 0), Q(s1, 0, dz), Q(s1, top, dz), Q(s1, top, 0), [0, 0, -1], brickR, bake);
@@ -1434,9 +1634,9 @@ async function build(canvas, kind, dark){
 
       /* ── the rooms behind the upstairs windows: interior mapping (ROOM_F). One mesh for every window; the television's light is a
          uniform (flick.tv: changed at the foot of this scene) ── */
-      const roomU = { uTV:{ value:new T.Color(.3, .4, .8) }, uLamp:{ value:V(0, 7, 10) }, uLo:{ value:new T.Color(1, .2, .62) }, uHi:{ value:new T.Color(.045, .02, .13) }, uNeon:{ value:new T.Color(1, .03, .4) }, uK:{ value:1 } };
-      flick.tv = roomU.uTV; SHOPX.lamp = roomU.uLamp;
-      mesh(RG, keep(new T.ShaderMaterial({ uniforms:roomU, vertexShader:ROOM_V, fragmentShader:ROOM_F, fog:false })), { aO:[WIN.aO, 3], aU:[WIN.aU, 3], aR:[WIN.aR, 4], aK:[WIN.aK, 4], aWin:[WIN.aWin, 3] });
+      const roomU = { uTV:{ value:new T.Color(.3, .4, .8) }, uTVp:{ value:new T.Vector3(0, 0, 1) }, uLamp:{ value:V(0, 7, 10) }, uLo:{ value:new T.Color(1, .2, .62) }, uHi:{ value:new T.Color(.045, .02, .13) }, uNeon:{ value:new T.Color(1, .03, .4) }, uK:{ value:1 } };
+      flick.tv = roomU.uTV; flick.tvp = roomU.uTVp; SHOPX.lamp = roomU.uLamp;
+      mesh(RG, keep(new T.ShaderMaterial({ uniforms:roomU, vertexShader:ROOM_V, fragmentShader:ROOM_F, fog:false, userData:{ dyn:true } })), { aO:[WIN.aO, 3], aU:[WIN.aU, 3], aR:[WIN.aR, 4], aK:[WIN.aK, 4], aWin:[WIN.aWin, 3] });
 
       /* ── the shop inside: a real room behind the glass, s along the front (from the far end), w back from it ── */
       const RD = Math.min(5.2, SD - .25), CH = 3.0, rs0 = .25, rs1 = BW - .25, w0 = GLW + .02, Q = FRONT.P;
@@ -1476,7 +1676,7 @@ async function build(canvas, kind, dark){
         boxTo(IN, [Math.min(p[0], q[0]) - .03, 1.0, Math.min(p[2], q[2]) - .03], [Math.max(p[0], q[0]) + .03, 1.05, Math.max(p[2], q[2]) + .03], [.2, .15, .2]);
         const t = Q(1.5, 1.05, 1.85); boxTo(IN, [t[0] - .18, 1.05, t[2] - .2], [t[0] + .18, 1.3, t[2] + .2], [.05, .045, .06]); }
       const LITES = [];
-      for (const w of [1.25, 3.1]){ const p = Q(rs0 + .5, 2.72, w - .07), q = Q(rs1 - .5, 2.78, w + .07); boxTo(IN, [Math.min(p[0], q[0]), 2.72, Math.min(p[2], q[2])], [Math.max(p[0], q[0]), 2.78, Math.max(p[2], q[2])], [.36, .27, .44], self(1));
+      for (const w of [1.25, 3.1]){ const p = Q(rs0 + .5, 2.72, w - .07), q = Q(rs1 - .5, 2.78, w + .07); boxTo(IN, [Math.min(p[0], q[0]), 2.72, Math.min(p[2], q[2])], [Math.max(p[0], q[0]), 2.78, Math.max(p[2], q[2])], [.2, .14, .26], self(1));
         for (const s of [.2, .5, .8]){ const z = Q(rs0 + (rs1 - rs0) * s, 2.66, w); LITES.push(V(z[0], z[1], z[2])); } }
       /* two film posters on easels, facing the street from just inside the window */
       const PO = bag();
@@ -1506,12 +1706,49 @@ async function build(canvas, kind, dark){
       mesh(IN, shopM(null)); mesh(CV, shopM(tapes(true), 1.2)).material.uniforms.uTile.value.set(1.2, 1.44); mesh(SP, shopM(tapes(false), 1.2)).material.uniforms.uTile.value.set(1.2, 1.44);
       mesh(PO, shopM(poster(), 1));
       /* ── the glass of the shop's window and of its door: what it gives back (GLASS_F), over what is behind it ── */
-      { const gl = { uN:{ value:V(-1, 0, 0) }, uLo:{ value:new T.Color(1, .2, .62) }, uHi:{ value:new T.Color(.16, .03, .32) }, uCin:{ value:rings.length ? V(rings[0].c[0], rings[0].c[1], rings[0].c[2]) : V(x0 - 2, 3.5, zA - 8) }, uCinC:{ value:new T.Color(1, .05, .5) }, uK:{ value:1 } };
+      { const gl = { uN:{ value:V(-1, 0, 0) }, uLo:{ value:new T.Color(1, .2, .62) }, uHi:{ value:new T.Color(.045, .02, .13) }, uCin:{ value:rings.length ? V(rings[0].c[0], rings[0].c[1], rings[0].c[2]) : V(x0 - 2, 3.5, zA - 8) }, uCinC:{ value:new T.Color(1, .05, .5) }, uK:{ value:1 } };
         const GG = bag(); for (const [a, b, y0, y1, w] of [[SHOP[0], SHOP[1], RISE + .05, GH, GLW], [DOOR[0] + .1, DOOR[1] - .1, .32, 2.42, GLW + .085]]) quadTo(GG, Q(a, y0, w), Q(b, y0, w), Q(b, y1, w), Q(a, y1, w), [-1, 0, 0], [0, 0, 0], null);
         const m = mesh(GG, keep(new T.ShaderMaterial({ uniforms:gl, vertexShader:GLASS_V, fragmentShader:GLASS_F, transparent:true, depthWrite:false, fog:false, blending:T.CustomBlending, blendSrc:T.OneFactor, blendDst:T.OneMinusSrcAlphaFactor })));
         m.renderOrder = 1.4; }
       /* its name in blue script over the window (our wording), centred on it; OPEN in red, hung inside the glass */
-      faceSt(sign(Math.min(5.4, SHOP[1] - SHOP[0]), 1.7, [{ t:'Video', size:.98, y:.14, x:-.3, font:SCRIPT, style:'italic 700', fill:true }, { t:'rental', size:.44, y:-.5, x:1.15, font:SCRIPT, style:'italic 700', fill:true }], { color:'#1f72ff', k:1.25 })).position.set(x0 - .2, signY, zA + shopC);      /* (k: 2.2, then 1.45; now 1.25, as this side was "too washed out") */
+      /* its name in blue neon over the window (our wording), centred on it. Round 2, the owner: "the Video text could be made larger and
+         bolder ... Same as the cinema sign, the Video sign should look like actual neon with the tubes running around the outline
+         instead of the entire text glowing". Each word is drawn on a canvas, eaten back from its edge by a few centimetres, and its
+         outlines traced (marching squares), thinned out and smoothed; a tube is bent along each (tubeAlong), all in one mesh */
+      if (SIGN_FONT){
+        const contours = (A, w, h, th) => { const v = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : A[y * w + x], pt = new Map(), adj = new Map();
+          const ep = (x, y, hz) => { const k = ((y + 1) * (w + 2) + (x + 1)) * 2 + hz; if (!pt.has(k)){ const a = v(x, y), b = hz ? v(x, y + 1) : v(x + 1, y), t = (th - a) / (b - a); pt.set(k, hz ? [x, y + t] : [x + t, y]); } return k; };
+          const link = (p, q) => { if (!adj.has(p)) adj.set(p, []); if (!adj.has(q)) adj.set(q, []); adj.get(p).push(q); adj.get(q).push(p); };
+          for (let y = -1; y < h; y++) for (let x = -1; x < w; x++){ const i = (v(x, y) >= th) | (v(x + 1, y) >= th) << 1 | (v(x + 1, y + 1) >= th) << 2 | (v(x, y + 1) >= th) << 3;
+            if (!i || i === 15) continue;
+            const Tq = () => ep(x, y, 0), Rq = () => ep(x + 1, y, 1), Bq = () => ep(x, y + 1, 0), Lq = () => ep(x, y, 1);
+            if (i === 1 || i === 14) link(Lq(), Tq()); else if (i === 2 || i === 13) link(Tq(), Rq()); else if (i === 3 || i === 12) link(Lq(), Rq());
+            else if (i === 4 || i === 11) link(Rq(), Bq()); else if (i === 6 || i === 9) link(Tq(), Bq()); else if (i === 7 || i === 8) link(Lq(), Bq());
+            else if (i === 5){ link(Lq(), Tq()); link(Rq(), Bq()); } else { link(Tq(), Rq()); link(Lq(), Bq()); } }
+          const seen = new Set(), out = [];
+          for (const k0 of adj.keys()){ if (seen.has(k0)) continue; const L2 = []; let prev = -1, k = k0;
+            while (k != null && !seen.has(k)){ seen.add(k); L2.push(pt.get(k)); const n = adj.get(k), nx = n[0] !== prev ? n[0] : n[1]; prev = k; k = nx; }
+            if (L2.length > 12) out.push(L2); }
+          return out; };
+        const simplify = (P, e) => { const keep = new Uint8Array(P.length); keep[0] = keep[P.length - 1] = 1; const st = [[0, P.length - 1]];
+          while (st.length){ const [a, b] = st.pop(); let md = 0, mi = -1; const [ax, ay] = P[a], [bx, by] = P[b], dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1;
+            for (let i = a + 1; i < b; i++){ const d = dx || dy ? Math.abs((P[i][0] - ax) * dy - (P[i][1] - ay) * dx) / l : Math.hypot(P[i][0] - ax, P[i][1] - ay); if (d > md){ md = d; mi = i; } }      /* (a closed loop starts and ends at one point: there, the distance from it) */
+            if (md > e){ keep[mi] = 1; st.push([a, mi], [mi, b]); } }
+          return P.filter((_, i) => keep[i]); };
+        const chaikin = P => { const o = []; for (let i = 0; i < P.length; i++){ const p = P[i], q = P[(i + 1) % P.length]; o.push([.75 * p[0] + .25 * q[0], .75 * p[1] + .25 * q[1]], [.25 * p[0] + .75 * q[0], .25 * p[1] + .75 * q[1]]); } return o; };
+        const PX = 220, word = (t, size, cx, cy, bold) => { const fs = size * PX, m = canvas(8, 8).getContext('2d'); m.font = fs + 'px ' + SIGN_FONT;      /* bold: how much thicker each stroke is drawn (the brush script's hairlines are a few centimetres: a tube's loop needs room) */
+          const w = Math.ceil(m.measureText(t).width + fs * .8), h = Math.ceil(fs * 1.7), c = canvas(w, h), x = c.getContext('2d');
+          x.font = fs + 'px ' + SIGN_FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = x.strokeStyle = '#fff'; x.lineJoin = x.lineCap = 'round'; x.lineWidth = 2 * bold * PX; x.fillText(t, w / 2, h / 2); x.strokeText(t, w / 2, h / 2);
+          const im = x.getImageData(0, 0, w, h).data, A = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) A[i] = im[i * 4 + 3];
+          return contours(A, w, h, 128).map(L2 => { let P = simplify(L2.concat([L2[0]]), 1.1); P.pop(); P = chaikin(P); return P.map(([px, py]) => [cx + (px - w / 2) / PX, cy + (h / 2 - py) / PX]); })
+            .filter(P => P.reduce((s, p, i) => s + Math.hypot(p[0] - P[(i + 1) % P.length][0], p[1] - P[(i + 1) % P.length][1]), 0) > .3); };
+        const pos = [], idx = [];
+        const add = (loops, r) => { for (const L2 of loops){ const g = tubeAlong(L2.map(([u, v]) => V(x0 - .1, signY + v, zA + shopC + u)), r, true), p = g.getAttribute('position').array, base = pos.length / 3;
+          for (const q of p) pos.push(q); for (const i of g.index.array) idx.push(base + i); g.dispose(); } };
+        add(word('Video', 1.45, -.15, .02, .018), .024); add(word('rental', .86, 1.35, -.52, .003), .012);
+        const g = keep(new T.BufferGeometry()); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeBoundingSphere();
+        scene.add(new T.Mesh(g, keep(new T.MeshBasicMaterial({ color:new T.Color(.05, .32, 2.4), fog:false })))); }      /* (the blue of the old sign, held to its own colour: see TUBE) */
+      else faceSt(sign(Math.min(5.4, SHOP[1] - SHOP[0]), 1.7, [{ t:'Video', size:.98, y:.14, x:-.3, font:SCRIPT, style:'italic 700', fill:true }, { t:'rental', size:.44, y:-.5, x:1.15, font:SCRIPT, style:'italic 700', fill:true }], { color:'#1f72ff', k:1.25 })).position.set(x0 - .2, signY, zA + shopC);
       flick.open = faceSt(sign(1.0, .86, [{ t:'OPEN', size:.32, y:.15, lw:.09 }, { t:'late', size:.27, y:-.2, lw:.09 }], { color:'#ff4058', k:2.0 })); flick.open.position.set(x0 + GLW + .12, 2.05, zA + SHOP[0] + .62);
       /* its light on the pavement: lavender, smaller and fainter than it was, and one real light, low (it reaches the car's flank) */
       pool(x0 - 1.9, .012, zA + shopC, 4.2, (SHOP[1] - SHOP[0]) * 1.05, [.62, .55, 1], .22); lightAt('#b8a6ff', 11, V(x0 - 1.2, 1.4, zA + shopC), 10);
@@ -1534,16 +1771,20 @@ async function build(canvas, kind, dark){
     const plX = stripW ? Math.min(...stripW.loop.filter(p => p[1] > zTop(stripW) - .05).map(p => p[0])) : walkX - 1.5;      // the plaza's two kerbs: the strip's inner edge,
     const parkZ = armW && (armW !== stripW || armW.loop.length > 4) ? Math.max(...armW.loop.filter(p => p[0] < xLow(armW) + .05).map(p => p[1])) : GR.z0 + 6;      // and the arm's near edge
     const TILE = 1.2;                                                                        // a slab, in metres
-    if (sea.material.uniforms && sea.material.uniforms.uPlaza){ const u = sea.material.uniforms; u.uPlaza.value.set(parkX, parkZ, plX, 400); u.uPave.value.set('#3a2a48'); u.uTile.value = TILE; }
+    /* (2026-11-29: the park is gone, the plaza runs on over where it was. The owner: "the park on the far left, it also looks a bit
+       underbaked ... you could honestly just extend the plaza a bit more". Its palms stand in planters now, the low lights carry on
+       along the waterfront kerb, a second bench; and past the owner's own screen's view the sides fade out, look.sideA) */
+    look.sideA = 2.85;
+    if (sea.material.uniforms && sea.material.uniforms.uPlaza){ const u = sea.material.uniforms; u.uPlaza.value.set(parkX - 130, parkZ, plX, 400); u.uPave.value.set('#3a2a48'); u.uTile.value = TILE; }
     { /* low lights along the plaza's two kerbs, half a slab in, every second slab: a dark post, a band of warm light under its cap */
       const post = keep(new T.LatheGeometry([[0, 0], [.085, 0], [.085, .76], [.066, .76], [.066, .83], [.095, .83], [.095, .9], [0, .9]].map(q => new T.Vector2(q[0], q[1])), 16));
       const band = keep(new T.CylinderGeometry(.07, .07, .062, 16, 1, true)); band.translate(0, .795, 0);
       const at = [], bx = plX - TILE / 2, bz = parkZ + TILE / 2;
-      for (let x = bx; x > parkX + .4; x -= TILE * 2) at.push([x, bz]);
+      for (let x = bx; x > parkX - 46; x -= TILE * 2) at.push([x, bz]);
       for (let z = bz + TILE * 2; z < mcam[2] - 1; z += TILE * 2) at.push([bx, z]);
-      const a = new T.InstancedMesh(post, std({ color:'#1b1424', roughness:.4, metalness:.7 }), at.length), b = new T.InstancedMesh(band, keep(new T.MeshBasicMaterial({ color:new T.Color(2.0, 1.0, .45), fog:false })), at.length);
+      const a = new T.InstancedMesh(post, std({ color:'#1b1424', roughness:.4, metalness:.7 }), at.length), b = new T.InstancedMesh(band, keep(new T.MeshBasicMaterial({ color:new T.Color(1.3, .62, .28), fog:false })), at.length);      /* (dimmer: their lights were bright dots in the wet plaza) */
       at.forEach((q, i) => { _m.makeTranslation(q[0], 0, q[1]); a.setMatrixAt(i, _m); b.setMatrixAt(i, _m); }); a.computeBoundingSphere(); b.computeBoundingSphere(); scene.add(a, b);
-      pools(at, .012, 2.6, [1, .5, .26], .38); }
+      pools(at, .012, 3.6, [1, .5, .26], .1); }      /* (round 2: a faint wide glow, not a bright spot) */
     { /* the bench: slats on two iron ends, facing the bay, its back to us (x along it; its back at +z) */
       const boxes = list => { const pos = []; for (const q of list){ const g = new T.BoxGeometry(q[0], q[1], q[2]); if (q[6]) g.rotateX(q[6]); g.translate(q[3], q[4], q[5]); const n = g.toNonIndexed(); for (const v of n.attributes.position.array) pos.push(v); g.dispose(); n.dispose(); } return geo(pos); };
       const LB = 1.9, lean = .16, wood = [], iron = [];
@@ -1551,13 +1792,11 @@ async function build(canvas, kind, dark){
       for (const y of [.62, .77]) wood.push([LB, .11, .03, 0, y, .2 + (y - .45) * lean, -lean]);                   // the back
       for (const x of [-.74, .74]){ iron.push([.05, .43, .05, x, .215, -.19], [.05, .43, .05, x, .215, .17], [.05, .05, .46, x, .405, -.01], [.05, .4, .05, x, .625, .2 + .175 * lean, -lean]); }
       const g = new T.Group(); g.add(new T.Mesh(boxes(wood), std({ color:'#2c1b26', roughness:.7 })), new T.Mesh(boxes(iron), std({ color:'#120b18', roughness:.45, metalness:.6 })));
-      g.position.set(plX - Math.round(4.8 / TILE) * TILE, 0, parkZ + (Math.round(12 / TILE) + .5) * TILE); scene.add(g); }
-    { const g = keep(new T.PlaneGeometry(240, 130)); g.rotateX(-Math.PI / 2); const m = new T.Mesh(g, keep(new T.MeshLambertMaterial({ color:'#12262a', emissive:'#0a1418' }))); m.position.set(parkX - 120, .09, parkZ + 65); scene.add(m);
-      /* a low wall round it, a clipped hedge behind the wall, and small lights along a path through the grass: something to see in it, not a blank */
-      const hedge = keep(new T.MeshLambertMaterial({ color:'#143229', emissive:'#0a1a16' })), wall = std({ color:'#3a2f49', roughness:.85 });
-      boxAt(.5, .46, 76, parkX - .25, .23, parkZ + 38, wall); boxAt(110, .46, .5, parkX - 55, .23, parkZ + .25, wall);
-      boxAt(.8, .8, 75, parkX - .95, .4, parkZ + 38.6, hedge); boxAt(109, .8, .8, parkX - 55.6, .4, parkZ + .95, hedge);
-      for (let i = 0; i < 12; i++){ const x = parkX - 2.4 - i * 3.9, z = parkZ + 3.2 + Math.sin(i * .9) * 2.4 + i * 1.5; boxAt(.09, .55, .09, x, .3, z, hedge); halo(V(x, .68, z), [1.3, .7, .4], .8, .7); pool(x, .1, z, 2.4, 2.4, [1, .5, .26], .45); } }
+      g.position.set(plX - Math.round(4.8 / TILE) * TILE, 0, parkZ + (Math.round(12 / TILE) + .5) * TILE); scene.add(g);
+      const g2 = g.clone(); g2.position.set(parkX - Math.round(15 / TILE) * TILE, 0, parkZ + (Math.round(5 / TILE) + .5) * TILE); scene.add(g2); }
+    { /* planters for the palms that stood in the park: a low square of the paving's concrete, its edge bevelled, dark earth in it */
+      const conc = std({ color:'#2a2034', roughness:.85 }), earth = std({ color:'#0d0a0c', roughness:.95 });
+      for (const [x, z] of [[parkX - 9, 9], [parkX - 17, 22], [parkX - 24, 3], [parkX - 35, 15], [parkX - 48, 7]]){ boxAt(2, .42, 2, x, .21, z, conc); boxAt(1.7, .03, 1.7, x, .42, z, earth); } }
 
     /* ── street lights: one behind the car, its arm out over the roadway (as the picture's is), one further up the street, one across
        it by the park; a row along the waterfront.
@@ -1591,12 +1830,14 @@ async function build(canvas, kind, dark){
       const glare0 = spr(lerp(2.4, 8, t), lerp(2.4, 8, t), lerp(.45, .9, t)); if (near > .5) spr(lerp(1.6, 6.5, t), lerp(.07, .2, t), lerp(.14, .3, t));      // the glare, and the streak through it
       /* (no cone of light under the head: one stood here for a day. The owner: "it narrows to a point and its way too thick. It makes
          the scene even more washed out than it already is") */
-      pool(hx, .012, hz, 3.6, 3.6, [1, .55, .28], lerp(.2, .3, t));
+      /* (no small bright pool straight under the head: round 2, the owner, "the streetlights and bollards shouldn't be creating such
+         clean, bright spots of light on the ground around them, most of the reflections should be of the neon, the sun and the city.
+         Streetlights cast a wider diffuse light in real life anyway". Each lamp's light on the ground is one wide, soft, dim pool, below) */
       if (o.streak){ const dx = EYE0[0] - hx, dz = EYE0[2] - hz, D = Math.hypot(dx, dz), ux = dx / D, uz = dz / D, px = -uz, pz = ux, len = D * .55, w = o.streak, w1 = w * (1 - len / D), y = .0125;
         const g = keep(new T.BufferGeometry()); g.setAttribute('position', new T.Float32BufferAttribute([hx - px * w / 2, y, hz - pz * w / 2, hx + px * w / 2, y, hz + pz * w / 2, hx + ux * len + px * w1 / 2, y, hz + uz * len + pz * w1 / 2, hx + ux * len - px * w1 / 2, y, hz + uz * len - pz * w1 / 2], 3));
         g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
-        const m = new T.Mesh(g, keep(new T.MeshBasicMaterial({ map:streakT, depthWrite:false, transparent:true, blending:T.AdditiveBlending, color:new T.Color(1, .5, .24), opacity:lerp(.16, .24, t), fog:false }))); m.renderOrder = 1.2; scene.add(m); }
-      if (o.kerb){ const g = keep(new T.PlaneGeometry(4.8, 7.5)); g.rotateX(-Math.PI / 2); const m = new T.Mesh(g, keep(new T.MeshBasicMaterial({ map:kerbT, depthWrite:false, transparent:true, blending:T.AdditiveBlending, color:new T.Color(1, .5, .26), opacity:lerp(.22, .34, t), fog:false })));
+        const m = new T.Mesh(g, keep(new T.MeshBasicMaterial({ map:streakT, depthWrite:false, transparent:true, blending:T.AdditiveBlending, color:new T.Color(1, .5, .24), opacity:lerp(.05, .08, t), fog:false }))); m.renderOrder = 1.2; scene.add(m); }
+      if (o.kerb){ const g = keep(new T.PlaneGeometry(6, 14)); g.rotateX(-Math.PI / 2); const m = new T.Mesh(g, keep(new T.MeshBasicMaterial({ map:kerbT, depthWrite:false, transparent:true, blending:T.AdditiveBlending, color:new T.Color(1, .5, .26), opacity:lerp(.08, .12, t), fog:false })));
         m.position.set(o.kerb[0] + o.kerb[1] * 2.4, PAVE, hz); if (o.kerb[1] < 0) m.rotation.y = Math.PI; m.renderOrder = 1.2; scene.add(m); } return glare0; };      // (kerb: [the kerb's x, which side the pavement is on])
     /* a pole lit by its own lamp: down the side that faces the head, falling off with distance; nothing above the lens */
     const poleLit = (m, hx, hy) => { m.onBeforeCompile = sh => {
@@ -1612,11 +1853,11 @@ async function build(canvas, kind, dark){
       const g = new T.Group(); g.add(new T.Mesh(pole, metal), new T.Mesh(arm, metal), new T.Mesh(head, metal), new T.Mesh(lens, keep(new T.MeshBasicMaterial({ color:new T.Color(4.2, 2.3, 1.1), fog:false }))));
       const lz = CAR.z + CAR.len / 2 + .4;                        // by the tail of the car in the model's place for it, its arm over the roadway (as the picture's is): from where we stand it is then between the cinema and the shop's sign, not across either. (It stays there. The car itself is parked further towards us on a wide window: look.place)
       g.position.set(kerbR, 0, lz); scene.add(g);
-      g.add(lightAt('#ffb070', 55, V(-2.6, 6.8, 0), 26)); pool(kerbR - 2.6, .012, lz, 8, 8, [1, .5, .26], .34); poleLit(metal, -2.6, 7.18);
+      g.add(lightAt('#ffb070', 55, V(-2.6, 6.8, 0), 26)); pool(kerbR - 2.6, .012, lz, 16, 16, [1, .5, .26], .15); poleLit(metal, -2.6, 7.18);
       LAMP1.glare = streetLamp(kerbR - 2.6, 7.2, lz, 1, { kerb:[kerbR - .45, 1] }); LAMP1.head = V(kerbR - 2.6, 7.08, lz); if (SHOPX.lamp) SHOPX.lamp.value.copy(LAMP1.head); }      // (the nearest: the largest glare. A broad pale halo here was once "a patch of fog in the sky": this one is a small bright middle and a faint skirt)
-    { const g = lamp(); poleLit(lampParts.metal, -1.62, 6.16); g.position.set(kerbR, 0, GR.z0 + 8.2); scene.add(g); streetLamp(kerbR - 1.62, 6.14, GR.z0 + 8.2, .62, { streak:1.5, kerb:[kerbR - .45, 1] }); pool(kerbR - 1.62, .012, GR.z0 + 8.2, 7, 7, [1, .46, .24], .36); }
-    { const z = GR.z0 + 11; const g = lamp(); g.position.set(walkX - .5, 0, z); g.rotation.y = Math.PI; scene.add(g); streetLamp(walkX - .5 + 1.62, 6.14, z, .66, { streak:1.5, kerb:[walkX, -1] }); pool(walkX + 1.1, .012, z, 7, 7, [1, .46, .24], .36); }      // (well up the street: near us it stood in the middle of the picture)
-    for (const x of [-74, -50, -26, -3, 20, 44, 68]){ const g = lamp(); g.position.set(x, 0, GR.z0 + .5); g.rotation.y = Math.PI / 2; scene.add(g); streetLamp(x, 6.14, GR.z0 + .5 + 1.62, .4, { streak:1.7 }); pool(x, .012, GR.z0 + .5 + 1.62, 6.5, 6.5, [1, .46, .24], .26); }      // (the far ones: small and dim, so the distance reads)
+    { const g = lamp(); poleLit(lampParts.metal, -1.62, 6.16); g.position.set(kerbR, 0, GR.z0 + 8.2); scene.add(g); streetLamp(kerbR - 1.62, 6.14, GR.z0 + 8.2, .62, { streak:1.5, kerb:[kerbR - .45, 1] }); pool(kerbR - 1.62, .012, GR.z0 + 8.2, 15, 15, [1, .46, .24], .14); }
+    { const z = GR.z0 + 11; const g = lamp(); g.position.set(walkX - .5, 0, z); g.rotation.y = Math.PI; scene.add(g); streetLamp(walkX - .5 + 1.62, 6.14, z, .66, { streak:1.5, kerb:[walkX, -1] }); pool(walkX + 1.1, .012, z, 15, 15, [1, .46, .24], .14); }      // (well up the street: near us it stood in the middle of the picture)
+    for (const x of [-74, -50, -26, -3, 20, 44, 68]){ const g = lamp(); g.position.set(x, 0, GR.z0 + .5); g.rotation.y = Math.PI / 2; scene.add(g); streetLamp(x, 6.14, GR.z0 + .5 + 1.62, .4, { streak:1.7 }); pool(x, .012, GR.z0 + .5 + 1.62, 12, 12, [1, .46, .24], .1); }      // (the far ones: small and dim, so the distance reads)
     /* a rail along the water's edge */
     { const iron = std({ color:'#0d0812', roughness:.5, metalness:.5 }), unit = keep(new T.BoxGeometry(1, 1, 1)), list = [[0, 1.05, GR.z0 + .12, 480, .06, .06], [0, .55, GR.z0 + .12, 480, .04, .04]];
       for (let x = -120; x <= 120; x += 2) list.push([x, .6, GR.z0 + .12, .06, 1.0, .06]);
@@ -1662,8 +1903,13 @@ async function build(canvas, kind, dark){
       const car = new T.Group(); car.position.set(CAR.x, 0, CAR.z); car.rotation.y = CAR.along === 'x' ? Math.PI / 2 : Math.PI; scene.add(car);
       const c0 = rings.length ? rings[0].c : [CAR.x + 8.5, 3.5, CAR.z - 10];
       const carU = { uCin:{ value:V(c0[0], c0[1], c0[2]) }, uShop:{ value:SHOPX.sign || V(CAR.x + 8, 3.5, CAR.z) }, uShopK:{ value:ST ? 1 : 0 },
-        uMag:{ value:new T.Color(1, .012, .45) }, uCy:{ value:new T.Color(.02, .6, 1) }, uHaze:{ value:new T.Color(1, .2, .62) },
-        uLamp:{ value:V(kerbR - 2.6, 6.8, CAR.z + CAR.len / 2 + .4) }, uWarm:{ value:new T.Color(1, .46, .18) } };      // (uLamp: the street lamp's head, above)
+        uMag:{ value:new T.Color(1, .012, .45) }, uCy:{ value:new T.Color(.02, .6, 1) }, uHaze:{ value:new T.Color(1, .2, .62) }, uSunD:{ value:sunDir.clone().normalize() }, uSunL:{ value:SH.L }, uSunK:{ value:SH.sunC.clone().multiplyScalar(.22) },
+        uLamp:{ value:V(kerbR - 2.6, 6.8, CAR.z + CAR.len / 2 + .4) }, uWarm:{ value:new T.Color(1, .46, .18) },
+        uRing:glowU.uRing, uRingC:glowU.uRingC, uPt:glowU.uPt, uPtC:glowU.uPtC,      /* the cinema's rings and sign, as glowLit has them (the chase changes their colours) */
+        uTA:{ value:Array.from({ length:4 }, (_, i) => SHOPX.tubes && SHOPX.tubes[i] ? V(...SHOPX.tubes[i][0]) : V(0, -99, 0)) }, uTB:{ value:Array.from({ length:4 }, (_, i) => SHOPX.tubes && SHOPX.tubes[i] ? V(...SHOPX.tubes[i][1]) : V(0, -99, .1)) },
+        uSignB:{ value:SHOPX.signBox ? new T.Vector4(...SHOPX.signBox.slice(0, 4)) : new T.Vector4(0, -99, 0, 1) }, uSignH:{ value:SHOPX.signBox ? SHOPX.signBox[4] : 1 },
+        uWinB:{ value:SHOPX.winBox ? new T.Vector4(...SHOPX.winBox.slice(0, 4)) : new T.Vector4(0, -99, 0, 1) }, uWinH:{ value:SHOPX.winBox ? SHOPX.winBox[4] : 1 },
+        uBol:{ value:new T.Vector4(plX - TILE / 2, parkZ + TILE / 2, TILE * 2, .8) }, uWL:{ value:[-74, -50, -26, -3, 20, 44, 68].map(x => V(x, 6.1, GR.z0 + .5 + 1.62)) } };      /* (the plaza's low lights, and the waterfront's lamps: as placed above) */      // (uLamp: the street lamp's head, above)
       /* ── the car's cabin, seen through its glass (CABIN; the owner: "make the windows read more as glass, currently they are matte
          grey which reads more like plastic. A very simple mock interior might help"). The model has no inside: its windows are
          a picture on a closed shell. So the glass works out what is behind it: from this point of the glass, along the line
@@ -1691,26 +1937,65 @@ async function build(canvas, kind, dark){
         '    col = mix(vec3(.006, .005, .008), night * .45, win); }\n' +      /* (one way out of the function, at its end: with a second, the D3D shader compiler warned of a value possibly not set) */
         '  else col = base * (.6 + .9 * max(best.y, 0.) + .3 * max(-best.z, 0.)) + vec3(.006, .002, .007) * max(best.y, 0.);\n' +
         '  return col; }\n';
+      /* what the coat mirrors (round 3): the reflected ray from this point traced against the scene's lights, each as it is in the world */
+      const CARENV = 'uniform vec4 uRing[' + NR + ']; uniform vec3 uRingC[' + NR + ']; uniform vec3 uPt[' + NP + ']; uniform vec3 uPtC[' + NP + ']; uniform vec3 uTA[4]; uniform vec3 uTB[4]; uniform vec4 uSignB, uWinB; uniform float uSignH, uWinH; uniform vec4 uBol; uniform vec3 uWL[7];\n' +
+        'vec3 carEnv(vec3 P, vec3 r, float el, vec3 Ll, float fw, out vec3 lit){\n' +      /* (returns the sky and street; lit: the lights, given back more strongly, as lights are) */
+        '  lit = vec3(0.);\n' +
+        '  vec3 c = el > 0. ? mix(uHaze * .2, vec3(.03, .014, .09), smoothstep(0., .12, el)) : mix(uHaze * .035, vec3(.004, .003, .008), smoothstep(0., .08, -el));\n' +      /* the sky above, the dark wet street below */
+        '  c += vec3(1., .42, .78) * .22 * exp(-el * el / .0003);\n' +
+        '  if (r.y < 0.){ float sm = dot(vec3(r.x, -r.y, r.z), uSunD); c += vec3(1., .55, .2) * smoothstep(.992, .997, sm) * .3; }\n' +      /* the sun in the wet plaza */
+        '  for (int i = 0; i < 7; i++){ vec3 v = uWL[i] - P; float t = dot(v, r); if (t > 0.){ float w0 = .08 + .007 * t, w = w0 + fw * t, d2 = max(dot(v, v) - t * t, 0.); lit += vec3(1., .5, .22) * exp(-d2 / (w * w)) * .8 * w0 / w; } }\n' +      /* the lamps along the waterfront */
+        '  if (abs(r.z) > 1e-3){ float t = (uBol.y - P.z) / r.z; if (t > 0.){ vec3 Q = P + r * t; float dx = (fract((uBol.x - Q.x) / uBol.z + .5) - .5) * uBol.z, w0 = .05 + .006 * t, w = w0 + fw * t; lit += w0 / w * vec3(1., .5, .22) * exp(-(dx * dx + (Q.y - uBol.w) * (Q.y - uBol.w)) / (w * w)) * step(Q.x, uBol.x + .2) * .7; } }\n' +      /* the plaza's low lights, along the water */
+        '  if (abs(r.x) > 1e-3){ float t = (uBol.x - P.x) / r.x; if (t > 0.){ vec3 Q = P + r * t; float dz = (fract((Q.z - uBol.y) / uBol.z + .5) - .5) * uBol.z, w0 = .05 + .006 * t, w = w0 + fw * t; lit += w0 / w * vec3(1., .5, .22) * exp(-(dz * dz + (Q.y - uBol.w) * (Q.y - uBol.w)) / (w * w)) * step(uBol.y + 1., Q.z) * .7; } }\n' +      /* and along the street */                                                                              /* the bright line of the horizon */
+        '  float sa = dot(r, uSunD); c += vec3(1., .55, .2) * (smoothstep(.9965, .9985, sa) * .7 + pow(max(sa, 0.), 200.) * .25);\n' +            /* the sun */
+        '  c += uWarm * (3. * pow(max(dot(r, Ll), 0.), 900. / (1. + 900. * fw * fw)) / (1. + 900. * fw * fw) + .12 * pow(max(dot(r, Ll), 0.), 40.));\n' +                                       /* the street lamp */
+        '  if (abs(r.y) > 1e-3) for (int i = 0; i < ' + NR + '; i++){ float t = (uRing[i].y - P.y) / r.y; if (t > 0. && t < 80.){ vec3 Q = P + r * t; float d = abs(length(Q.xz - uRing[i].xz) - uRing[i].w), w0 = .07 + .02 * t, w = w0 + fw * t; lit += uRingC[i] * exp(-d * d / (w * w)) * .8 * w0 / w; } }\n' +      /* the cinema's rings */
+        '  for (int i = 0; i < ' + NP + '; i++){ vec3 v = uPt[i] - P; float t = dot(v, r); if (t > 0.){ float w0 = .22 + .015 * t, w = w0 + fw * t, d2 = max(dot(v, v) - t * t, 0.); lit += uPtC[i] * exp(-d2 / (w * w)) * .35 * w0 / w; } }\n' +      /* its sign's letters */
+        '  for (int i = 0; i < 4; i++){ vec3 a = uTA[i], v = uTB[i] - a; float vv = max(dot(v, v), 1e-4), b = dot(r, v), dd = dot(r, P - a), e = dot(v, P - a), den = max(vv - b * b, 1e-5), tc = clamp((e - b * dd) / den, 0., 1.); vec3 S = a + v * tc; float s = dot(S - P, r);\n' +
+        '    if (s > 0.){ float d = length(P + r * s - S), w0 = .05 + .016 * s, w = w0 + fw * s; lit += vec3(1., .02, .42) * exp(-d * d / (w * w)) * .7 * w0 / w; } }\n' +      /* the shop's pink tubes */
+        '  if (abs(r.x) > 1e-3){ float t = (uSignB.x - P.x) / r.x; if (t > 0.){ vec3 Q = P + r * t; vec2 q = abs(vec2(Q.z - uSignB.z, Q.y - uSignB.y)) / vec2(uSignB.w, uSignH); lit += vec3(.05, .28, 1.) * .3 * (1. - smoothstep(.6, 1., max(q.x, q.y))); }\n' +      /* its blue sign */
+        '    t = (uWinB.x - P.x) / r.x; if (t > 0.){ vec3 Q = P + r * t; vec2 q = abs(vec2(Q.z - uWinB.z, Q.y - uWinB.y)) / vec2(uWinB.w, uWinH); c += vec3(.45, .36, .7) * .12 * (1. - smoothstep(.85, 1., max(q.x, q.y))); } }\n' +      /* its window */
+        '  return c; }\n';
       const paint = std({ map:carTex, roughness:.4, metalness:.15 }); paint.userData.envK = [.06, .06];
       paint.onBeforeCompile = sh => { Object.assign(sh.uniforms, carU);
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCW; varying vec3 vCN; varying vec3 vCM; varying vec3 vCamM;')
           .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vCW = (modelMatrix * vec4(transformed, 1.)).xyz; vCN = mat3(modelMatrix) * objectNormal; vCM = transformed; vCamM = (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz;');      /* (vCM, vCamM: this point and the eye in the car's own space, for its cabin) */
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCW; varying vec3 vCN; varying vec3 vCM; varying vec3 vCamM; uniform vec3 uCin; uniform vec3 uShop; uniform vec3 uMag; uniform vec3 uCy; uniform vec3 uHaze; uniform vec3 uLamp; uniform vec3 uWarm; uniform float uShopK;\n' + CABIN)
-          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n float carGl = clamp((sampledDiffuseColor.a - .5) * 2., 0., 1.); roughnessFactor = mix(.92, .42, carGl) - .2 * smoothstep(.86, 1., carGl);')      /* (the picture's alpha: how glossy this part is) */
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCW; varying vec3 vCN; varying vec3 vCM; varying vec3 vCamM; uniform vec3 uCin; uniform vec3 uShop; uniform vec3 uMag; uniform vec3 uCy; uniform vec3 uHaze; uniform vec3 uLamp; uniform vec3 uWarm; uniform vec3 uSunD; uniform vec3 uSunL; uniform vec3 uSunK; uniform float uShopK;\n' + GLSL_HASH + CARENV + CABIN)
+          .replace('#include <map_fragment>', '#include <map_fragment>\n { float cg0 = clamp((sampledDiffuseColor.a - .5) * 2., 0., 1.); diffuseColor.rgb *= mix(1., .75, smoothstep(.6, .74, cg0) * (1. - smoothstep(.86, 1., cg0))); }')      /* (round 2: the paint darker, as wet paint is, so what it gives back shows: "its just grey now") */
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n float carGl = clamp((sampledDiffuseColor.a - .5) * 2., 0., 1.); roughnessFactor = mix(.92, .42, carGl) - .2 * smoothstep(.86, 1., carGl) - .24 * smoothstep(.6, .74, carGl) * (1. - smoothstep(.86, 1., carGl));')      /* (the picture's alpha: how glossy this part is) */
           .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
-            '{ vec3 n = normalize(vCN), v = normalize(cameraPosition - vCW), r = reflect(-v, n);\n' +
-            '  float nv = max(dot(n, v), 0.), fr = pow(1. - nv, 5.);\n' +
+            '{ vec3 n = normalize(vCN), v = normalize(cameraPosition - vCW), r = reflect(-v, n); float rfw = 1.5 * length(fwidth(r));\n' +
+            '  float nv = max(dot(n, v), 0.), fr = pow(1. - nv, 5.), glass = smoothstep(.86, 1., carGl), coat = smoothstep(.6, .74, carGl) * (1. - glass);\n' +      /* coat: the paint's clear coat (and the lamps' glass); not the tyres, the trim or the windows */
             '  vec3 Lm = normalize(uCin - vCW), Lc = normalize(uShop - vCW);\n' +
             '  float wm = smoothstep(-.1, .5, dot(n, Lm)), wc = smoothstep(.35, .8, dot(n, Lc)) * uShopK;\n' +                 /* the cinema is a whole lit front: its light wraps well round. The shop's sign lights only what is turned to it */
-            '  vec3 e = diffuseColor.rgb * (vec3(.26, .29, .34) + uMag * (.10 * wm) + uCy * (.08 * wc));\n' +       /* its own colour: a little of it in the dark (or its far side is a black shape), and the neon on it */
+            '  vec3 e = diffuseColor.rgb * (vec3(.26, .29, .34) * (1. - .6 * coat) + uMag * (.10 * wm) + uCy * (.08 * wc));\n' +       /* its own colour: a little of it in the dark (or its far side is a black shape), and the neon on it */
             '  e += fr * mix(.2, 1., carGl) * (uMag * (wm * 1.4) + uCy * (wc * 2.4));\n' +                   /* the rim */
             '  float el = r.y * inversesqrt(max(dot(r.xz, r.xz), 1e-4)), az = atan(r.x, -r.z), dA = az - atan(Lm.x, -Lm.z), dS = az - atan(Lc.x, -Lc.z);\n' +
             '  dA = atan(sin(dA), cos(dA)); dS = atan(sin(dS), cos(dS));\n' +
             '  float cin = exp(-dA * dA / .2) * smoothstep(0., .1, el) * (1. - smoothstep(.22, .42, el));\n' +
             '  float shop = exp(-dS * dS / .3) * smoothstep(0., .12, el) * (1. - smoothstep(.4, .9, el)) * uShopK;\n' +
-            '  e += (.05 + .95 * pow(1. - nv, 4.)) * carGl * (uMag * (cin * .8) + uCy * (shop * 1.1) + uHaze * (exp(-el * el / .03) * .06));\n' +      /* mirrored: the cinema, the shop, the haze along the horizon */
-            '  float glass = smoothstep(.86, 1., carGl); vec3 Ll = normalize(uLamp - vCW);\n' +
-            '  e += uWarm * carGl * (1. - glass) * .05 * pow(max(dot(n, Ll), 0.), 2.);\n' +      /* a little of the street lamp's warmth on what faces up to it */
+            '  e += (.05 + .95 * pow(1. - nv, 4.)) * carGl * (1. - coat) * (uMag * (cin * .8) + uCy * (shop * 1.1) + uHaze * (exp(-el * el / .03) * .06));\n' +      /* mirrored: the cinema, the shop, the haze along the horizon */
+            '  vec3 Ll = normalize(uLamp - vCW);\n' +
+            '  e += uWarm * carGl * (1. - glass) * .05 * pow(max(dot(n, Ll), 0.), 2.);\n' +
+            /* the clear coat (the owner, 2026-11-29: "I think its maybe not reflective and smooth enough? In the reference, the car is
+               very glossy and has reflections on the left side that make it look a bit more grounded in the scene"). A mirror over the
+               paint, by how slantwise it is seen (Fresnel), of what is round the car: the dark violet sky, the bright line of the
+               horizon down the street, the wet street below it, the sun, the cinema's and the shop's neon, the street lamp. Its side
+               to the street gives back the far end of the street, so the horizon runs along it as a line. The paint is a middling
+               grey (car.py): it is these that make it read as pale silver, not a light of its own */
+            /* (round 2: "It still needs the gloss coat ... add fake reflections of the neon along the bodywork ... wet rather than a mirror
+               finish"; round 3, the review: the streaks of round 2 "read as a painted rainbow livery", as they ran along every side
+               whatever it faced.) Now each point of the coat gives back only what lies in its mirror direction: the reflected ray is
+               traced against the scene's real lights (carEnv, CARENV): the cinema's rings and the letters of its sign, the shop's pink
+               tubes, its blue sign and its window, the street lamp, the sun and the bright line of the horizon, a dark violet sky above
+               and the dark wet street below. A tube shows only where the ray meets it: short, bent highlights on the curved parts, a
+               darker rear (which faces the street behind us). Softer the further off what it meets (a wet coat, not a mirror), a
+               little broken by water (wet), and less saturated at a slant */
+            '  if (coat > .01){ float Fc = .08 + .92 * pow(1. - nv, 4.), Fl = .3 + .7 * pow(1. - nv, 3.);\n' +
+            '    vec3 lit, env = carEnv(vCW, r, el, Ll, rfw, lit), all = env * Fc + lit * Fl * 2.6;\n' +
+            '    all = mix(all, vec3(dot(all, vec3(.3, .5, .2))), .45 * pow(1. - nv, 2.));\n' +
+            '    float wet = .55 + .45 * smoothstep(.25, .75, vnoise(vCM.xz * 5. + vCM.y * 3.));\n' +
+            '    e += all * coat * 1.5 * wet + uSunK * coat * pow(max(dot(n, uSunL), 0.), 3.); }\n' +
             /* the glass (see CABIN): what it mirrors, and what is behind it, by how squarely we look at it */
             '  if (glass > .01){ float F = .05 + .95 * pow(1. - nv, 5.);\n' +
             '    vec3 sky = el > 0. ? mix(uHaze * .75, vec3(.16, .03, .32), smoothstep(0., .45, el)) : vec3(.018, .01, .026);\n' +      /* above the horizon the sky, pink low down and purple higher; below it the dark street and buildings */
@@ -1718,13 +2003,24 @@ async function build(canvas, kind, dark){
             '    sky += uMag * cin * .9 + uCy * shop * .9 + uWarm * (5. * pow(max(dot(r, Ll), 0.), 700.) + .35 * pow(max(dot(r, Ll), 0.), 24.));\n' +      /* the cinema's neon and the shop's sign in it; the street lamp, sharp, with a little glow round it */
             '    cgCol = carCabin(vCM, normalize(vCM - vCamM)) * vec3(.8, .9, .95) * (1. - F) + sky * F; cgK = glass; }\n' +
             '  totalEmissiveRadiance += e; }')
+          .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= 1. - .35 * smoothstep(.6, .74, carGl) * (1. - smoothstep(.86, 1., carGl));')      /* (the lamps' and the low sun's own light on the paint held down: it made the car beige; what it gives back makes it silver) */
           .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, cgCol, cgK);\n#include <opaque_fragment>'); };      /* the glass: what was worked out for it, in place of the paint's lighting */
-      paint.customProgramCacheKey = () => 'sy-car3';
+      paint.customProgramCacheKey = () => 'sy-car3'; paint.userData.dyn = true;      /* (not baked: steadied with what moves, its thin chrome lines are smooth; baked they came out as dots) */
       const body = M.car.parts.body; CARM.mesh = new T.Mesh(body, paint); car.add(CARM.mesh);
+      if (!body.getAttribute('normal')) body.computeVertexNormals();
       /* its shadow on the road, and a darker patch where each tyre stands (found from the model: its lowest corners, by quarter) */
       const dark = (w, d, x, z, op, tex) => { const m = new T.Mesh(keep(new T.PlaneGeometry(w, d)), keep(new T.MeshBasicMaterial({ map:tex, color:0x000000, transparent:true, opacity:op, depthWrite:false, fog:false })));
         m.rotation.x = -Math.PI / 2; m.position.set(x, .016, z); m.renderOrder = 1.3; car.add(m); return m; };
-      dark(2.6, 5.4, 0, 0, .92, glowTex(128, 128, [[0, 1], [.6, .92], [.82, .45], [1, 0]]));
+      /* (the owner, 2026-11-29: "It also casts a much deeper shadow".) Under the car the road gets next to no light: nearly black
+         under the body, falling off within a few tens of centimetres of its edge, and a wider, fainter darkening round it (the
+         light the car keeps off the road). Worked out from the footprint, a rounded rectangle a little inside the body */
+      { const w = 128, h = 256, W2 = 3.4, D2 = 6.2, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h);
+        body.computeBoundingBox(); const hx = (body.boundingBox.max.x - body.boundingBox.min.x) / 2 - .2, hz = (body.boundingBox.max.z - body.boundingBox.min.z) / 2 - .3;
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){ const px = ((i + .5) / w - .5) * W2, pz = ((j + .5) / h - .5) * D2, qx = Math.abs(px) - hx, qz = Math.abs(pz) - hz;
+          const d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - .1;
+          const a = d < 0 ? .97 : Math.min(.97, .97 * Math.exp(-((d / .2) ** 2)) + .4 * Math.exp(-d / .45));
+          im.data.set([0, 0, 0, Math.round(a * 255 * clamp((Math.min(i, w - 1 - i, j, h - 1 - j)) / 4, 0, 1))], (j * w + i) * 4); }
+        x.putImageData(im, 0, 0); dark(W2, D2, 0, 0, 1, keep(new T.CanvasTexture(c))); }
       const P = body.getAttribute('position'), N = P.count, tyre = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], patch = glowTex(64, 64, [[0, 1], [.45, .9], [1, 0]]);
       for (let i = 0; i < N; i++) if (P.getY(i) < .06){ const q = tyre[(P.getX(i) > 0 ? 1 : 0) + (P.getZ(i) > 0 ? 2 : 0)]; q[0] += P.getX(i); q[1] += P.getZ(i); q[2]++; }
       for (const q of tyre) if (q[2]){ dark(.7, 1.15, q[0] / q[2], q[1] / q[2], .9, patch); dark(.44, .82, q[0] / q[2], q[1] / q[2], .96, patch); }      // (a wide soft one, and a small one that is nearly black, where the tyre stands)
@@ -1739,7 +2035,7 @@ async function build(canvas, kind, dark){
          It goes where the car goes (puddle.at). It is left out of the mirror's own picture, which it reads from. */
       let puddle = null;
       if (sea.getRenderTarget && sea.material.uniforms && sea.material.uniforms.textureMatrix){
-        const pu = { tMirror:{ value:sea.getRenderTarget().texture }, uM:{ value:new T.Matrix4() }, uTint:{ value:sea.material.uniforms.color.value }, uK:{ value:.82 } };
+        const pu = { tMirror:{ value:sea.getRenderTarget().texture }, uM:{ value:new T.Matrix4() }, uTint:{ value:sea.material.uniforms.color.value }, uK:{ value:.9 } };
         const pg = keep(new T.PlaneGeometry(1, 1)); pg.rotateX(-Math.PI / 2);
         puddle = new T.Mesh(pg, keep(new T.ShaderMaterial({ transparent:true, depthWrite:false, fog:false, uniforms:pu,
           vertexShader:'uniform mat4 uM; varying vec4 vUv; varying vec2 vQ; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vUv = uM * vec4(w.x, 0., w.z, 1.); vQ = uv * 2. - 1.; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -1766,7 +2062,12 @@ async function build(canvas, kind, dark){
          through the camera, a couple of dozen times): nothing moves between resizes. */
       look.place = () => { if (puddle) puddle.at(); };
       if (CAR.along !== 'x'){
-        const X = Math.min(CAR.x + .5, kerbR - CAR.wid / 2 - .2), Z0 = CAR.z, Z1 = CAR.z + 3.4, GAP_L = .03, GAP_R = .012;
+        /* across the street: parked along the kerb with a believable gap, about 25 cm from the tyres to the kerb's face (round 2, the
+           owner: "the cars right tyres are clipping into the pavement": it was placed by the layout's box for it, not by the kerb, and
+           its tyres stood a few centimetres into the kerb). The kerb's face is the right-hand pavement's edge (kerbR less its .45);
+           the tyres' outer face is found from the model (its lowest corners) */
+        let tyreOut = .8; for (let i = 0; i < N; i++) if (P.getY(i) < .3) tyreOut = Math.max(tyreOut, Math.abs(P.getX(i)));
+        const X = Math.min(CAR.x + .5, kerbR - .45 - .25 - tyreOut), Z0 = CAR.z, Z1 = CAR.z + 3.4, GAP_L = .03, GAP_R = .012;
         const span = z => { let lo = 9, hi = -9; for (let i = 0; i < N; i++){ _p.set(X - P.getX(i), P.getY(i), z - P.getZ(i)).project(camera); if (_p.x < lo) lo = _p.x; if (_p.x > hi) hi = _p.x; } return [lo * .5 + .5, hi * .5 + .5]; };      // its left and right ends on the screen, as shares of the width
         const solve = f => { let a = Z0, b = Z1; for (let i = 0; i < 14; i++){ const m = (a + b) / 2; if (f(span(m)) < 0) a = m; else b = m; } return (a + b) / 2; };      // (both ends move right as it comes towards us)
         look.place = () => {
@@ -1823,11 +2124,28 @@ async function build(canvas, kind, dark){
     palm(0, mcam[0] - 1.9, mcam[2] - 10, .95, .3);                            // the near one: its trunk just out of an ordinary screen's left, its fronds in the picture's top corner
     palm(2, parkX - 9, 9, 1.08, 2.4); palm(1, parkX - 17, 22, 1, 1.1); palm(0, parkX - 24, 3, 1.1, .4); palm(2, parkX - 35, 15, .95, 2.9); palm(1, parkX - 48, 7, 1.05, 4);      // in the park: a wide screen's
     for (const [x, v] of [[-61, 0], [-37, 1], [-15, 2], [8.5, 0], [32, 1], [56, 0]]) palm(v, x, GR.z0 + 1, .82, x);
-    /* ── across the bay: a low shore, and on it the city, close-packed in one cluster round the foot of the sun (tallest in its middle) ── */
-    islet(0, -500, 300, 46, 3.2, 83); islet(-360, -540, 190, 40, 2.4, 85); islet(330, -545, 170, 38, 2.2, 87);
-    { const tr = rnd(19), names = ['tower-a', 'tower-c', 'tower-e'], tl = [];
-      for (let k = 0; k < 96; k++){ const u = (tr() + tr() + tr()) / 3 * 2 - 1, x = u * 150, near = Math.exp(-Math.pow(x / 62, 2));
-        tl.push({ n:names[(tr() * 3) | 0], x, z:-478 - tr() * 44, s:(2.4 + near * 5.2 + tr() * 2.2) * (.7 + .6 * tr()), ry:((tr() * 4) | 0) * Math.PI / 2 + (tr() - .5) * .3, y:1.5 }); }
+    /* ── across the bay: a low shore, and on it the city round the foot of the sun. Its own city, not the timetable's (the owner,
+       2026-11-29: "the city in the homepage scene should be reshuffled slightly compared to the timetable page so it reads as a
+       different city, and lights should be yellow with the sky behind it slightly brighter. I like the sunset vibe, I just think
+       it reads too close to the timetable"). The timetable's is one mound of big towers with pink windows; this one is two
+       clusters with a gap between them where the sun shows down to the water, the taller to the left with one slim tower over
+       it, a lower town round both; its windows a warm yellow (look.win), and the low sky behind it a little brighter
+       (look.hazeSun: the haze towards the sun). ── */
+    islet(0, -500, 300, 46, 3.2, 83); islet(-360, -540, 190, 40, 2.4, 85); islet(330, -545, 170, 38, 2.2, 87); islet(-215, -508, 150, 40, 2.8, 89);
+    look.win = '#ffb238'; look.winK = .8; look.hazeSun = 1.7;
+    /* (round 2, the owner: "the city isn't dense enough, it needs to extend out to the left too for wide screens and maybe the
+       rightmost buildings in the city could be removed so the sun peaks out from the centre right". So: close-packed, a taller core
+       left of the sun with its slim tower, the city carrying on to the left for a wide screen and dropping to low outskirts, a lower
+       town towards the sun, and nothing right of RIGHT: the sun's right-hand side stands clear down to the water) */
+    { const tr = rnd(43), names = ['tower-a', 'tower-c', 'tower-e'], tl = [], RIGHT = 5;
+      const groups = [{ c:-50, w:40, h:6.6, n:60 }, { c:-122, w:52, h:3.6, n:48 }, { c:-205, w:62, h:2.1, n:36 }, { c:-16, w:22, h:2.4, n:26 }];      /* the core; the city to the left; its outskirts; the low town towards the sun */
+      for (const g of groups) for (let k = 0; k < g.n; k++){ const x = g.c + (tr() + tr() - 1) * g.w;
+        if (x > RIGHT - (g.h > 3 ? 14 : 0)) continue;
+        const near = Math.exp(-Math.pow((x - g.c) / (g.w * .6), 2)), thin = clamp((x + 38) / 43, 0, 1);      /* (round 3: towards the sun the city thins out and comes down, instead of ending in a sheer wall) */
+        if (thin > 0 && ((k * 7919 + g.n * 31) % 17) / 17 < thin * .45) continue;
+        tl.push({ n:names[(tr() * 3) | 0], x, z:-480 - tr() * 40, s:(2 + near * g.h + tr() * 1.6) * (.75 + .5 * tr()), sy:1.15 * (1 - .68 * thin * thin * (3 - 2 * thin)), ry:((tr() * 4) | 0) * Math.PI / 2 + (tr() - .5) * .3, y:1.5 }); }
+      tl.push({ n:'tower-c', x:-31, z:-486, s:5.2, sy:2.6, ry:.15, y:1.5 }, { n:'tower-a', x:-62, z:-492, s:6.4, sy:1.6, ry:1.7, y:1.5 }, { n:'tower-e', x:-104, z:-496, s:5.4, sy:1.9, ry:.6, y:1.5 });
+      [[-1, 3, .95], [2.5, 2.8, .75], [5.5, 2.5, .55], [8.5, 2.2, .38]].forEach(([x, s, sy], i) => tl.push({ n:names[i % 3], x, z:-484 - i * 6, s, sy, ry:i * 1.3, y:1.5 }));      /* and a few low roofs trailing off towards the sun */      /* the slim tower over the core, and two others that stand out */
       towers(tl); }
     /* ── where we stand, and how much we take in. Always the one place: about where the model's own camera is (across the street
        from the buildings, well back, in the plaza: its slabs are the picture's bottom left, the bench in the sun's light on them),
@@ -1877,15 +2195,21 @@ async function build(canvas, kind, dark){
       flick.chase.forEach(e => { let k = -1, best = .4; rings.forEach((q, i) => { const d = Math.abs(q.c[1] - e.y); if (d < best){ best = d; k = i; } }); e.ri = k; if (k >= 0) e.g0 = glowU.uRingC.value[k].clone(); e.lv = 1; });
       const chaseAt = (t, i) => { const u = t % CH.period; return CH.lo + (1 - CH.lo) * ease((u - i * CH.step) / CH.ramp) * (1 - ease((u - CH.off) / CH.fade)); };
       const dip = (t, per, seed) => { const n = Math.floor(t / per), u = t - (n + hsh(n + seed) * (1 - 1.8 / per)) * per; return u < 0 || u > 1.5 ? 1 : u < .3 ? .3 : u < .48 ? 1 : u < .95 ? .25 : u < 1.08 ? .85 : u < 1.3 ? .4 : 1; };
-      const TVK = .8, TV = (() => { const r = rnd(77), P = [[.35, .5, 1], [.62, .74, 1], [.3, .78, .92], [.95, .62, .45], [.55, .42, 1], [.8, .85, 1], [.35, .5, 1]], segs = []; let t0 = 0;
-        for (let i = 0; i < 64; i++){ segs.push([t0, P[(r() * P.length) | 0], .4 + .6 * r()]); t0 += .3 + 2.7 * r() * r(); } return { segs, len:t0 }; })();
+      /* (2026-11-29, the owner: "you shouldn't be able to see much, just the light in window maybe periodically cycling through different
+         noise patterns with random cuts. The light could also come from one corner ... quite subtle so its not distracting". The cuts
+         are small now: a cool light that changes a little in strength and in the pattern it throws, every half second to four seconds,
+         each change eased over a tenth of a second or so) */
+      const TVK = .9, TV = (() => { const r = rnd(77), P = [[.42, .55, 1], [.5, .6, 1], [.38, .5, .95], [.55, .62, 1], [.46, .52, 1]], segs = []; let t0 = 0;
+        for (let i = 0; i < 64; i++){ segs.push([t0, P[(r() * P.length) | 0], .75 + .25 * r(), r() * 60]); t0 += .5 + 3.5 * r() * r(); } return { segs, len:t0 }; })();
       const tvAt = t => { const u = ((t % TV.len) + TV.len) % TV.len, S = TV.segs; let lo = 0, hi = S.length - 1; while (lo < hi){ const m = (lo + hi + 1) >> 1; if (S[m][0] <= u) lo = m; else hi = m - 1; } return S[lo]; };
       const tvC = new T.Color(), tvT = new T.Color(), g0 = LAMP1.glare ? LAMP1.glare.material.opacity : 0; let lt = null, ob = 1;
-      if (flick.tv){ const q = tvAt(40); tvC.setRGB(q[1][0], q[1][1], q[1][2]).multiplyScalar(q[2] * TVK); flick.tv.value.copy(tvC); }
+      let tvSeg = null;
+      if (flick.tv){ const q = tvAt(40); tvC.setRGB(q[1][0], q[1][1], q[1][2]).multiplyScalar(q[2] * TVK); flick.tv.value.copy(tvC); flick.tvp.value.set(q[3], q[3], 1); tvSeg = q; }
       ticks.push(t => { if (STILL) return; const dt = lt == null ? 1 : clamp(t - lt, 0, .5); lt = t;
         flick.chase.forEach((e, i) => { const v = chaseAt(t, i); if (Math.abs(v - e.lv) < 1e-3) return; e.lv = v; e.mat.color.copy(e.c0).multiplyScalar(v); if (e.ri >= 0) glowU.uRingC.value[e.ri].copy(e.g0).multiplyScalar(v); });
         if (flick.open){ ob += (dip(t, 29, 5.3) - ob) * (1 - Math.exp(-dt / .05)); flick.open.material.color.setScalar(2.3 * ob); }
-        if (flick.tv){ const q = tvAt(t); tvT.setRGB(q[1][0], q[1][1], q[1][2]).multiplyScalar(q[2] * TVK); tvC.lerp(tvT, 1 - Math.exp(-dt / .07)); flick.tv.value.copy(tvC); }
+        if (flick.tv){ const q = tvAt(t); tvT.setRGB(q[1][0], q[1][1], q[1][2]).multiplyScalar(q[2] * TVK); tvC.lerp(tvT, 1 - Math.exp(-dt / .12)); flick.tv.value.copy(tvC);
+          const P3 = flick.tvp.value; if (q !== tvSeg){ tvSeg = q; P3.x = P3.z > .5 ? P3.y : P3.x; P3.y = q[3]; P3.z = 0; } P3.z += (1 - P3.z) * (1 - Math.exp(-dt / .12)); }
         if (LAMP1.glare) LAMP1.glare.material.opacity = g0 * (1 + .05 * Math.sin(t * 2 * Math.PI / 5.3) + .02 * Math.sin(t * 2 * Math.PI / 2.1 + 1.3)); });
       update = t => { for (const f of ticks) f(t); }; }
   }
@@ -1914,7 +2238,7 @@ async function build(canvas, kind, dark){
      without the smoothed edges a computer gets (SMALL: no multisampling), so everything small and lit (far windows, the sign, lamp
      heads, stars) is about a pixel across and twinkled twice as much. Measured on a phone-sized picture, 2026-11-23: the busiest
      parts of the street went from 0.70 to 0.42 levels a frame, of the bay from 0.77 to 0.41, for 3 to 6 per cent less crispness. */
-  const TAA = !STILL && kind !== 'drive', TAA_K = SMALL ? .03 : .06;
+  const TAA = !STILL && kind !== 'drive', TAA_K = SMALL ? .04 : .06;      /* (2026-11-29: the ghosting the owner saw came from the clamp, not from this: see TAA_F. Tried at .1 and .07: the palm's crown twinkled a fifth to a half more, measured with the scene held still) */
   let jitX = 0, jitY = 0;                                     // this frame's shift, for the mirror to undo
   const histRT = TAA ? [0, 1].map(() => keep(new T.WebGLRenderTarget(2, 2, { type:RT_TYPE, depthBuffer:false }))) : [];
   const halton = (i, b) => { let f = 1, r = 0; while (i > 0){ f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
@@ -1923,9 +2247,67 @@ async function build(canvas, kind, dark){
   const preM = pass(PRE_F, { tSrc:{ value:null }, uTx:{ value:new T.Vector2() }, uThr:{ value:hdr ? 1 : .8 }, uKnee:{ value:.5 } });
   const downM = pass(DOWN_F, { tSrc:{ value:null }, uTx:{ value:new T.Vector2() } });
   const upM = pass(UP_F, { tSrc:{ value:null }, uTx:{ value:new T.Vector2() }, uW:{ value:.75 } }, { blending:T.AdditiveBlending, transparent:true });       // uW < 1: the widest halo is the faintest
-  const compU = { tScene:{ value:mainRT.texture }, tBloom:{ value:LV[0].texture }, uBloom:{ value:.6 }, uExp:{ value:1 }, uGrain:{ value:1.5 / 255 }, uSeed:{ value:0 }, uVig:{ value:.55 } };
+  const compU = { tScene:{ value:mainRT.texture }, tBloom:{ value:LV[0].texture }, uBloom:{ value:.6 }, uExp:{ value:1 }, uGrain:{ value:1.5 / 255 }, uSeed:{ value:0 }, uVig:{ value:.55 }, uSide:{ value:new T.Vector2(1, 0) } };
   const compM = pass(COMP_F, compU);
-  const taaM = pass(TAA_F, { tCur:{ value:mainRT.texture }, tHist:{ value:null }, uTx:{ value:new T.Vector2() }, uK:{ value:1 }, uCl:{ value:1 } });
+  const taaM = pass(TAA_F, { tCur:{ value:mainRT.texture }, tHist:{ value:null }, uTx:{ value:new T.Vector2() }, uK:{ value:1 }, uCl:{ value:look.taaClip || 1.6 } });      /* (uCl: how many standard deviations the history may stray. A scene can allow more: look.taaClip) */
+  /* ═══ SEP: in a steadied scene the sky and the sun are drawn on their own, unshifted and not steadied, and the steadied picture
+     goes over them by its alpha (the owner, 2026-11-29: "the bands on the sun occasionally blurring together"). The sun keeps its
+     own smoothed edges, and its bands stay crisp as they rise; whatever stands in front of it (the city, the palms) is steadied as
+     before and covers it by how much of each pixel it covers. The mirror still sees the sky and the sun (wrapMirror, below).
+     What blends by adding light must then leave alpha alone (alphaKeep), or a glow over the sky would hide the sky.
+     BAKE: the street's camera never moves, and most of it never changes. What does not (STAT: the buildings, the shop, the car,
+     the lamps, the city, the plaza's furniture...) is drawn once, larger than the screen and brought down, with its depth; each
+     frame draws only what moves or blends (DYN: the wet ground and its mirror, the palms, the cinema and its marquee, the
+     television's window; TRANS: glows, pools of light, glass, signs), and lays the baked picture in where it is nearer. The baked
+     layer holds still, crisp and unshifted, so it needs no steadying. Made again on a resize (and so on a step down in quality),
+     and on a change of mode. ═══ */
+  const SEP = TAA, BAKE = SEP && kind === 'street';
+  const bgScene = new T.Scene(), bgSky = new T.Mesh(skyGeo, skyMat), bgSun = new T.Mesh(sunGeo, sunMat); bgSky.frustumCulled = bgSun.frustumCulled = false; bgSky.renderOrder = -2; bgSun.renderOrder = -1; bgScene.add(bgSky, bgSun);
+  const flatRT = (o) => keep(new T.WebGLRenderTarget(2, 2, Object.assign({ type:RT_TYPE, depthBuffer:false }, o || {})));
+  const bgRT = SEP ? flatRT() : null, combRT = SEP ? flatRT() : null, bakeC = BAKE ? flatRT() : null, bakeD = BAKE ? flatRT({ type:T.UnsignedByteType, minFilter:T.NearestFilter, magFilter:T.NearestFilter }) : null;
+  const combM = pass(COMB_F, { tA:{ value:null }, tB:{ value:null } });
+  const bakeCM = pass(BAKE_C_F, { tC:{ value:null }, uO:{ value:new T.Vector2() } }), bakeDM = pass(BAKE_D_F, { tD:{ value:null }, uO:{ value:new T.Vector2() } });
+  const bakeM = pass(BAKE_F, { tC:{ value:bakeC && bakeC.texture }, tD:{ value:bakeD && bakeD.texture } }, { depthTest:true, depthWrite:true, transparent:true, blending:T.CustomBlending, blendSrc:T.OneFactor, blendDst:T.OneMinusSrcAlphaFactor });
+  const STAT = [], DYN = [], TRANS = [];
+  const showAll = on => { for (const o of STAT) o.visible = on; };
+  let bakeDirty = true, shDirty = true; const bakeCam = [new T.Matrix4(), new T.Matrix4()];      /* (shDirty: a scene's shadows, look.shadows, to be drawn again: the street's car moves with the window) */      /* (the camera it was baked from: if it is not where it was, bake again) */
+  if (SEP){
+    scene.traverse(o => { if (!(o.isMesh || o.isSprite || o.isPoints || o.isLine) || o === sky || o === sun) return;
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of ms) if (m.blending === T.AdditiveBlending){ m.blending = T.CustomBlending; m.blendEquation = T.AddEquation; m.blendSrc = T.SrcAlphaFactor; m.blendDst = T.OneFactor; m.blendSrcAlpha = T.ZeroFactor; m.blendDstAlpha = T.OneFactor; }      /* alphaKeep */
+      if (!BAKE) return;
+      if (ms.some(m => m.transparent || m.blending !== T.NormalBlending || m.depthWrite === false)){ TRANS.push(o); for (const m of ms) m.transparent = true; }      /* (all of them drawn after the baked layer: see bakeQuad) */
+      else if (o.userData.dyn || ms.some(m => m.userData && m.userData.dyn)) DYN.push(o); else STAT.push(o); });
+    /* the mirror (drawn from inside the frame's own drawing, when the wet ground's turn comes) sees everything: the sky and the sun,
+       and in the street what is baked and what blends */
+    if (sea && sea.isReflector){ const inner = sea.onBeforeRender;
+      sea.onBeforeRender = function(r, s, c){ sky.visible = true; sun.visible = sunR > 0; showAll(true); if (bakeQuad) bakeQuad.visible = false;
+        inner.call(this, r, s, c); sky.visible = sun.visible = false; showAll(false); if (bakeQuad) bakeQuad.visible = true; }; }
+    if (BAKE) showAll(false);
+  }
+  /* the baked layer goes into the frame's own drawing: a quad over the whole picture, drawn after everything solid that moves and
+     before everything that blends (the first of the transparent things), where the baked depth is nearer. One drawing a frame
+     (three drawings into the same multisampled picture cost a resolve each) */
+  const bakeQuad = BAKE ? new T.Mesh(qg, bakeM) : null;
+  if (bakeQuad){ bakeQuad.frustumCulled = false; bakeQuad.renderOrder = -100; scene.add(bakeQuad); }
+  /* the bake: drawn larger than the screen (up to twice each way), four times, each a quarter of a pixel off the last, and the four
+     averaged (thin things, a kerb's bevel, a frame's edge, came out as dots from one drawing); its depth from the first; then
+     brought down to the screen's size */
+  const accM = pass('uniform sampler2D tC; varying vec2 vUv;\n' + SANE + 'void main(){ vec4 c = texture2D(tC, vUv); gl_FragColor = vec4(min(sane(c.rgb), vec3(3.)), c.a) * .25; }', { tC:{ value:null } }, { blending:T.CustomBlending, blendSrc:T.OneFactor, blendDst:T.OneFactor, transparent:true });      /* (each reading made sane and held under 3: a glint caught by one drawing, on a tower's edge, would otherwise stay in the picture for good) */
+  const bakeIt = () => { bakeDirty = false;
+    const k = Math.min(2, Math.sqrt(4.5e6 / Math.max(1, W * H))), bw = Math.max(2, Math.round(W * k)), bh = Math.max(2, Math.round(H * k));
+    const rt = new T.WebGLRenderTarget(bw, bh, { type:RT_TYPE, depthBuffer:true, depthTexture:new T.DepthTexture(bw, bh) }), acc = new T.WebGLRenderTarget(bw, bh, { type:RT_TYPE, depthBuffer:false });
+    sky.visible = sun.visible = bakeQuad.visible = false; for (const o of DYN) o.visible = false; for (const o of TRANS) o.visible = false; showAll(true);
+    renderer.setRenderTarget(acc); renderer.setClearColor(0x000000, 0); renderer.clear();
+    [[-.25, -.25], [.25, -.25], [-.25, .25], [.25, .25]].forEach(([jx, jy], i) => {
+      camera.setViewOffset(W, H, viewX + jx / k, jy / k, W, H);
+      renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
+      if (!i){ bakeDM.uniforms.tD.value = rt.depthTexture; bakeDM.uniforms.uO.value.set(.25 * k / bw, .25 * k / bh); blit(bakeDM, bakeD); }
+      accM.uniforms.tC.value = rt.texture; blit(accM, acc); });
+    if (viewX) camera.setViewOffset(W, H, viewX, 0, W, H); else { camera.clearViewOffset(); camera.updateProjectionMatrix(); }
+    showAll(false); for (const o of DYN) o.visible = true; for (const o of TRANS) o.visible = true; sky.visible = bakeQuad.visible = true; sun.visible = sunR > 0;
+    bakeCM.uniforms.tC.value = acc.texture; bakeCM.uniforms.uO.value.set(.25 * k / bw, .25 * k / bh); blit(bakeCM, bakeC);
+    rt.depthTexture.dispose(); rt.dispose(); acc.dispose(); taaN = 0; bakeCam[0].copy(camera.matrixWorld); bakeCam[1].copy(camera.projectionMatrix); };
   const blit = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(pscene, pcam); };
   const bloom = src => {
     preM.uniforms.tSrc.value = src; preM.uniforms.uTx.value.set(.5 / mainRT.width, .5 / mainRT.height);
@@ -1939,7 +2321,7 @@ async function build(canvas, kind, dark){
   let W = 2, H = 2, viewX = 0;
   const frame = () => {
     const a = W / H, k = clamp((a - .56) / (1.6 - .56), 0, 1), L = cams.L, P = cams.P, Wc = cams.W || L, kw = cams.W ? clamp((a - 1.78) / (2.8 - 1.78), 0, 1) : 0;      // W: a framing for a very wide window, if the scene has one
-    const own = window.__TEMPCAM || (look.cam ? look.cam(a) : null);
+    const own = look.cam ? look.cam(a) : null;
     const pos = i => own ? own.pos[i] : lerp(lerp(P.pos[i], L.pos[i], k), Wc.pos[i], kw), at = i => own ? own.at[i] : lerp(lerp(P.at[i], L.at[i], k), Wc.at[i], kw);
     camera.position.set(pos(0), pos(1), pos(2));
     camera.fov = own ? own.fov : lerp(lerp(P.fov, L.fov, k), Wc.fov, kw); camera.aspect = a;
@@ -1952,15 +2334,16 @@ async function build(canvas, kind, dark){
   /* ═══ dusk or night ═══ */
   const setMode = dk => {
     const d = dk ? DAY.night : DAY.dusk;
-    skyU.uTop.value.set(d.top); skyU.uMid.value.set(d.mid); skyU.uHor.value.set(d.hor); skyU.uGlow.value.set(d.glow); skyU.uStars.value = d.stars; skyU.uHz.value.fromArray(d.haze || [14, .2, 7, .45]); skyU.uSkyY.value = look.skyY || 1; skyU.uHz.value.y *= look.haze == null ? 1 : look.haze; skyU.uHz.value.w *= look.haze == null ? 1 : look.haze;
+    skyU.uTop.value.set(d.top); skyU.uMid.value.set(d.mid); skyU.uHor.value.set(d.hor); skyU.uGlow.value.set(d.glow); skyU.uStars.value = d.stars; skyU.uHz.value.fromArray(d.haze || [14, .2, 7, .45]); skyU.uSkyY.value = look.skyY || 1; skyU.uHz.value.y *= look.haze == null ? 1 : look.haze; skyU.uHz.value.w *= (look.haze == null ? 1 : look.haze) * (look.hazeSun || 1);
     skyU.uSun.value.copy(sunDir);
     sunU.uTop.value.set(d.sunTop); sunU.uBot.value.set(d.sunBot); sunU.uMid.value.set(d.sunMid || d.sunTop).lerp(d.sunMid ? sunU.uMid.value : sunU.uBot.value, d.sunMid ? 0 : .5); sunU.uRim.value.set(d.sunRim || d.sunBot); sunU.uI.value = d.sunI; sunU.uHalo.value = d.sunHalo == null ? .5 : d.sunHalo; sun.visible = sunR > 0;
     fog.color.set(d.fog); fog.near = look.fogNear; fog.far = look.fogFar;
     light.color.set(d.light); light.intensity = d.lightI; light.position.copy(sunDir).multiplyScalar(200);
+    if (look.sunKey){ light.color.copy(look.sunKey.c); light.intensity = look.sunKey.i; light.position.copy(look.sunKey.L).multiplyScalar(200); }      /* (a scene's own key light: the street's low sun, warm, from look.sunKey.L) */
     hemi.color.set(d.hemiTop); hemi.groundColor.set(d.hemiBot); hemi.intensity = d.hemiI * (look.hemi == null ? 1 : look.hemi);
     for (const m of neonMats){ m.color.set(d.neon).multiplyScalar(d.neonI * m.userData.k); }
     scene.traverse(o => { if (o.material && o.material.userData && o.material.userData.pale) o.material.color.set('#ffd9ec').multiplyScalar(dk ? .9 : 1.1); });
-    if (pal.win) pal.win.value.set(dk ? '#ff4fb4' : '#ffb27a').multiplyScalar(dk ? 2.2 : 1.1);
+    if (pal.win) pal.win.value.set(look.win || (dk ? '#ff4fb4' : '#ffb27a')).multiplyScalar((dk ? 2.2 : 1.1) * (look.winK || 1));      /* (look.win: a scene's own colour for the city's windows; the street's are yellow) */
     if (pal.edge) pal.edge.value.set(d.neon).multiplyScalar(dk ? 2.4 : 1.8);
     if (pal.grid) pal.grid.value.set(dk ? '#9a3cff' : '#ff5fae').multiplyScalar(dk ? .9 : .6);
     if (pal.floor){ pal.floor.uGrid.value.set('#ff2a9c').multiplyScalar(dk ? 2.4 : 2.0); pal.floor.uRoad.value.set('#ff5fb8').multiplyScalar(dk ? 3.2 : 2.7); }
@@ -1971,26 +2354,40 @@ async function build(canvas, kind, dark){
     }
     scene.traverse(o => { const m = o.material; if (m && m.isMeshStandardMaterial && m.userData.env == null) m.userData.env = m.envMapIntensity; if (m && m.isMeshStandardMaterial) m.envMapIntensity = m.userData.envK ? m.userData.envK[dk ? 1 : 0] : m.userData.env * d.env; });
     compU.uBloom.value = d.bloom * look.bloom; compU.uExp.value = d.exposure * look.exp;
-    placeSun(); makeEnv(); taaN = 0;
+    placeSun(); makeEnv(); taaN = 0; bakeDirty = true;
   };
   const resize = (w, h) => {
     W = w; H = h; renderer.setSize(w, h, false);
-    mainRT.setSize(w, h); histRT.forEach(rt => rt.setSize(w, h)); taaN = 0;
+    mainRT.setSize(w, h); histRT.forEach(rt => rt.setSize(w, h)); taaN = 0; bakeDirty = shDirty = true;
+    for (const rt of [bgRT, combRT, bakeC, bakeD]) if (rt) rt.setSize(w, h);
     LV.forEach((rt, i) => rt.setSize(Math.max(1, Math.round(w / Math.pow(2, i + 1))), Math.max(1, Math.round(h / Math.pow(2, i + 1)))));
     if (sea && sea.getRenderTarget){ const rw = Math.max(64, Math.round(w * .5)), rh = Math.max(64, Math.round(h * .5)); sea.getRenderTarget().setSize(rw, rh); if (sea.material.uniforms.uRT) sea.material.uniforms.uRT.value.set(rw, rh); }
     frame(); if (look.place) look.place(); placeSun();
+    /* look.sideA: wider than this, the scene's far sides fade smoothly to dark (the street: what lies past the owner's own screen's
+       view is not built for looking at; the owner, 2026-11-29: "add black bars (blended for a smooth vignette) if you go past
+       3440x1440 resolution"). From the edges of the view at that shape outwards, eased in as the window widens */
+    if (look.sideA){ const a = w / Math.max(1, h), k = clamp((a - look.sideA) / (look.sideA * .15), 0, 1); compU.uSide.value.set(Math.min(.999, look.sideA / a), .95 * k); }
   };
   const render = t => {
     renderer.info.reset();
     frame(); update(t); camera.updateMatrixWorld();
-    if (TAA){ const j = JIT[taaN % 16]; jitX = j[0]; jitY = j[1]; camera.setViewOffset(W, H, viewX + j[0], j[1], W, H); }      // a fraction of a pixel off from the last frame
     placeSun();
     sunU.uT.value = STILL ? 0 : (t * SUN_RISE) % 1; palmU.value = t % 3600;             // the gaps in the sun rise (the owner asked): slowly, and not in the still pictures
     if (sea && sea.material.uniforms && sea.material.uniforms.uTime) sea.material.uniforms.uTime.value = t % 1000;
-    renderer.setRenderTarget(mainRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, camera);
+    if (look.shadows && shDirty){ shDirty = false; look.shadows(); bakeDirty = true; }
+    if (BAKE && (bakeDirty || !bakeCam[0].equals(camera.matrixWorld) || !bakeCam[1].equals(camera.projectionMatrix))) bakeIt();      /* (from the unshifted camera) */
+    if (SEP){ bgSky.position.copy(sky.position); bgSun.position.copy(sun.position); bgSun.quaternion.copy(sun.quaternion); bgSun.scale.copy(sun.scale); bgSun.visible = sunR > 0;
+      renderer.setRenderTarget(bgRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(bgScene, camera); }      /* the sky and the sun, unshifted */
+    if (TAA){ const j = JIT[taaN % 16]; jitX = j[0]; jitY = j[1]; camera.setViewOffset(W, H, viewX + j[0], j[1], W, H); }      /* a fraction of a pixel off from the last frame */
+    renderer.setRenderTarget(mainRT); renderer.setClearColor(0x000000, SEP ? 0 : 1); renderer.clear();
+    if (SEP){ sky.visible = sun.visible = false;
+      renderer.render(scene, camera);      /* (in the street: what moves and is solid, then the baked layer where it is nearer, then what blends: bakeQuad) */
+      sky.visible = true; sun.visible = sunR > 0; }
+    else renderer.render(scene, camera);
     let src = mainRT;
     if (TAA){ const a = histRT[taaI], b = histRT[1 - taaI], u = taaM.uniforms;
       u.tHist.value = a.texture; u.uK.value = taaN ? TAA_K : 1; u.uTx.value.set(1 / W, 1 / H); blit(taaM, b); taaI = 1 - taaI; taaN++; src = b; }
+    if (SEP){ combM.uniforms.tA.value = src.texture; combM.uniforms.tB.value = bgRT.texture; blit(combM, combRT); src = combRT; }
     /* what is drawn over the steadied picture (the street's moths): small things that move a pixel or more a frame. Folded in with
        the rest, each would be held at a sixteenth of its brightness, i.e. not there. Drawn from the unshifted camera */
     if (overlay && TAA){ if (viewX) camera.setViewOffset(W, H, viewX, 0, W, H); else camera.clearViewOffset(); renderer.setRenderTarget(src); renderer.render(overlay, camera); }
@@ -2000,7 +2397,7 @@ async function build(canvas, kind, dark){
   };
   setMode(dark);
   frame();
-  await (renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => {}) : Promise.resolve());
+  showAll(true); await (renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => {}) : Promise.resolve()); if (BAKE) showAll(false);
   return {
     render, resize, mode:setMode,
     /* for measuring (STILL only): what one frame costs */

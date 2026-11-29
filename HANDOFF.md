@@ -5586,4 +5586,143 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
   `who: { skin: [{ name, active, at }] }`, names through `displayNames` / `yearTags` as the boards do. No emails go to the
   page and no extra call is made. Checked in the local preview (the mock now answers made-up "Test" names) in Plain,
   Glass dark and on a phone.
-- Next free stamp: `20261127g` / v138.
+- Next free stamp: `20261127g` / v138 (taken by 8.218).
+
+## 8.218 Synthwave's street: the shop, the car, the city, the lobby, the pavements, TAA, the bake (version `20261127g`, `CACHE_VERSION` v138)
+
+- The owner's "lil tweaks" commit (8.217, `20261127f`) caught `fx/synth.js` part way through this work and was pushed; it was checked
+  afterwards on Home, the timetable, Games and Calendar (renders, no page errors, no `console.error`). This section is the finished
+  version, restamped so browsers holding `20261127f` take it. About's credit for the car now says silver-grey (`home.html`).
+- **Also in this version: the timetable looks ahead at the weekend** (the owner, 30 November 2026: "the next box should show
+  the first [period] of the next week on the weekends and the first day of the next week should be highlighted too so you
+  know whats coming up on the next week"). Before, Saturday and Sunday had no cycle day, so Next said "Nothing scheduled"
+  and the grid stayed on the week just gone. Now (`render()` in index.html: `ahead`, `refDay`, `refCycle`, `aheadKey`):
+  - the coming week is on screen at the weekend, with its letter and dates; phones open on Monday;
+  - Monday's heading is marked like today, in every layout (`dayHead`, Studio's `.dh`, Apple's `.apday`/`.apcol`, Apple's
+    toolbar says "Coming week");
+  - Now says "Enjoy the weekend"; Next is Monday's first class, "Monday" on Saturday and "Tomorrow" on Sunday;
+  - `todayKey` stays null, so nothing is dimmed as past or shown as running;
+  - a page left open from Friday into Saturday moves to the new week by itself (`viewBase`).
+  Checked in the local preview with the clock set to Saturday 2 pm, Sunday 8 pm, Friday 4 pm and Monday 10 am, in Plain,
+  Studio and on a phone. Friday after school and weekdays are unchanged. Apple is a hidden theme, so its layout was edited
+  to match but not seen.
+- **What changed** (`fx/synth.js`, `tools/synth/car.py`, `models/synth/car.glb`,
+  `images/synth/car.webp`, the three `street-night*` stills made again with `tools/synth/stills.mjs --only street`). The owner, 29 November, in
+  several messages; each point and what answers it:
+  - **The video shop** ("the weakest element in the scene, the windows look flat and generally weird, the interior looks very odd. In the
+    reference i sent earlier, the windows are balanced in the composition much better"). Rebuilt on the model's box (the shop's block in the
+    street scene): a pier at each end and four equal bays; a shop storey (4.2 m) and two floors of flats over it, a window centred in each bay on
+    each floor; the door in the far bay, the shop's window over the other three, its mullions under the upstairs piers, centred under "Video
+    rental". Upstairs windows are openings: brick reveals 20 cm deep, a stone sill, a frame with mullion and transom, a soldier course over
+    each, a cornice along the top. Behind each pane a room by interior mapping (`ROOM_V`/`ROOM_F`: walls, floor, ceiling, a low and a tall
+    piece of furniture, a lamp; rooms warm, cool, pink, dim or dark, one lit only by the television, which is now that window's light, `flick.tv`
+    = the uniform); blinds and curtains part drawn; the glass gives back the sky and the street lamp. The shop is real geometry behind real
+    glass: shelves of tapes face-out round the walls, three racks of spines running back, a counter by the door, lit genre boards, hanging strip
+    lights, two posters on easels, lit in its own shader (`SHOP_V`/`SHOP_F`); the glass (`GLASS_F`) gives back the horizon's pink and the
+    cinema's neon. Its reveals, sills and frames carry the neon's light baked per corner (`trimM`). "OPEN late" hangs inside the glass.
+  - **The right side washed out** ("the focal point is meant to be the sun"): darker brick, the pink tubes thinner and dimmer (7 cm at 2.7 to
+    5.5 cm at 2.0), their light kept within the floor they light, no haze sprite round the sign, the sign at 1.25, the shop's pool and light
+    smaller. Mean luminance of the right quarter at the owner's 3440 x 1235: 0.073 to 0.026; the left third (sun side) is a little brighter.
+  - **The car** ("not reflective and smooth enough ... I prefer the white/grey too, the current cyan sticks out way too much ... a much deeper
+    shadow"): `car.py --paint` default is now `#6e717d` (a middling silver-grey; picture and credit string remade; the mesh is unchanged). In
+    the car's shader a clear coat: a Fresnel mirror of the sky, the horizon's line, the wet street, a soft sun, the cinema's and shop's neon,
+    the street lamp; the paint's own light turned down so the reflections carry it. A new contact shadow worked out from the footprint (near
+    black under the body, a wider faint skirt). **About's credit line in `home.html` still says "repainted teal": it should now say silver-grey
+    (CC BY-SA asks the changes be stated).** The memory note `synth-car-cc0-model` says dark teal: now silver-grey.
+  - **Home's city** ("should be reshuffled slightly compared to the timetable page so it reads as a different city, and lights should be yellow
+    with the sky behind it slightly brighter"): two clusters with a gap where the sun shows to the water, a slim tower over the taller one
+    (towers take `sy` now), windows yellow (`look.win`, `look.winK`), the haze towards the sun lifted (`look.hazeSun`). The bay is unchanged.
+  - **The cinema's lobby** ("could have a tiny bit more detail and made darker ... the poster inside is a bit jarring"): darker plum walls and
+    downlights, a patterned carpet, a ticket counter with a dim case, rope barriers on brass posts; the big poster gone, small dimmed framed
+    ones instead, quiet nods to the other themes (Opaline Systems' tile, ring, glint and line; a chrome ball over still water; a pastel sunset
+    over a chequered floor; a bubble over a green hill; a rolling green hill, none of anyone's artwork).
+  - **Pavements** ("very flat and bland ... chamfers, indents, texture"): their material's shader (`paveM`) draws 60 cm flags with sunken joints,
+    a band of kerb stones along every kerb, the concrete scan's grain, wet patches, a bevelled top edge catching a thin pink line; the ground's
+    shader (`STREET`) a gutter along every kerb with a grate every 12 m. The kerbs are the model's pavement edges (`EDGES`, `uEdge`). The
+    model's normals are smoothed across its corners, so the shader takes each face's own normal. Gloss is capped: wetter, the quay glinted the
+    low sun white.
+  - **The park** ("underbaked ... just extend the plaza"): gone; the plaza's paving runs on over it, its palms in planters, the low lights carry on
+    along the waterfront, a second bench. Wider than 2.85 : 1 the sides fade smoothly to dark (`look.sideA`, `uSide` in `COMP_F`): checked at
+    3440 x 1440, 3840 x 1600 (no fade at either) and 5120 x 1440.
+  - **TAA** ("mild ghosting and the bands on the sun occasionally blurring together"): `TAA_F` now clips the history to the neighbourhood's mean
+    give or take `uCl` standard deviations in YCoCg (1.6; the bay 2.4, `look.taaClip`); the old clamp let a whole range through each side. The
+    sky and the sun are drawn on their own, unshifted and never steadied, and the steadied picture goes over them by its alpha (`SEP`; the
+    mirror still sees them; additive materials leave alpha alone). The frame's share stays .06 (.04 on phones): at .1 the palm crown twinkled more.
+  - **The bake** ("Could static parts of the scene be baked"): the street's camera never moves, so what never changes (`STAT`: buildings, shop,
+    lamps, city, bollards, plaza furniture) is drawn once at up to twice the screen each way, four times a quarter pixel apart and averaged,
+    with its depth; each frame draws only what moves or blends (`DYN`: the wet ground and its mirror, palms, cinema and marquee, the rooms,
+    the car; `TRANS`) and lays the baked picture in by depth (`bakeQuad`, one drawing a frame). Made again on resize (so on a quality step down),
+    mode change, or if the camera is not where it was baked. The car stays out of it: baked, its chrome lines came out as dots.
+  - **Measured** (1920 x 1080, time held still): draw calls 331 to 224, triangles 355,000 to 209,000; a frame in SwiftShader 1,394 to 1,181 ms
+    (about 15% less); on this machine's GPU unchanged (3.2 to 3.3 ms with a read-back each frame). The cost is mostly per pixel (the wet
+    ground's smear, the mirror, which still draws everything, the passes), not geometry. Frame-to-frame change, street: mean 0.084 to 0.053,
+    99th percentile of cells 0.53 to 0.40; bay: mean 0.092 to 0.081, 99th 0.49 to 0.50. The busiest cell in both is a palm's crown, as before.
+  - Not done: baking the mirror's own picture (the biggest per-frame cost left); a lower redraw rate (the street always has something moving).
+- **Round 2** (the owner's review of the above, 29 to 30 November; still `20261127g` / v138, not restamped). `fx/synth.js`,
+  `tools/synth/car.py`, `images/synth/car.webp`, the three `street-night*` stills (remade), `PHOTO-LOG.md`.
+  - **City** ("isn't dense enough, it needs to extend out to the left too for wide screens and maybe the rightmost buildings ... removed
+    so the sun peaks out"): four groups (a tall core with its slim tower left of the sun, the city carrying on left, low outskirts, a low
+    town towards the sun), nothing right of x = 5, a fourth low islet on the left. About 170 towers (was 90). The bay is unchanged.
+  - **The sun as key light** ("the shadows should really be coming from the setting sun"; then "make sure the shadows actually line up
+    with the sun"): `SH` in the street block. The light is `sunDir` itself (where the disc is drawn, 3.4 degrees up), so every shadow is
+    long and runs straight away from the sun; on the ground they all lead back to the point on the horizon under it. One orthographic
+    depth picture from the sun (4096 x 1024) and a ground mask from it (2048 x 920) are drawn once (`look.shadows`, called from `render`
+    when `shDirty`: the first frame and every resize, as the car is parked by the window; that also re-bakes). The ground shader reads the
+    mask (`uShTex`, `uShBox`, `uShK` .16: shadowed ground and its reflection darkened); the pavements read the depth picture (`sunLit`). In
+    the sun, a little warm light on the stones. The scene's directional light takes the sun's direction and a warm colour (`look.sunKey`).
+    Palms cast their shadow at rest. Checked by projecting the sun, the bollard tops and their computed shadow tips: collinear (scratchpad
+    sheet). The car's shadow is a real cast shadow now, with the dark contact shadow kept under it.
+  - **The car** ("its just grey now. It still needs the gloss coat ... fake reflections of the neon along the bodywork ... wet rather than a
+    mirror finish"; "the front-left wing has dark blotches"; "the cars right tyres are clipping into the pavement"): the coat's reflections
+    are faked along the body: the cinema's four ring colours as bands by the reflected ray's height (above the horizon, and their
+    reflection in the street below it), the shop's pink and blue low, the sun as a warm line, darker wet paint between, a little broken
+    (`wet`). Paint darkened, the direct light on it held down. The blotches were the photograph's grey seam taken for dark trim: `car.py`
+    now paints thin dark streaks on the bodywork over (`streaks()`) and the front wing's seam box. Parked 25 cm from the kerb's face, by
+    the tyres' outer face found from the model (`tyreOut`). Clears the page column as before: at 1920 x 1080 the car starts 13 px right
+    of it; 2560 x 1080 77 px, 3440 x 1440 103 px, 3440 x 1235 30 px; laptops as before (the nose behind the column).
+  - **Road** ("looks two dimensional ... no puddles ... more like a dirty mirror than a wet road"): `STREET` now has puddles (`pud`, from
+    two noises and the scan's dips: smooth, nearly a mirror, darker) and between them damp asphalt (rougher, giving back less), and the
+    stones' relief (a normal from the asphalt scan, only where a stone is bigger than a pixel) catching the low sun.
+  - **Lamps and bollards** ("shouldn't be creating such clean, bright spots of light on the ground"): no small pool under each head; one
+    wide dim pool a lamp (12 to 16 m, .1 to .15); streaks and kerb light a third; bollard bands dimmer and their pools faint and wide. The
+    pavement bevel's pink line is halved and the pavement's gloss capped, so the quay edge no longer glints.
+  - **The shop's sign** ("larger and bolder ... the rental text and the top of the window being pushed down slightly ... actual neon with the
+    tubes running around the outline ... a different font"): Damion (Vernon Adams, OFL, PHOTO-LOG.md), loaded from Google Fonts (the site's
+    existing host). The words are drawn emboldened on a canvas, their outlines traced (marching squares), simplified and smoothed, and a tube
+    bent along each. "Video" 1.45 m, "rental" .86 m; the window's top 20 cm lower. Without the font, the old glowing sign.
+  - **Windows** ("a bit brighter and more uniform"): every lit room in one warm family (no blue or pink rooms), lamps a little brighter;
+    dark rooms stay dark.
+  - **TV** ("just the light in window ... cycling through different noise patterns with random cuts ... from one corner ... subtle"): no
+    screen; a cool light from the room's far corner, low, whose strength and the soft pattern it throws change every half second to four
+    seconds, eased over about a tenth of a second.
+  - Measured (1920 x 1080, time held still): calls 224 to 213, triangles 209,000 to 320,000 (the city's towers, drawn twice: picture and
+    mirror); a frame on this machine's GPU 3.3 to 3.2 to 3.5 ms (unchanged within noise), in SwiftShader 1,181 to 1,316 ms. The shadow
+    pictures cost nothing per frame. Frame-to-frame change (street): mean .053 to .043, 99th percentile of cells .40 to .41.
+  - Checked: Home (also light mode and a phone), the timetable, Games and Calendar: renders, no page errors, no `console.error` or warnings;
+    1920 x 1080, 1536 x 864 at 125%, 3440 x 1440, 3440 x 1235, 5120 x 1440.
+- **Round 3** (the review of round 2, 30 November; still `20261127g` / v138). `fx/synth.js` and the three `street-night*` stills only.
+  - **Sun shadows you can see** (revised after review: the first try lit the sunny ground with diffuse warmth, and it read as dry sand).
+    The sun is 3.4 degrees up, so level ground gets next to no diffuse light from it; the warmth is now glare only (`STREET`): where
+    the mirrored ray from a point meets the sun, drawn out towards us (narrow and strong in a puddle or the bay, `gl`; broader, dimmer and
+    broken by the stones on damp asphalt, `gd`; none on drier patches, `dry`), plus a faint warm tint. The ground keeps round 2's colours.
+    Each puddle has a soft rim of soaked, darker asphalt (`prim`) and an edge broken by the stones, so no hard cut-outs. The pavements
+    (`paveM`) the same: glare on the tops, warm light full on a kerb face turned to the sun. In shadow the glare and tint are gone and
+    the ground cool and darker (`uShK` .2). The shadow's edge is crisp at the caster's foot and softens with distance (`sunSoft` in
+    `SH_GLSL`). Still drawn once. The glare runs from the sun towards us across the plaza, so the bollards', railing's, bench's and
+    palms' shadows cross it as dark bands; the road is well off the sun's line from the page's camera, so there the car's shadow reads
+    as a darker patch rather than a cut through glare. Ground colour at 1920 x 1080 (mean RGB): road 81,29,65 (round 2 81,31,66); the
+    strip right of the bollards 84,41,47 (74,35,45); the plaza, which holds the glare, 143,91,69 (113,66,60).
+  - **The car's reflections follow the geometry**: the round-2 bands (by the reflected ray's height alone) read as a painted rainbow
+    livery. Now `carEnv` (`CARENV`) traces the reflected ray against the scene's real lights: the cinema's rings (`glowU`, so they chase
+    with it) and the letters of its sign, the shop's pink tubes (`SHOPX.tubes`), its blue sign and window (`SHOPX.signBox`, `winBox`),
+    the waterfront lamps, the plaza's low lights, the street lamp, the sun and the horizon; a dark violet sky above and the dark street
+    below. Each is blurred by the distance travelled and by the ray's turn across the pixel (`rfw`, so nothing twinkles under the
+    steadying), and is less saturated at a slant. The paint and its own light are back up a little, so the silver reads between them.
+  - **City**: towards the sun the buildings thin out and step down (`thin`), with four low roofs trailing off; the sun's right side is
+    still clear.
+  - Measured (1920 x 1080, time held still, after the glare revision): a frame on this machine's GPU 3.3 ms (3.0 to 3.6 before), in
+    SwiftShader about 1,280 ms (1,316 in round 2). Frame-to-frame change: mean .046, 99th percentile .43, busiest cell the palm's crown
+    (round 2: .043, .41).
+  - Checked: Home, the timetable, Games and Calendar: no page errors, no `console.error` or warnings; 1920 x 1080, 1536 x 864 at 125%,
+    3440 x 1440, 3440 x 1235, 5120 x 1440.
+- Next free stamp: `20261127h` / v139.

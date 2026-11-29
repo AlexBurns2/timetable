@@ -7,13 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;700&family=Patrick+Hand&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=20261127f">
+<link rel="stylesheet" href="theme.css?v=20261127g">
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-<script src="theme.js?v=20261127f"></script>
-<script src="icons.js?v=20261127f"></script>
-<script src="suggest.js?v=20261127f"></script>
+<script src="theme.js?v=20261127g"></script>
+<script src="icons.js?v=20261127g"></script>
+<script src="suggest.js?v=20261127g"></script>
 <script src="tour.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -980,9 +980,10 @@ const slotLabel = slot => {
 /* ═══ state ═══ */
 let viewWeek = null;           /* 'a' | 'b' -- which cycle week is on screen */
 let weekOff = 0;               /* weeks from this one, for the dates Studio shows (the arrows step it with the letter) */
+let viewBase = null;           /* the Monday the shown week counts from (the coming one at the weekend): a new one resets the view */
 let entries = [], slots = [];
 let cycleStart = null, displayName = '';
-let mobileDay = Math.min(4, (new Date().getDay()+6)%7);
+let mobileDay = (d => d === 0 || d === 6 ? 0 : d - 1)(new Date().getDay());   /* at the weekend, the coming Monday */
 let loadError = '', loading = false, loadingAt = 0;
 /* set when the school can't be reached and the last saved copy is on screen */
 let staleNote = '';
@@ -1527,7 +1528,7 @@ function html(ctx, cols, dates, T0, T1){
   const pc = t => ((t - T0) / (T1 - T0) * 100).toFixed(3) + '%';
   const pos = (s, e) => 'top:calc(' + pc(s) + ' + 4px);height:calc(' + pc(e) + ' - ' + pc(s) + ' - 8px)';
   let h = arrow(-1) + cols.map((c, k) => {
-    const d = dates[k], today = ctx.showingCurrentWeek && DAY_KEYS[c.i] === ctx.todayKey;
+    const d = dates[k], today = ctx.showingCurrentWeek && (DAY_KEYS[c.i] === ctx.todayKey || DAY_KEYS[c.i] === ctx.aheadKey);
     return '<div class="dh' + (today ? ' today' : '') + '"><span class="d">' + DN[d.getDay()] + '</span><span class="n">' + d.getDate() + ' ' + MON[d.getMonth()] + '</span>' +
       (showWeekLetter ? '<span class="wl">' + ctx.week.toUpperCase() + '</span>' : '') + '</div>';
   }).join('') + arrow(1) + '<div></div>';
@@ -1686,7 +1687,7 @@ function toolbar(ctx){
   const d0 = ctx.days[0], d4 = ctx.days[4], tw = termWeekOf(d0), L = String(ctx.week || '').toUpperCase();
   const range = d0.getDate() + (d0.getMonth() !== d4.getMonth() ? ' ' + MON[d0.getMonth()] : '') + ' – ' + d4.getDate() + ' ' + MON[d4.getMonth()];
   const title = tw ? 'Week ' + tw.week + L : tw === false ? 'Holidays' : 'Week ' + L;
-  const sub = (tw ? 'Term ' + tw.term + ' · ' : '') + range + (ctx.showingCurrentWeek ? '' : ' · ' + (weekOff < 0 ? 'Past week' : 'Coming week'));
+  const sub = (tw ? 'Term ' + tw.term + ' · ' : '') + range + (ctx.showingCurrentWeek ? (ctx.aheadKey ? ' · Coming week' : '') : ' · ' + (weekOff < 0 ? 'Past week' : 'Coming week'));
   el.hidden = false;
   el.innerHTML = '<div class="aptitle"><h2>' + esc(title) + '</h2><span>' + esc(sub) + '</span></div>' +
     '<div class="apweek" role="group" aria-label="Week"><button type="button" data-d="-1" aria-label="Previous week"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>' +
@@ -1706,7 +1707,7 @@ function nowNext(ctx){
     h += '<div class="apcard isnow" style="--c:' + esc(colourFor(c.subject)) + '"><div class="aplbl">Now</div><b>' + esc(c.subject) + '</b>' +
       '<span>' + esc([roomLabel(c), c.teacher].filter(Boolean).join(' · ')) + '</span>' +
       '<div class="apbar"><i style="width:' + (p * 100).toFixed(1) + '%"></i></div><small>' + esc(leftTxt(end - nm)) + ' left</small></div>';
-  } else h += '<div class="apcard isnow quiet"><div class="aplbl">Now</div><b>' + (ctx.doneForWeek ? 'Done for the week' : 'No class') + '</b></div>';
+  } else h += '<div class="apcard isnow quiet"><div class="aplbl">Now</div><b>' + (ctx.doneForWeek ? 'Done for the week' : ctx.aheadKey ? 'Weekend' : 'No class') + '</b></div>';
   if (u) h += '<div class="apcard" style="--c:' + esc(colourFor(u.subject)) + '"><div class="aplbl">' + esc(ctx.upcomingWhen || 'Next') + '</div><b>' + esc(u.subject) + '</b>' +
     '<span>' + esc([fm(u.start), roomLabel(u), u.teacher].filter(Boolean).join(' · ')) + '</span></div>';
   box.innerHTML = h;
@@ -1722,14 +1723,14 @@ function draw(ctx){
   T0 = Math.floor(T0 / 60) * 60; T1 = Math.ceil(T1 / 60) * 60;
   const pc = t => ((t - T0) / (T1 - T0) * 100).toFixed(3) + '%';
   let h = '<div class="aphead"><span></span>' + cols.map(c => {
-    const d = ctx.days[c.i], today = ctx.showingCurrentWeek && DAY_KEYS[c.i] === ctx.todayKey;
+    const d = ctx.days[c.i], today = ctx.showingCurrentWeek && (DAY_KEYS[c.i] === ctx.todayKey || DAY_KEYS[c.i] === ctx.aheadKey);
     return '<div class="apday' + (today ? ' today' : '') + '"><span>' + DNs[d.getDay()] + '</span><b>' + d.getDate() + '</b></div>';
   }).join('') + '</div><div class="apbody"><div class="apruler">';
   for (let t = T0; t <= T1; t += 60) h += '<span style="top:' + pc(t) + '">' + hourLabel(t / 60) + '</span>';
   h += '</div>';
   cols.forEach(c => {
     const today = ctx.showingCurrentWeek && DAY_KEYS[c.i] === ctx.todayKey, d = ctx.days[c.i];
-    h += '<div class="apcol' + (today ? ' today' : '') + '">';
+    h += '<div class="apcol' + (today || (ctx.showingCurrentWeek && DAY_KEYS[c.i] === ctx.aheadKey) ? ' today' : '') + '">';
     for (let t = T0 + 60; t < T1; t += 60) h += '<i class="aphr" style="top:' + pc(t) + '"></i>';
     for (const x of c.items){
       const past = today ? x.e <= ctx.nowMin : ctx.showingCurrentWeek && DAY_KEYS.indexOf(ctx.todayKey) > c.i;
@@ -1864,15 +1865,27 @@ function render(){
   /* The grid is a cycle, not a calendar. Work out which week is really on
      today, then show whichever the user has toggled to. */
   const realCycle = cycleDayFor(now, cycleStart);
-  const realWeek  = realCycle ? realCycle.slice(-1) : null;
+  /* At the weekend the timetable looks ahead (the owner, 30 November 2026: "the next box should show the first [period]
+     of the next week on the weekends and the first day of the next week should be highlighted too"): the coming week is
+     the one on screen, its Monday is marked like today, and Next is Monday's first class. todayKey stays null, so nothing
+     is dimmed as past or shown as running. */
+  const ahead = !realCycle && (now.getDay() === 0 || now.getDay() === 6);
+  const refDay = ahead ? addDays(midnight(now), now.getDay() === 6 ? 2 : 1) : now;
+  const refCycle = ahead ? cycleDayFor(refDay, cycleStart) : realCycle;
+  const realWeek  = refCycle ? refCycle.slice(-1) : null;
+  /* a page left open into a new week (Friday night into Saturday, now) starts again on that week */
+  const base = ymd(startOfWeek(refDay));
+  if (viewBase && viewBase !== base){ viewWeek = null; weekOff = 0; }
+  viewBase = base;
   /* Don't latch a week until the cycle start date has actually arrived --
      the first render runs before the fetch resolves. */
   if (viewWeek === null && realWeek) viewWeek = realWeek;
   const week = viewWeek || realWeek || 'a';
   const showingCurrentWeek = !!realWeek && week === realWeek && weekOff % 2 === 0 && (weekOff === 0 || !window.studioLike || !studioLike());
   const todayKey = realCycle ? realCycle.slice(0, 3) : null;
+  const aheadKey = ahead && refCycle ? refCycle.slice(0, 3) : null;
 
-  const days = [0,1,2,3,4].map(i => addDays(startOfWeek(now), i + weekOff * 7));
+  const days = [0,1,2,3,4].map(i => addDays(startOfWeek(refDay), i + weekOff * 7));
   const cycles = DAY_KEYS.map(k => k + week);
 
   $('title').textContent = displayName || 'Timetable';
@@ -1908,9 +1921,10 @@ function render(){
      tomorrow morning rather than giving up. */
   let upcoming = todays.find(e => e.start > nowMin);
   let upcomingWhen = '';
-  if (!upcoming && realCycle){
-    const startIdx = CYCLE_DAYS.indexOf(realCycle);
-    for (let step = 1; step <= 10 && !upcoming; step++){
+  const fromCycle = realCycle || (ahead ? refCycle : null);      // at the weekend, counting from Monday itself
+  if (!upcoming && fromCycle){
+    const startIdx = CYCLE_DAYS.indexOf(fromCycle);
+    for (let step = realCycle ? 1 : 0; step <= 10 && !upcoming; step++){
       const key = CYCLE_DAYS[(startIdx + step) % 10];
       const dayLessons = entries
         .filter(e => e.dayKey === key && e.kind === 'class' && e.start != null)
@@ -1920,7 +1934,7 @@ function render(){
         const nm = DAY[[1,2,3,4,5][DAY_KEYS.indexOf(key.slice(0,3))]];
         /* "Tomorrow" only when it really is tomorrow -- the next cycle day
            after Friday is three calendar days away. */
-        upcomingWhen = (step === 1 && todayKey !== 'fri') ? 'Tomorrow' : nm;
+        upcomingWhen = (realCycle ? step === 1 && todayKey !== 'fri' : step === 0 && now.getDay() === 0) ? 'Tomorrow' : nm;
       }
     }
   }
@@ -1929,7 +1943,7 @@ function render(){
   const nowEl = $('now');
   nowEl.hidden = !showNowNext;
   nowEl.innerHTML = '';
-  nowEl.appendChild(nowCard('Now',  current,  nowMin, ''));
+  nowEl.appendChild(nowCard('Now',  current,  nowMin, '', ahead));
   nowEl.appendChild(doneForWeek
     ? weekendCard(upcoming, upcomingWhen)
     : nowCard('Next', upcoming, nowMin, upcomingWhen, false));
@@ -1943,7 +1957,7 @@ function render(){
   grid.innerHTML = '';
 
   grid.style.setProperty('--cell-gap', CELL_GAP + 'px');
-  const ctx = { idx, grid, days, cycles, week, showingCurrentWeek, todayKey, now, nowMin, current, upcoming, upcomingWhen, doneForWeek };
+  const ctx = { idx, grid, days, cycles, week, showingCurrentWeek, todayKey, aheadKey, now, nowMin, current, upcoming, upcomingWhen, doneForWeek };
   if (window.appleRender && appleRender(ctx)) return;
   if (window.studioRender && studioRender(ctx)) return;
   if (viewMode === 'full') renderFull(ctx); else renderCompact(ctx);
@@ -1952,7 +1966,7 @@ function render(){
 /* a day heading, shared by both layouts */
 function dayHead(ctx, i){
   const d = ctx.days[i];
-  const isToday = ctx.showingCurrentWeek && DAY_KEYS[i] === ctx.todayKey;
+  const isToday = ctx.showingCurrentWeek && (DAY_KEYS[i] === ctx.todayKey || DAY_KEYS[i] === ctx.aheadKey);   // at the weekend, the coming Monday
   const h = el('button','dayhead' + (isToday ? ' today' : '') +
                      (focusIdx === i ? ' focus' : '') +
                      (focusIdx != null && focusIdx !== i ? ' dimmed' : ''));

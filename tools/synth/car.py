@@ -28,12 +28,14 @@ name in chrome, and a real registration plate. In the redrawn picture the badges
 lying on the bodywork is painted over) and both plates are blank.
 
 usage (from the repo root; needs NumPy and OpenCV):
-  python -P tools/synth/car.py --src <folder holding alfa-164.obj and main.png> [--paint '#0f5a66']
+  python -P tools/synth/car.py --src <folder holding alfa-164.obj and main.png> [--paint '#6e717d']
                                [--out models/synth/car.glb] [--tex images/synth/car.webp] [--debug <prefix>]
 
-  --paint  the bodywork's colour. A dark teal: the owner's choice (2026-11-23, "I think dark teal would be a good accent"),
-           the one cool thing in a street of pink, magenta and purple. The model's own is a burgundy, about #771f31, which
-           it wore here at first: "the red is outside the scene's palette".
+  --paint  the bodywork's colour. A light silver-grey, of middling value: the owner's choice (2026-11-29, "I think I prefer the
+           white/grey too, the current cyan sticks out way too much"). At night it should read as pale silver picking up the
+           neon, never as glowing white: the page's shader lets the reflections carry it. Before that a dark teal (2026-11-23,
+           "I think dark teal would be a good accent"); the model's own is a burgundy, about #771f31, which it wore here at first:
+           "the red is outside the scene's palette".
   --debug  also writes <prefix>-flat.png (the picture), <prefix>-gloss.png (its alpha) and <prefix>-kinds.png (which kind
            each bit was taken for)
 
@@ -43,10 +45,10 @@ import argparse, json, os, struct
 import numpy as np, cv2
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-ap = argparse.ArgumentParser(); ap.add_argument('--src', required=True); ap.add_argument('--paint', default='#0f5a66'); ap.add_argument('--debug')
+ap = argparse.ArgumentParser(); ap.add_argument('--src', required=True); ap.add_argument('--paint', default='#6e717d'); ap.add_argument('--debug')
 ap.add_argument('--out', default=os.path.join(REPO, 'models', 'synth', 'car.glb')); ap.add_argument('--tex', default=os.path.join(REPO, 'images', 'synth', 'car.webp'))
 a = ap.parse_args()
-CREDIT = 'Alfa Romeo 164, by Shotkey (https://sketchfab.com/shotkey). CC BY-SA 4.0. Changed: recentred; its picture redrawn in flat colours (the bodywork a dark teal), without badges or plates.'
+CREDIT = 'Alfa Romeo 164, by Shotkey (https://sketchfab.com/shotkey). CC BY-SA 4.0. Changed: recentred; its picture redrawn in flat colours (the bodywork a light silver-grey), without badges or plates.'
 
 # ── the mesh: objects (the body, and the tyres), positions, normals, texture coordinates; triangles ──
 V, VT, VN, tris, obj = [], [], [], [], 'main'
@@ -153,6 +155,22 @@ for c in range(1, n_):
     x, y, w, h, ar = st[c]; r = max(w, h) / max(1, min(w, h))
     if 12000 < w * h < 60000 and 3.4 < r < 5.6 and ar > .5 * w * h and (who[y:y + h, x:x + w] == 1).mean() > .9: kind[y:y + h, x:x + w] = PLATE; plates += 1
 print('plates blanked: %d' % plates); assert plates == 2, 'expected the two plates'
+# dark streaks on the bodywork: where the photograph's picture is stretched across a seam (the front wing, by the headlamp) it is grey,
+# and was taken for dark trim: thin dark bits with paint nearly all round them are paint (2026-11-29: they were dark blotches on the
+# front wing, "it reads as dirt"). Thin: what an opening with an 11 px square takes away
+def streaks():
+    D = (np.isin(kind, (DARK, TRIM)) & (who == 1)).astype(np.uint8); thin = D & (1 - cv2.morphologyEx(D, cv2.MORPH_OPEN, np.ones((11, 11), np.uint8)))
+    n_, cc, st, _ = cv2.connectedComponentsWithStats(thin, connectivity=8); k5 = np.ones((5, 5), np.uint8); done = 0
+    for c in range(1, n_):
+        x, y, w, h = st[c, :4]; x0, y0, x1, y1 = max(0, x - 4), max(0, y - 4), min(R, x + w + 4), min(R, y + h + 4)
+        m = cc[y0:y1, x0:x1] == c; ring = (cv2.dilate(m.astype(np.uint8), k5) > 0) & ~m & (D[y0:y1, x0:x1] == 0)
+        if ring.sum() and (kind[y0:y1, x0:x1][ring] == PAINT).mean() >= .7: kind[y0:y1, x0:x1][m] = PAINT; done += 1
+    return done
+print('dark streaks on the bodywork painted over: %d' % streaks())
+# and the front wing's own seam, where the stretched grey is thicker than that: on this model's picture the wing's side lies in this
+# box (2048 px picture; found from --debug's -flat.png). Whatever is dark there is paint; the wheel arch starts below it
+wb = np.zeros((R, R), bool); wb[1600:1752, :600] = True; wb &= np.isin(kind, (DARK, TRIM)) & (who == 1); kind[wb] = PAINT
+print('the front wing seam painted over: %d px' % wb.sum())
 print('painted over in the dark trim: %d small things (what is left of a badge)' % islands((LIGHT, RED, PALE, AMBER, PAINT), DARK, 2600, .9))
 # thin bright trim and stray glints on the body: gone. What is left there that is pale is a lamp or a plate
 n_, cc, st, _ = cv2.connectedComponentsWithStats(((kind == LIGHT) & (who == 1)).astype(np.uint8), connectivity=8); k9 = np.ones((9, 9), np.uint8); gone = 0

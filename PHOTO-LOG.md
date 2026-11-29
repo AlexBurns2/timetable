@@ -239,3 +239,12 @@ previews (36 pictures in all, about 1.6 MB), in the session scratchpad (`forest/
 | 2026-11-28 | Karachay-Cherkessia, Arkhyz, Taulu forest clearings after dusk (Vyacheslav Argenberg), 1920 px | https://commons.wikimedia.org/wiki/File:Karachay-Cherkessia,_Arkhyz,_Taulu_forest_clearings_after_dusk.jpg | CC BY 4.0 | 411 KB | Taken down to night, with a billboard and its light rendered in by tools/surreal/forest.py: `images/surreal/forest.webp` and `forest-n.webp` (two placements), `forest-p.webp`, `forest-dim.webp`, `forest-n-dim.webp`, and its sky for the drifting clouds (`forest-sky.webp`, `forest-n-sky.webp`, `forest-skym.webp`); credited in About ("darkened and added to") |
 
 The author's name and licence were read from the Commons API (one metadata request).
+
+## Synthwave street: the video shop's lettering, a web font (2026-11-29)
+
+- **Font:** Damion, by Vernon Adams, SIL Open Font License 1.1 (as listed on Google Fonts, https://fonts.google.com/specimen/Damion).
+- **How it is used:** `fx/synth.js` (the street scene, Home) adds a stylesheet link to `https://fonts.googleapis.com/css2?family=Damion`
+  and the browser fetches the font from `fonts.gstatic.com`, the hosts the site already loads every theme's fonts from (no new
+  CSP host). The words "Video" and "rental" are drawn with it on a canvas and their outlines traced into neon tubes. No font
+  file is downloaded into or shipped from the repo. Fonts tried in the same way and not used: Mr Dafoe, Yellowtail, Kaushan Script,
+  Monoton, Leckerli One, Pacifico, Sacramento.
