@@ -5506,3 +5506,14 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
   - Not changed: the forum and poll on Home (a call a visit), the weather (already 10 minutes), Six Degrees' maps and
     pools (already cached 6 and 12 hours), the one-person time limit's 30 s tick.
 - Next free stamp: `20261127e` / v136.
+
+## 8.216 TAS: watch a run, not its moves (version `20261127e`, `CACHE_VERSION` v136)
+
+- `GET ?tas=<cat>&rank=N` gives the movie and the bot code only to the run's owner (and moderators). Everyone else gets
+  `watch`, the movie XORed with `(i*131+7)&255` and base64'd; tas.js plays it with the Studio locked (the movie box stays
+  empty, Download and Undo give nothing, the first key after it starts a fresh game). It only stops copy and paste:
+  anyone reading tas.js can undo it, and anyone watching can see the moves, so `takenFrom` (8.215) is still what
+  refuses a copy on send.
+- The flagging from my branch (`flagScore`, notice to Alex) was dropped in the merge for 8.215's `noteFlag` /
+  `settleFlag`, which does the same and also puts boards back.
+- Next free stamp: `20261127f` / v137.

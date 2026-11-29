@@ -10,6 +10,8 @@ import { limited, slowDown } from "./_limit.js";
 
 const MODE = (cat, lg) => (lg === "bot" ? "run:tasb:" : "run:tas:") + cat;
 const MAX_CODE = 20000;
+// anyone can watch a run, but only its owner gets the moves (or the code); a watcher gets them scrambled
+const scramble = m => Buffer.from(m).map((c, i) => c ^ ((i * 131 + 7) & 255)).toString("base64");
 const better = (a, b) => !b || a.score > b.score || (a.score === b.score && (a.frames < b.frames || (a.frames === b.frames && (a.lines || 0) < (b.lines || 0))));
 
 /* ── Someone else's run sent as your own (the owner, 27 November 2026: anyone could download a run off the board with
@@ -146,8 +148,10 @@ export async function tasHandler(req, res, me, src, name) {
     if (!row) return res.status(404).json({ error: "No run there." });
     const { data } = await db.from("game_state").select("state").eq("email", row.email).eq("mode", MODE(cat, lg)).maybeSingle();
     if (!data || !data.state || !data.state.movie) return res.status(404).json({ error: "No run there." });
+    const own = row.email === me.email || isAdmin(me.email), m = cleanMovie(data.state.movie);
     return res.status(200).json({ cat, league: lg, rank: +src.rank, score: row.score, frames: row.frames, lines: row.lines,
-      seed: data.state.seed == null ? SEEDS[cat] : data.state.seed, movie: data.state.movie, code: data.state.code || null });
+      seed: data.state.seed == null ? SEEDS[cat] : data.state.seed, own,
+      ...(own ? { movie: m, code: data.state.code || null } : { watch: scramble(m) }) });
   }
 
   if (src.op === "delete") {
