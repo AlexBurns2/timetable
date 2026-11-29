@@ -5485,6 +5485,16 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
   dims all of it (`forest-dim` regenerated). The live clock puts each LED dot through the face's homography. Open for the
   owner: seen that steeply the clock is narrow (hard to read on a laptop; turning it less widens it but brings it over
   the page column), the legs still look a little computer-made, and "moonbun" / "for whoever's still up" are placeholders.
+  Fourth pass (the owner: "looks a bit dead"): from 1800 px wide a second picture (`forest-n`) stands the board clear of
+  the right edge (about 150 px at 2560); below that it keeps the edge so it clears the page column on laptops; the slide
+  picks the right one. The sky drifts behind the pines (`forest-sky`, `-skym`: at most about 5 px a minute, redrawn every
+  couple of seconds, the pines masked out and untouched). Seven moths, tiny dark specks, flit in the light in front of
+  the face (a small canvas, about 25 fps). Swaying grass was left out (it would tear at night). The board is now an ad
+  for **Opaline Systems**, Vaporwave's made-up 90s company (`tools/vapor/scenes.js` `screenTex`): the opal tile with its
+  white ring and glint on an "ALWAYS ON" plate, a lilac-to-pink face with faint rays, "It's [clock]. Still running."
+  (after the Vaporwave popup "Opaline OS is still running"), "OPALINE SYSTEMS" small and spaced, "Thank you for choosing
+  tomorrow." in italic; pink LED dots; the mist lit in the face's pastels. All of it stops with Animation off or motion
+  reduced and pauses in a hidden tab.
 - **Vercel CPU** (the owner, 28 November 2026: Hobby's 4 hours of Fluid Active CPU a month 90% used, "A lot seems to be
   coming from leaderboards … it sends a call literally every time you open it"). Active CPU counts computing, not waiting,
   so the cost is mostly calls that needn't happen:

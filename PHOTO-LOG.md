@@ -236,6 +236,6 @@ previews (36 pictures in all, about 1.6 MB), in the session scratchpad (`forest/
 
 | Date | What | Source | Licence | Downloaded | Used |
 |---|---|---|---|---|---|
-| 2026-11-28 | Karachay-Cherkessia, Arkhyz, Taulu forest clearings after dusk (Vyacheslav Argenberg), 1920 px | https://commons.wikimedia.org/wiki/File:Karachay-Cherkessia,_Arkhyz,_Taulu_forest_clearings_after_dusk.jpg | CC BY 4.0 | 411 KB | Taken down to night, with a billboard and its light rendered in by tools/surreal/forest.py: `images/surreal/forest.webp`, `forest-p.webp`, `forest-dim.webp`; credited in About ("darkened and added to") |
+| 2026-11-28 | Karachay-Cherkessia, Arkhyz, Taulu forest clearings after dusk (Vyacheslav Argenberg), 1920 px | https://commons.wikimedia.org/wiki/File:Karachay-Cherkessia,_Arkhyz,_Taulu_forest_clearings_after_dusk.jpg | CC BY 4.0 | 411 KB | Taken down to night, with a billboard and its light rendered in by tools/surreal/forest.py: `images/surreal/forest.webp` and `forest-n.webp` (two placements), `forest-p.webp`, `forest-dim.webp`, `forest-n-dim.webp`, and its sky for the drifting clouds (`forest-sky.webp`, `forest-n-sky.webp`, `forest-skym.webp`); credited in About ("darkened and added to") |
 
 The author's name and licence were read from the Commons API (one metadata request).

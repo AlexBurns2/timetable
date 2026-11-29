@@ -1,7 +1,9 @@
-"""Surrealism's seventh place (skins/surreal.css, data-su="forest"): a misty clearing in a pine forest after dark, and a
-billboard standing out in it on two legs, lit from inside, for a 24-hour burger place nobody has heard of (made up:
-"moonbun", a neon crescent on a red 24 HOURS plate, plugged into a wall socket printed on the night sky). The board reads
-"It's [clock] We're open." The clock's window is left dark here: skins/surreal.js draws the time in it, live.
+"""Surrealism's seventh place (skins/surreal.css, data-su="forest"): a misty clearing in a pine forest after dark, and an
+oversized billboard standing out in it on three legs, lit from inside, still advertising Opaline Systems (the made-up 90s
+company of the Vaporwave theme): its opal tile lit like a sign on an ALWAYS ON plate, plugged into a socket, and "It's
+[clock]. Still running." The clock's window is left dark here: skins/surreal.js draws the time in it, live.
+Run twice: FRIGHT=1810 for wide screens (the board clear of the picture's edge: forest.webp, its sky, the sky's mask and
+the upright cut) and FSUF=-n FRIGHT=1952 for laptops (at the edge, its face clear of the page column: forest-n*.webp).
 
 The photograph: "Karachay-Cherkessia, Arkhyz, Taulu forest clearings after dusk", Vyacheslav Argenberg, CC BY 4.0
 (Commons; credited in Home > About), its 1920 px copy saved as su-forest.jpg.
@@ -49,7 +51,7 @@ YAW = math.radians(78)                       # its face turned this far from squ
                                              # 67 degrees from the line to the camera, so it's a clear trapezoid
 BW, BH, BY0, FR, DEPTH = 20.0, 6.2, 11.0, .3, 1.2   # oversized (a big real one is 14.6 x 4.3 m) on 11 m legs
 FW, FH = BW - 2 * FR, BH - 2 * FR            # the face (19.4 x 5.6 m)
-RIGHT = 1952.0                               # its near end, in photo px: a little past the picture's edge (laptops: its far end clear of the page column)
+RIGHT = ENV('FRIGHT', 1952.0)                              # its near end, in photo px: a little past the picture's edge (laptops: its far end clear of the page column)
 TV = np.array([math.cos(YAW), 0, -math.sin(YAW)])        # along the face
 NV = np.array([-math.sin(YAW), 0, -math.cos(YAW)])       # out of the face
 BV = -NV                                                 # into the box
@@ -63,64 +65,89 @@ def lum_of(a): return a @ np.array([.2126, .7152, .0722], np.float32)
 
 # ── the artwork on the face (and where the clock's window is on it, in metres from its top left) ──
 def artwork():
+    """The poster: an ad for Opaline Systems (the made-up 90s company of the Vaporwave theme: its boot screen in
+    tools/vapor/scenes.js, its icon in fx/vapor.js, its popup in fx/vapor-entity.js), still advertising out here: its
+    lilac-to-pink face with faint rays, the opal tile (pink to cyan to lilac, a white ring, a four-point glint) lit like a
+    sign on an ALWAYS ON plate, plugged into a socket; "It's [clock]. Still running."; the name small and letterspaced,
+    and its promise in italic. The clock's window is left dark (surreal.js lights it)."""
     S = 2; W, H = int(FW * PPM * S), int(FH * PPM * S); m = PPM * S
-    top, bot = np.array([6, 14, 44], np.float32), np.array([18, 58, 128], np.float32)
-    g = (np.linspace(0, 1, H)[:, None] ** 1.3) * (bot - top) + top
-    im = Image.fromarray(np.repeat(g[:, None, :], W, 1).astype(np.uint8)); d = ImageDraw.Draw(im)
-    rng = np.random.default_rng(7)
-    for _ in range(160):
-        x, y, r = rng.uniform(0, W), rng.uniform(0, H * .9), rng.uniform(.015, .04) * m
-        c = int(rng.uniform(110, 230)); d.ellipse((x - r, y - r, x + r, y + r), fill=(c, c, min(255, c + 10)))
-    bold = lambda px: ImageFont.truetype(FONTS + 'seguibl.ttf', int(px))
-    U0, U1 = 8.3, FW - .5
-    fs = 20
-    while bold(fs * S).getlength("We're open.") / m < U1 - U0: fs += 1
-    f = bold(fs * S); cap = (f.getbbox('H')[3] - f.getbbox('H')[1]) / m
-    b1, b2 = .55 + cap + .4, .55 + cap + .4 + cap * 1.55
-    d.text((U0 * m, b1 * m), "It's", font=f, fill=(255, 255, 255), anchor='ls')
-    d.text((U0 * m, b2 * m), "We're open.", font=f, fill=(255, 255, 255), anchor='ls')
-    wx0 = U0 + f.getlength("It's ") / m + .2; wx1 = U1
-    wy0, wy1 = b1 - cap - .4, b1 + .4                                       # (tall enough for the clock to read from afar)
-    d.rectangle((wx0 * m, wy0 * m, wx1 * m, wy1 * m), fill=(44, 44, 50))
-    d.rectangle(((wx0 + .1) * m, (wy0 + .1) * m, (wx1 - .1) * m, (wy1 - .1) * m), fill=(5, 5, 7))
-    sc = ImageFont.truetype(FONTS + 'segoesc.ttf', int(.42 * m))
-    d.text((U1 * m, (b2 + .55) * m), "moonbun \u00b7 for whoever's still up", font=sc, fill=(226, 232, 255), anchor='rs')
-    # the mark: a neon crescent on a red 24 HOURS plate, its cord running down to a wall socket
-    cx, cy, R, th = 3.6, 2.2, 1.65, .16
-    ox, oy, r2 = .67, -.47, 1.35
-    ring = lambda c0, c1, r: ((c0 - r) * m, (c1 - r) * m, (c0 + r) * m, (c1 + r) * m)
-    tube = Image.new('L', (W, H), 0); ImageDraw.Draw(tube).ellipse(ring(cx, cy, R), outline=255, width=int(th * m))
-    bite = Image.new('L', (W, H), 0); ImageDraw.Draw(bite).ellipse(ring(cx + ox, cy + oy, r2), fill=255)
-    t = np.where(np.asarray(bite) > 0, 0, np.asarray(tube))
-    inner = Image.new('L', (W, H), 0); ImageDraw.Draw(inner).ellipse(ring(cx, cy, R - th * .5), fill=255)
-    t2 = Image.new('L', (W, H), 0); ImageDraw.Draw(t2).ellipse(ring(cx + ox, cy + oy, r2), outline=255, width=int(th * m))
-    t = np.maximum(t, np.where(np.asarray(inner) > 0, np.asarray(t2), 0)).astype(np.uint8)
-    tube = Image.fromarray(t); tf = t.astype(np.float32) / 255
-    glow = np.asarray(tube.filter(ImageFilter.GaussianBlur(.1 * m)), np.float32) / 255
-    glow2 = np.asarray(tube.filter(ImageFilter.GaussianBlur(.28 * m)), np.float32) / 255
-    a = np.asarray(im, np.float32)
-    a = a + glow2[..., None] * np.array([255, 150, 30]) * .55 + glow[..., None] * np.array([255, 190, 60]) * .9
-    a = a * (1 - tf[..., None]) + tf[..., None] * np.array([255, 246, 196])
+    hexc = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
+    top, bot = hexc('#d6c6ff'), hexc('#ffc6e2')
+    g = np.linspace(0, 1, H)[:, None] * (bot - top) + top
+    a = np.repeat(g[:, None, :], W, 1)
+    # faint rays from behind the tile
+    cx, cy, T = 2.6, 2.05, 3.1
+    yy_, xx_ = np.mgrid[0:H, 0:W].astype(np.float32)
+    ang = np.arctan2(yy_ / m - cy, xx_ / m - cx); k = np.floor((ang + math.pi) / (2 * math.pi) * 48).astype(int)
+    ray = (k % 2 == 0)
+    a = np.where(((k // 2) % 2 == 0)[..., None] & ray[..., None], a * .84 + 255 * .16, np.where(ray[..., None], a * .88 + np.array([170, 236, 246]) * .12, a))
     im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
-    px0, px1, py0, py1 = 1.4, 5.8, 4.05, 5.05
-    d.rounded_rectangle((px0 * m, py0 * m, px1 * m, py1 * m), radius=.12 * m, fill=(198, 28, 34))
-    fz = 10
-    while (bold(fz * S).getbbox('H')[3] - bold(fz * S).getbbox('H')[1]) / m < .5: fz += 1
-    d.text(((px0 + px1) / 2 * m, (py0 + py1) / 2 * m), '24 HOURS', font=bold(fz * S), fill=(255, 255, 255), anchor='mm')
-    for bx in (cx - .6, cx + .75):
-        d.rectangle(((bx - .03) * m, (cy + R - .25) * m, (bx + .03) * m, py0 * m), fill=(60, 60, 66))
+    # the tile: rounded, its opal gradient on the diagonal, a soft shadow under it
+    tx0, ty0 = cx - T / 2, cy - T / 2
+    sh = Image.new('L', (W, H), 0); ImageDraw.Draw(sh).rounded_rectangle(((tx0 + .05) * m, (ty0 + .2) * m, (tx0 + T + .05) * m, (ty0 + T + .2) * m), radius=.55 * m, fill=90)
+    sh = np.asarray(sh.filter(ImageFilter.GaussianBlur(.18 * m)), np.float32)[..., None] / 255
+    a = np.asarray(im, np.float32); a = a * (1 - sh) + np.array([90, 60, 150]) * sh
+    msk = Image.new('L', (W, H), 0); ImageDraw.Draw(msk).rounded_rectangle((tx0 * m, ty0 * m, (tx0 + T) * m, (ty0 + T) * m), radius=.55 * m, fill=255)
+    mk = np.asarray(msk, np.float32)[..., None] / 255
+    t_ = np.clip(((xx_ / m - tx0) + (yy_ / m - ty0)) / (2 * T), 0, 1)[..., None]
+    c0, c1, c2 = hexc('#ffb3d9'), hexc('#a9ecf6'), hexc('#cdb6f6')
+    opal = np.where(t_ < .5, c0 + (c1 - c0) * (t_ / .5), c1 + (c2 - c1) * ((t_ - .5) / .5))
+    a = a * (1 - mk) + opal * mk
+    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
+    rr, rw = .78, .3                                                              # the white ring
+    d.ellipse(((cx - rr) * m, (cy - rr) * m, (cx + rr) * m, (cy + rr) * m), outline=(255, 255, 255), width=int(rw * m))
+    gx_, gy_, gr_ = cx + .95, cy - .72, .32                                       # the glint: four points
     pts = []
-    for k in range(41):
-        s = k / 40; p0, p1, p2, p3 = (px1 - .25, py1), (px1 - .15, py1 + .5), (px1 + .3, py1 + .1), (px1 + .8, py1 + .2)
+    for i in range(64):
+        th = i / 64 * 2 * math.pi; r = gr_ * (abs(math.cos(th)) ** 3 + abs(math.sin(th)) ** 3) ** -1 * .0 + gr_ * (1 - .82 * abs(math.sin(2 * th)) ** .5)
+        pts.append(((gx_ + r * math.cos(th)) * m, (gy_ + r * math.sin(th)) * m))
+    d.polygon(pts, fill=(255, 255, 255))
+    lit = np.asarray(msk, np.float32) / 255                                       # (the tile is a lit sign: brighter than the print)
+    # its plate, and the cord down to a socket
+    vio = (91, 63, 158)
+    px0, px1, py0, py1 = cx - 1.75, cx + 1.75, 3.95, 4.7
+    d.rounded_rectangle((px0 * m, py0 * m, px1 * m, py1 * m), radius=.08 * m, fill=vio)
+    vb = lambda px: ImageFont.truetype(FONTS + 'verdanab.ttf', int(px))
+    fz = 10
+    while (vb(fz).getbbox('H')[3] - vb(fz).getbbox('H')[1]) / m < .34: fz += 2
+    txt = 'ALWAYS ON'; sp = .12 * m
+    while sum(vb(fz).getlength(ch) for ch in txt) + sp * (len(txt) - 1) > (px1 - px0 - .45) * m: fz -= 2   # (inside the plate)
+    f_ = vb(fz)
+    wtot = sum(f_.getlength(ch) for ch in txt) + sp * (len(txt) - 1); x_ = (px0 + px1) / 2 * m - wtot / 2
+    for ch in txt: d.text((x_, (py0 + py1) / 2 * m), ch, font=f_, fill=(255, 255, 255), anchor='lm'); x_ += f_.getlength(ch) + sp
+    for bx in (cx - .7, cx + .7): d.rectangle(((bx - .035) * m, (cy + T / 2) * m, (bx + .035) * m, py0 * m), fill=(70, 56, 110))
+    cps = []
+    for k2 in range(41):
+        s = k2 / 40; p0, p1, p2, p3 = (px1 - .2, py1), (px1 - .1, py1 + .45), (px1 + .3, py1 + .05), (px1 + .85, py1 + .25)
         q = [(1 - s) ** 3 * p0[i] + 3 * (1 - s) ** 2 * s * p1[i] + 3 * (1 - s) * s * s * p2[i] + s ** 3 * p3[i] for i in (0, 1)]
-        pts.append((q[0] * m, q[1] * m))
-    d.line(pts, fill=(18, 18, 22), width=int(.07 * m), joint='curve')
-    sx, sy, ss = px1 + .8, py1 + .2, .5
-    d.rounded_rectangle(((sx - .02) * m, (sy - ss / 2) * m, (sx + ss) * m, (sy + ss / 2) * m), radius=.06 * m, fill=(226, 228, 232))
-    d.rectangle(((sx - .04) * m, (sy - .09) * m, (sx + .17) * m, (sy + .09) * m), fill=(28, 28, 32))
+        cps.append((q[0] * m, q[1] * m))
+    d.line(cps, fill=(40, 30, 62), width=int(.07 * m), joint='curve')
+    sx, sy, ss = px1 + .85, py1 + .25, .48
+    d.rounded_rectangle(((sx - .02) * m, (sy - ss / 2) * m, (sx + ss) * m, (sy + ss / 2) * m), radius=.06 * m, fill=(250, 248, 252))
+    d.rectangle(((sx - .04) * m, (sy - .09) * m, (sx + .17) * m, (sy + .09) * m), fill=(40, 30, 62))
+    # the words: "It's [clock]." / "Still running."
+    ink = (46, 31, 99)
+    U0, U1 = 7.6, FW - .5
+    fs = 20
+    while vb(fs * S).getlength("Still running.") / m < U1 - U0: fs += 1
+    f = vb(fs * S); cap = (f.getbbox('H')[3] - f.getbbox('H')[1]) / m
+    b1, b2 = .5 + cap + .38, .5 + cap + .38 + cap * 1.6
+    d.text((U0 * m, b1 * m), "It's", font=f, fill=ink, anchor='ls')
+    d.text((U0 * m, b2 * m), "Still running.", font=f, fill=ink, anchor='ls')
+    dotw = f.getlength('.') / m
+    wx0 = U0 + f.getlength("It's ") / m + .1; wx1 = U1 - dotw - .2
+    wy0, wy1 = b1 - cap - .38, b1 + .38
+    d.text(((wx1 + .12) * m, b1 * m), '.', font=f, fill=ink, anchor='ls')
+    d.rounded_rectangle((wx0 * m, wy0 * m, wx1 * m, wy1 * m), radius=.08 * m, fill=(70, 60, 96))
+    d.rectangle(((wx0 + .1) * m, (wy0 + .1) * m, (wx1 - .1) * m, (wy1 - .1) * m), fill=(10, 7, 16))
+    # the name, small and letterspaced; the promise, in italic
+    vr = ImageFont.truetype(FONTS + 'verdanab.ttf', int(.3 * m)); x_ = U0 * m; yb = (b2 + .72) * m
+    for ch in 'OPALINE SYSTEMS': d.text((x_, yb), ch, font=vr, fill=(106, 79, 168), anchor='ls'); x_ += vr.getlength(ch) + .1 * m
+    gi = ImageFont.truetype(FONTS + 'georgiai.ttf', int(.42 * m))
+    d.text((U1 * m, yb), 'Thank you for choosing tomorrow.', font=gi, fill=(106, 79, 168), anchor='rs')
     art = im.resize((int(FW * PPM), int(FH * PPM)), Image.LANCZOS)
-    neon = Image.fromarray(t).resize(art.size, Image.LANCZOS)
-    return art, np.asarray(neon, np.float32) / 255, dict(u0=wx0, u1=wx1, v0=wy0, v1=wy1)
+    tile = Image.fromarray((lit * 255).astype(np.uint8)).resize(art.size, Image.LANCZOS)
+    return art, np.asarray(tile, np.float32) / 255, dict(u0=wx0, u1=wx1, v0=wy0, v1=wy1)
 
 def main():
     ph = Image.open(os.path.join(SRC, 'su-forest.jpg')).convert('RGB'); W, H = ph.size
@@ -142,8 +169,8 @@ def main():
     print('board middle', round(XC, 2), 'm right,', ZC, 'm out; feet at row', round(proj(world(0, 0, 0, XC))[1], 1))
     # ── the art, the face's light ──
     art, neon, win = artwork()
-    A = srgb2lin(art.filter(ImageFilter.GaussianBlur(.6))) * ENV('FFACE', 1.5)
-    A = A * (1 + .6 * neon[..., None])                                       # (the neon on the print, lit brightest)
+    A = srgb2lin(art.filter(ImageFilter.GaussianBlur(.6))) * ENV('FFACE', .55)
+    A = A * (1 + .5 * neon[..., None])                                       # (the tile is a lit sign on the print, brightest)
     va, ua = np.mgrid[0:A.shape[0], 0:A.shape[1]].astype(np.float32); va /= A.shape[0]; ua /= A.shape[1]
     rng = np.random.default_rng(5)
     mott = gaussian_filter(rng.standard_normal(A.shape[:2]).astype(np.float32), 60); mott /= mott.std() + 1e-6
@@ -161,7 +188,7 @@ def main():
     # the clock's LEDs: a little red light of their own, from the window's middle
     wcu, wcv = (win['u0'] + win['u1']) / 2, (win['v0'] + win['v1']) / 2
     EP = np.vstack([EP, world(-FW / 2 + wcu, BY0 + FR + FH - wcv, 0, XC)[None].astype(np.float32)])
-    EI = np.vstack([EI, np.array([[.9, .06, .03]], np.float32) * (win['u1'] - win['u0']) * (win['v1'] - win['v0']) * .25])
+    EI = np.vstack([EI, np.array([[.9, .22, .62]], np.float32) * (win['u1'] - win['u0']) * (win['v1'] - win['v0']) * .25])
     EPB = EP[:-1] + (BV * DEPTH).astype(np.float32)                         # the back face (another poster, as bright)
     print('face mean radiance', A.reshape(-1, 3).mean(0))
     # ── the board traced through the camera (any ray grid) ──
@@ -251,7 +278,7 @@ def main():
     Pr = P; lr = lum_of(Pr)[..., None]
     cap_ = np.where(tree[..., None], .05, .12)
     alb = Pr * np.minimum(1, cap_ / np.maximum(lr, 1e-5)) / .55
-    SURF = alb * Eg / math.pi * ENV('FSURF', 45) * np.where(tree, ENV('FTREE', 2.4), ENV('FGROUND', 1.6))[..., None] + Sp * ENV('FSPEC', 8)
+    SURF = alb * Eg / math.pi * ENV('FSURF', 28) * np.where(tree, ENV('FTREE', 2.4), ENV('FGROUND', 1.6))[..., None] + Sp * ENV('FSPEC', 8)
     SURF = np.stack([gaussian_filter(SURF[..., i], .8) for i in range(3)], -1)   # (light on needles and grass: never sharper than they are)
     # the dark stalks catch a rim of it on the side toward the board (up and to the right of them)
     stk = np.clip((gaussian_filter(lum, 5) - lum - .01) / .03, 0, 1) * (yy > yfoot)
@@ -310,7 +337,7 @@ def main():
         chans = [a] if a.ndim == 2 else [a[..., i] for i in range(a.shape[2])]
         res = [np.asarray(Image.fromarray(c_.astype(np.float32), 'F').resize((W, H), Image.BICUBIC)) for c_ in chans]
         return res[0] if a.ndim == 2 else np.stack(res, -1)
-    GL = up(acc) * ENV('FGLOW', 42); TB = np.clip(up(Tb), 0, 1)
+    GL = up(acc) * ENV('FGLOW', 26); TB = np.clip(up(Tb), 0, 1)
     # ── the board, traced at 3x over its box ──
     SS = 3
     corners = [proj(world(a, y, c, XC)) for a in (-BW / 2, BW / 2) for y in (0, BY0 + BH + .1) for c in (CW_C - .1, DEPTH + .7)]
@@ -365,7 +392,7 @@ def main():
     out = out + GL
     # the lens: a little of every bright thing spreads, the brightest most (the neon, the white words)
     em_ = np.zeros_like(out); em_[sl] = bc * (bf * ba)[..., None] * TB[sl][..., None]
-    hot = np.clip(em_ - .35, 0, None)
+    hot = np.clip(em_ - .5, 0, None)
     out = out + np.stack([gaussian_filter(em_[..., i], 2.0) * .06 + gaussian_filter(em_[..., i], 8) * .05
                           + gaussian_filter(hot[..., i], 1.4) * .35 + gaussian_filter(hot[..., i], 5) * .22 + gaussian_filter(hot[..., i], 18) * .1
                           + gaussian_filter(em_[..., i], 45) * .1 * ENV('FWIDE', 1)
@@ -380,9 +407,11 @@ def main():
     amp = GR * newl + .022 * np.sqrt(np.clip(lum_of(out), 0, 1)) * (COV > .05)
     o8 = o8 + (gaussian_filter(gl, .45) * 1.6)[..., None] * amp[..., None] + gaussian_filter(gc, (.6, .6, 0)) * (amp * .5)[..., None]
     img = Image.fromarray((np.clip(o8, 0, 1) * 255 + .5).astype(np.uint8))
-    img.save(os.path.join(OUT, 'forest.webp'), quality=78, method=6)
+    SUF = os.environ.get('FSUF', '')
+    img.save(os.path.join(OUT, 'forest' + SUF + '.webp'), quality=78, method=6)
+    sky_outputs(o8, lum, SUF)
     pw = round(H * .46); x0 = max(0, min(W - pw, round(RIGHT - 100 - pw / 2)))         # (narrow, so any upright phone sees the whole board)
-    img.crop((x0, 0, x0 + pw, H)).save(os.path.join(OUT, 'forest-p.webp'), quality=76, method=6)
+    if not SUF: img.crop((x0, 0, x0 + pw, H)).save(os.path.join(OUT, 'forest-p.webp'), quality=76, method=6)
     # the share of each pixel's light that is the board's (for the flicker), only where it's a good part of it
     lo, hi = gaussian_filter(lum_of(N), 2), gaussian_filter(lum_of(out), 2)
     frac = np.clip((hi - lo * (1 - COV)) / np.maximum(hi, 1e-5), 0, 1); frac = np.where(hi > 1e-4, frac, 0)
@@ -391,7 +420,7 @@ def main():
     DX0, DY0, DX1, DY1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
     DX0 -= DX0 % 2; DY0 -= DY0 % 2; DX1 += DX1 % 2; DY1 += DY1 % 2
     dim = np.zeros((DY1 - DY0, DX1 - DX0, 4), np.uint8); dim[..., 3] = (frac[DY0:DY1, DX0:DX1] * 255 + .5).astype(np.uint8)
-    Image.fromarray(dim, 'RGBA').resize(((DX1 - DX0) // 2, (DY1 - DY0) // 2), Image.LANCZOS).save(os.path.join(OUT, 'forest-dim.webp'), quality=70, method=6)
+    Image.fromarray(dim, 'RGBA').resize(((DX1 - DX0) // 2, (DY1 - DY0) // 2), Image.LANCZOS).save(os.path.join(OUT, 'forest' + SUF + '-dim.webp'), quality=70, method=6)
     # the clock's window: a projective map from the window (u across, v down, 0..1) to the photograph's pixels
     a0 = -FW / 2 + win['u0']; a1 = -FW / 2 + win['u1']; y0 = BY0 + FR + FH - win['v0']; y1 = BY0 + FR + FH - win['v1']
     src = [(0, 0), (1, 0), (1, 1), (0, 1)]
@@ -404,10 +433,40 @@ def main():
     wc = (lambda p: (float(TB[int(p[1]), int(p[0])])))(dst[0])
     print('LAYOUT', json.dumps({ 'w':W, 'h':H, 'win':[round(v_, 6) for v_ in hm], 'wm':[round(win['u1'] - win['u0'], 3), round(win['v1'] - win['v0'], 3)],
         'quad':[[round(p[0], 1), round(p[1], 1)] for p in dst], 'haze':round(wc, 2), 'dim':[DX0, DY0, DX1 - DX0, DY1 - DY0], 'p':[x0, pw],
-        'board':[BX0, BY0p, BX1, BY1p] }))
+        'board':[BX0, BY0p, BX1, BY1p], 'face':[[round(v_, 1) for v_ in proj(world(a_, y_, 0, XC))] for a_, y_ in ((-FW / 2, BY0 + FR + FH), (FW / 2, BY0 + FR + FH), (FW / 2, BY0 + FR), (-FW / 2, BY0 + FR))] }))
     if PREV:
         img.crop((1400, 40, 1920, 760)).resize((780, 1080), Image.LANCZOS).save(os.path.join(PREV, 'forest-zoom.jpg'), quality=90)
         img.save(os.path.join(PREV, 'forest-full.jpg'), quality=90)
 
+def sky_outputs(o8, lum, SUF):
+    """The sky, for its clouds to drift (surreal.js): the sky over the left and middle (where the page sits), with the pines
+    (and a few pixels round them) painted out of it, so nothing dark is dragged across, padded both sides; and, once, where
+    the sky shows clear of the trees (a mask: nothing at the pines' edges, which stay exactly as photographed)."""
+    from scipy.ndimage import binary_erosion, binary_dilation
+    SX, SY, PAD = 1400, 470, 40
+    sk8 = o8[:SY, :SX]
+    L_ = lum[:SY, :SX]
+    trees = binary_dilation(L_ < .21, iterations=3)
+    hard = (~trees).astype(np.float32)
+    num = np.stack([gaussian_filter(sk8[..., i] * hard, 18) for i in range(3)], -1); den = gaussian_filter(hard, 18)[..., None]
+    strip = sk8 * hard[..., None] + num / np.maximum(den, 1e-3) * (1 - hard[..., None])
+    strip = np.concatenate([strip[:, PAD:0:-1], strip, strip[:, -2:-PAD - 2:-1]], 1)
+    Image.fromarray((np.clip(strip, 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(OUT, 'forest' + SUF + '-sky.webp'), quality=82, method=6)
+    if not SUF:
+        core = binary_erosion(L_ > .22, iterations=4).astype(np.float32)
+        sm_ = gaussian_filter(core, 1.5) * core                                  # (soft inside, exactly nothing at the edges)
+        yy_, xx_ = np.mgrid[0:SY, 0:SX].astype(np.float32)
+        sm_ = sm_ * np.clip((SX - xx_) / 160, 0, 1) * np.clip((SY - yy_) / 60, 0, 1)
+        mk_ = np.zeros((SY, SX, 4), np.uint8); mk_[..., 3] = (sm_ * 255 + .5).astype(np.uint8)
+        Image.fromarray(mk_, 'RGBA').save(os.path.join(OUT, 'forest-skym.webp'), lossless=True, method=6)
+
+def sky_only():
+    """(FSKY=1: just the sky's files, from a picture already rendered)"""
+    SUF = os.environ.get('FSUF', '')
+    o8 = np.asarray(Image.open(os.path.join(OUT, 'forest' + SUF + '.webp')).convert('RGB'), np.float32) / 255
+    lum = lum_of(srgb2lin(Image.open(os.path.join(SRC, 'su-forest.jpg')).convert('RGB')))
+    sky_outputs(o8, lum, SUF)
+
 if __name__ == '__main__':
-    main()
+    if os.environ.get('FSKY'): sky_only()
+    else: main()

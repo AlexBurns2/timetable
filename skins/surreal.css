@@ -68,11 +68,12 @@
 }
 :root[data-skin="surreal"][data-su="home"]{--su-img:url(../images/surreal/home.webp);--su-img-p:url(../images/surreal/home-p.webp);--su-pos:94% 34%;--su-fill:#9cc3e6}
 :root[data-skin="surreal"][data-su="tt"]{--su-img:url(../images/surreal/tt.webp);--su-img-p:url(../images/surreal/tt-p.webp);--su-pos:50% 62%;--su-fill:#0c1426}
-/* the forest after dark, its billboard at the photograph's right-hand edge, turned hard toward the clearing, so its face
-   is clear of the page column from 1280 px wide up (one position serves every shape: on screens wider than the photograph
-   only its height is cut, kept near the top so the board's top shows; on narrower ones it's held to the right, where the
-   board is) */
-:root[data-skin="surreal"][data-su="forest"]{--su-img:url(../images/surreal/forest.webp);--su-img-p:url(../images/surreal/forest-p.webp);--su-pos:100% 8%;--su-fill:#0b1119}
+/* the forest after dark, its billboard turned hard toward the clearing. Two placements of it (surreal.js keeps to the
+   same): up to 1800 px wide it's at the photograph's right-hand edge, so its face is clear of the page column on a laptop
+   (forest-n); wider, it stands clear of the edge (forest). On screens wider than the photograph only its height is cut,
+   kept near the top so the board's top shows; on narrower ones it's held to the right, where the board is. */
+:root[data-skin="surreal"][data-su="forest"]{--su-img:url(../images/surreal/forest-n.webp);--su-img-p:url(../images/surreal/forest-p.webp);--su-pos:100% 8%;--su-fill:#0b1119}
+@media (min-width:1800px){ :root[data-skin="surreal"][data-su="forest"]{--su-img:url(../images/surreal/forest.webp)} }
 /* the night places (the dunes, the forest): the glass darker, the type light */
 :root[data-skin="surreal"]:is([data-su="tt"],[data-su="forest"]){
   --panel:rgba(14,20,34,.34); --panel-2:rgba(14,20,34,.26); --line:rgba(255,255,255,.12); --text:#eef2f8; --muted:#a9b4c4; --accent:#bcd4f2; --accent-ink:#0b1220;
