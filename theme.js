@@ -1780,6 +1780,8 @@ addEventListener('pagehide', () => {
    something people already know).
    To announce something: add a line at the top. */
 const NEWS = [
+  { id:'surreal', date:'2026-11-29', title:'Surrealism',
+    text:'A new  theme has been added with seven surreal animated backgrounds cropped from real images.' },
   { id:'multiplayer', date:'2026-11-26', title:'Multiplayer overhaul',
     text:'Multiplayer games now support direct peer to peer connection on the same WiFi network, with a Sydney based fallback. This means that multiplayer games should be up to 100 times faster than previously.' },
   { id:'anticheat', date:'2026-11-25', title:'Anti-cheat update', by:'ryanfih',
