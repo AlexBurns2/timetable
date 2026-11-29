@@ -5494,7 +5494,24 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
   white ring and glint on an "ALWAYS ON" plate, a lilac-to-pink face with faint rays, "It's [clock]. Still running."
   (after the Vaporwave popup "Opaline OS is still running"), "OPALINE SYSTEMS" small and spaced, "Thank you for choosing
   tomorrow." in italic; pink LED dots; the mist lit in the face's pastels. All of it stops with Animation off or motion
-  reduced and pauses in a hidden tab.
+  reduced and pauses in a hidden tab. Fifth pass (the owner: the clock and the moths were sharper than the photo, without
+  its grain, and the digits didn't fill the window: round 7's rule again): the clock fills its window (a small margin,
+  through the face's homography), drawn at 3× and brought down to the photo's pixels, softened by the board's 0.7 px,
+  hazed and grained like the photo; the moths a pixel or two each, softened, smeared a little along their paths, grained.
+  All the theme's live canvases now scale smoothly (games.css set every canvas pixelated, which had caught the slot's
+  rockfall and birds on the Games page too). Sixth pass (the owner, with photos of insects swarming floodlights: "the
+  moths are drawn in black. They should really be brighter since they are reflecting the light, and there should be more
+  and they should be scattered more"): 130 moths in a 3D volume around the board (about 60% in front of the face, the
+  rest behind, hidden by it; about 15 m along it, 8–9 m above and below, out past its edges, thinning with distance), lit
+  by the face's light at each one's position (pale pink-white against the night, the fog and the trees; dark only in front
+  of the bright face; fainter in the mist), each on its own loose orbit with a wing beat and a short smear when quick;
+  drawn at the photo's resolution with its grain, about 22 fps, on one canvas over the light's region only.
+- **Forum: votes to hide** (the owner, 29 November 2026): an open vote says "N more votes required" (`votesNeeded`: the
+  hide count from the server less the YESes). At the top of the forum, under the notifications, a card for each open vote
+  you can still answer (not your post, not one you've voted on: `renderVotes`, `#fvotes`): "Hide post? A vote by … on a
+  post by …", how many more it needs, the start of the post; pressing it opens the forum and the thread, scrolls to the
+  post and outlines it (`jumpToPost`, shared with the notifications), where YES and NO are. No new calls: it's drawn from
+  the posts already loaded. Checked in the preview with a vote put in the page (the mock has none open).
 - **Vercel CPU** (the owner, 28 November 2026: Hobby's 4 hours of Fluid Active CPU a month 90% used, "A lot seems to be
   coming from leaderboards … it sends a call literally every time you open it"). Active CPU counts computing, not waiting,
   so the cost is mostly calls that needn't happen:

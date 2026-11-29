@@ -171,7 +171,7 @@ html[data-skin="surreal"]:not(.zen):not([data-pg="hkmahjong"]) .sulive{display:b
 /* (canvases at the photograph's resolution, enlarged with it: surreal.js home, photoCanvas). Nothing of the site's own
    canvas styling (the games' boards have a faint fill and a border, which drew a box in the sky) */
 .suhome canvas{position:absolute;display:block}
-html[data-skin="surreal"] .sulive canvas{border:0!important;outline:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;margin:0!important;padding:0!important;max-width:none!important}
+html[data-skin="surreal"] .sulive canvas{border:0!important;outline:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;margin:0!important;padding:0!important;max-width:none!important;image-rendering:auto!important}
 /* the timetable: the square of light, its light on the crests, the stars */
 .sulight svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
 /* (the square, its glow and the stars: canvases at the photograph's resolution, surreal.js light) */

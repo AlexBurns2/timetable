@@ -63,6 +63,7 @@
   <section class="forum" id="forum">
     <div class="fhead"><h2>Forum</h2><span class="fheadbtns"><button type="button" class="fyear" id="fall" aria-pressed="false" hidden>All posts</button><button type="button" class="fyear" id="fyear" aria-pressed="false" hidden></button></span></div>
     <div class="fnotes" id="fnotes" role="region" aria-label="Notifications" hidden></div>
+    <div class="fnotes fvotes" id="fvotes" role="region" aria-label="Votes to hide a post" hidden></div>
     <div class="fnew" id="fnew">
       <textarea id="fbody" rows="1" maxlength="1000" placeholder="Say something…" aria-label="Write a post"></textarea>
       <select id="fscope" aria-label="Who it’s for" hidden></select>
@@ -419,8 +420,38 @@ function voteBox(p, h, extra){
     '<div class="fvby">Vote by: <b>' + esc(h.by) + '</b></div>' +
     '<div class="fvq">Hide post?</div>' +
     '<div class="fvbtns">' + btn('yes', 'YES', h.yes) + btn('no', 'NO', h.no) + (extra || '') + '</div>' +
+    /* while it's on: how many more YESes it takes (the owner, 29 November 2026) */
+    (!h.hidden && !h.kept ? '<div class="fvneed">' + votesNeeded(h) + '</div>' : '') +
     (h.kept ? '<div class="fvend">The vote didn’t go through.</div>' : '') +
   '</div>';
+}
+const votesNeeded = h => { const n = Math.max(1, hideAt - (h.yes || 0)); return n + ' more vote' + (n === 1 ? '' : 's') + ' required'; };
+/* ── votes to hide, at the top of the forum (the owner, 29 November 2026): a small card for each post with a vote on that
+   you can still answer (not yours, not one you've voted on), which goes to the post, opening its thread, where YES and NO
+   are. Gone once you've voted or the vote has ended. ── */
+function renderVotes(posts){
+  const el = $('fvotes'); if (!el) return;
+  const open = [];
+  (posts || []).forEach(p => [p].concat(p.replies || []).forEach(x => {
+    const h = x.hide;
+    if (h && !h.hidden && !h.kept && !h.mine && x.canHide && signedIn) open.push({ x, thread:p.id });
+  }));
+  el.hidden = !open.length;
+  if (!open.length){ el.innerHTML = ''; return; }
+  el.innerHTML = '<div class="fnoteshd"><b>' + plural(open.length, 'vote to hide a post', 'votes to hide a post') + '</b></div>' +
+    open.slice(0, 4).map(({ x, thread }) => '<button type="button" class="fnote fvcard" data-id="' + esc(x.id) + '" data-thread="' + esc(thread) + '">' +
+      '<span class="fnotew"><b>Hide post?</b> A vote by ' + esc(x.hide.by) + ' on a post by ' + esc(x.name) + '<i>' + esc(votesNeeded(x.hide)) + '</i></span>' +
+      '<span class="fnotet">' + esc(String(x.body || '').replace(/\s+/g, ' ').slice(0, 140)) + '</span></button>').join('') +
+    (open.length > 4 ? '<p class="fnotemore">and ' + (open.length - 4) + ' more</p>' : '');
+  el.querySelectorAll('.fvcard').forEach(b => b.onclick = () => jumpToPost(b.dataset.id, b.dataset.thread));
+}
+/* go to a post in the forum: open the forum and its thread, scroll to it, and outline it for a moment */
+function jumpToPost(id, thread){
+  forumOpen = true; if (thread) openReplies.add(thread); renderForum(lastPosts || []);
+  const post = document.querySelector('.fpost[data-id="' + CSS.escape(id) + '"]');
+  const calm = document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (post){ post.scrollIntoView({ block:'center', behavior: calm ? 'auto' : 'smooth' }); post.classList.add('fjump'); setTimeout(() => post.classList.remove('fjump'), 2400); return true; }
+  fmsg('That post isn’t in the forum as it’s showing now.'); return false;
 }
 const asSite = () => !!TT.get('tt.forumas', false);
 const asBox = () => forumMod ? '<label class="fas"><input type="checkbox" class="fasbox"' + (asSite() ? ' checked' : '') + '><span>As MSC Unofficial</span></label>' : '';
@@ -580,6 +611,7 @@ function renderForum(posts){
   $('fmore').textContent = forumOpen ? 'Show less' : 'Show ' + more + ' more post' + (more === 1 ? '' : 's');
   $('fmore').classList.remove('ldinline');
   $('fmore').disabled = false;
+  renderVotes(posts);
   wireForum();
 }
 
@@ -726,11 +758,8 @@ function renderNotes(notes){
     TT.set('tt.forumseen', { at: newest, ids: [] }); renderNotes(lastNotes); };
   el.querySelectorAll('.fnote').forEach(b => b.onclick = () => {
     const s = forumSeen(); TT.set('tt.forumseen', { at: s.at, ids: s.ids.concat(b.dataset.id).slice(-60) });
-    forumOpen = true; openReplies.add(b.dataset.thread); renderForum(lastPosts || []); renderNotes(lastNotes);
-    const post = document.querySelector('.fpost[data-id="' + CSS.escape(b.dataset.id) + '"]');
-    const calm = document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (post){ post.scrollIntoView({ block:'center', behavior: calm ? 'auto' : 'smooth' }); post.classList.add('fjump'); setTimeout(() => post.classList.remove('fjump'), 2400); }
-    else fmsg('That post isn’t in the forum as it’s showing now.');
+    renderNotes(lastNotes);
+    jumpToPost(b.dataset.id, b.dataset.thread);
   });
 }
 
