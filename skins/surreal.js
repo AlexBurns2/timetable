@@ -13,6 +13,9 @@
        Resources, Finder  the surf on a Baltic beach (a phone's clip, held still, looping), a black slab standing in the
                   sea, its shadow running at us across the waves and the sand
        the rest   a ship driven bow-first into the dunes at dusk, clouds rolling slowly past behind its masts
+       forest     a misty clearing in a pine forest after dark, a big billboard glowing in it for a 24-hour burger place
+                  nobody has heard of: "It's [the time] We're open." Its clock is real (the visitor's own time, on
+                  the minute), and now and then its backlight dips for a moment
      Everything is placed in the photograph's own pixels and moved with it, so it sits in the same spot at any window
      size. With Animation off (or the system asking for less motion) it all holds still. */
 (() => {
@@ -451,12 +454,126 @@
       v.pause(); v.innerHTML = ''; v.load(); });
   }
 
+  /* ── the forest: a misty clearing in the pines after dark, and a billboard standing out in it on two legs, lit from
+        inside, for a 24-hour burger place nobody has heard of (tools/surreal/forest.py rendered it into the photograph,
+        at its right-hand edge so it's clear of the page on a laptop). It says "It's [the time] We're open.", and the time
+        is real: the visitor's own, h:mm, in red LED dots on the board's dark window. The dots are drawn at the photograph's
+        own resolution on its pixel grid (as the sphere is), in the board's perspective (the window's projective map,
+        printed by forest.py), seen through the same mist as the board, with a little bloom; they change on the minute.
+        Now and then (35 to 75 s apart, at random) the board's backlight dips for a moment, or a few rows of the clock
+        drop out: only round the board, a few hundred milliseconds, and never with Animation off. Unlike the other places'
+        things, this one is on an upright phone too (the clock is the point), laid over the upright picture's cut. ── */
+  const FOREST = { w:1920, h:1276, px:1, py:.08,                         // (forest.py printed these; the position is surreal.css's)
+    win:[-5.963432, 0.0, 1788.514991, -33.246751, 63.500373, 150.889596, -0.054325, 0.0, 1.0],   // the clock's window: (u, v) 0..1 to photo px
+    wm:[7.106, 2.031],                                                   // its size on the board, in metres
+    haze:.79,                                                            // how much of its light gets through the mist to us
+    dim:[0, 0, 1920, 1276],                                              // the board's share of the light (forest-dim, at half size)
+    p:[1333, 587] };                                                     // the upright picture: where it's cut from, its width
+  /* the digits, 5 x 7 (rows of five, top row first), and a narrow 1 (3 x 7) for the hour's tens */
+  const LED = ['01110100011001110101110011000101110', '00100011000010000100001000010001110', '01110100010000100010001000100011111',
+    '11111000100010000010000011000101110', '00010001100101010010111110001000010', '11111100001111000001000011000101110',
+    '00110010001000011110100011000101110', '11111000010001000100010000100001000', '01110100011000101110100011000101110',
+    '01110100011000101111000010001001100'];
+  const LED1 = '010110010010010010111';
+  function forest(){
+    const S = FOREST, L = stage('suforest');
+    const upright = matchMedia('(max-aspect-ratio:4/5)');
+    /* the photograph's pixels to the screen: the wide picture, or on an upright phone its cut (forest-p, centred) */
+    const map = () => {
+      if (!upright.matches) return mapper(S);
+      const m = mapper({ w:S.p[1], h:S.h, px:.5, py:.5 });
+      return { k:m.k, x:X => m.x(X - S.p[0]), y:m.y };
+    };
+    const put = (el, X0, Y0, W, H) => { const m = map();
+      Object.assign(el.style, { left:m.x(X0) + 'px', top:m.y(Y0) + 'px', width:W * m.k + 'px', height:H * m.k + 'px' }); };
+    /* the backlight's dip: black whose opacity is the board's share of each pixel's light, shown for a moment */
+    const dim = document.createElement('img'); dim.className = 'dim'; dim.alt = ''; dim.src = IMG('forest-dim'); L.appendChild(dim);
+    /* the clock: where a point of its window (u across, v down, 0..1) is in the photograph */
+    const h = S.win, at = (u, v) => { const w = h[6] * u + h[7] * v + h[8]; return [(h[0] * u + h[1] * v + h[2]) / w, (h[3] * u + h[4] * v + h[5]) / w]; };
+    const COLS = 23, ROWS = 7, pm = Math.min(S.wm[0] * .96 / COLS, S.wm[1] * .84 / ROWS);   // the dots' pitch, in metres
+    const gu = (S.wm[0] - COLS * pm) / 2, gv = (S.wm[1] - ROWS * pm) / 2;
+    const cell = (c, r) => at((gu + (c + .5) * pm) / S.wm[0], (gv + (r + .5) * pm) / S.wm[1]);
+    /* a canvas at the photograph's resolution over the window, with room for the dots' glow */
+    const qs = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)], MG = 10;
+    const X0 = Math.floor(Math.min(...qs.map(p => p[0]))) - MG, Y0 = Math.floor(Math.min(...qs.map(p => p[1]))) - MG;
+    const W = Math.ceil(Math.max(...qs.map(p => p[0]))) + MG - X0, H = Math.ceil(Math.max(...qs.map(p => p[1]))) + MG - Y0;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; L.appendChild(cv);
+    const x = cv.getContext('2d');
+    const place = () => { put(dim, S.dim[0], S.dim[1], S.dim[2], S.dim[3]); put(cv, X0, Y0, W, H); };
+    onResize(place);
+    if (upright.addEventListener){ upright.addEventListener('change', place); later(() => upright.removeEventListener('change', place)); }
+    /* which dots are lit: [hour's tens][hour][:][minute's tens][minute], a column of space between each; the hour's tens dark
+       below ten, as a real clock's are */
+    function cells(d){
+      const hr = d.getHours() % 12 || 12, mi = d.getMinutes(), on = [];
+      const glyph = (g, w, c0) => { for (let r = 0; r < ROWS; r++) for (let c = 0; c < w; c++) if (g[r * w + c] === '1') on.push([c0 + c, r]); };
+      if (hr >= 10) glyph(LED1, 3, 0);
+      glyph(LED[hr % 10], 5, 4);
+      on.push([10, 2], [10, 4]);
+      glyph(LED[Math.floor(mi / 10)], 5, 12); glyph(LED[mi % 10], 5, 18);
+      return on;
+    }
+    let off = null;                                                      // rows dropped out for a moment (the flicker)
+    function draw(){
+      const lit = cells(new Date()).filter(([, r]) => !(off && off.includes(r)));
+      const on = new Set(lit.map(([c, r]) => c + ',' + r));
+      x.clearRect(0, 0, W, H);
+      /* each dot foreshortened as the board is: narrow along its row, full height, turned with the row's slope */
+      const dot = (c, r, k) => { const [px, py] = cell(c, r), [qx, qy] = cell(c + 1, r), [sx, sy] = cell(c, r + 1);
+        const hp = Math.hypot(qx - px, qy - py), vp = Math.hypot(sx - px, sy - py);
+        x.beginPath(); x.ellipse(px - X0, py - Y0, Math.max(.3, hp * k), Math.max(.3, vp * k), Math.atan2(qy - py, qx - px), 0, 7); x.fill(); };
+      const pp = Math.hypot(...[0, 1].map(i => cell(1, 3)[i] - cell(0, 3)[i]));            // the pitch along a row here, in photo px
+      x.globalAlpha = S.haze;                                            // (seen through the mist, as the board is)
+      x.filter = 'blur(' + (pp * .12).toFixed(2) + 'px)';                // (no sharper than the photograph)
+      x.fillStyle = 'rgb(30,8,10)';                                      // the dark dots, there all the time
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!on.has(c + ',' + r)) dot(c, r, .26);
+      x.filter = 'blur(' + (pp * .9).toFixed(2) + 'px)'; x.fillStyle = 'rgba(255,40,24,.32)';  // their bloom, wide and faint
+      lit.forEach(([c, r]) => dot(c, r, .55));
+      x.filter = 'blur(' + (pp * .12).toFixed(2) + 'px)';
+      x.save(); x.shadowColor = 'rgba(255,36,18,.9)'; x.shadowBlur = pp * .8; x.fillStyle = 'rgb(255,60,38)';
+      lit.forEach(([c, r]) => dot(c, r, .46));                           // (big enough to join into strokes, seen this steeply)
+      x.restore();
+      x.fillStyle = 'rgba(255,200,180,.85)';                             // their hot middles
+      lit.forEach(([c, r]) => dot(c, r, .16));
+      x.filter = 'none'; x.globalAlpha = 1;
+    }
+    let tm = 0;
+    const minute = () => { draw(); const d = new Date(); tm = setTimeout(minute, 60000 - d.getSeconds() * 1000 - d.getMilliseconds() + 40); };
+    minute();
+    const vis = () => { if (!document.hidden){ clearTimeout(tm); minute(); } };
+    document.addEventListener('visibilitychange', vis);
+    /* the flicker: rare, brief, round the board only */
+    let tf = 0;
+    const ts = [], after = (ms, f) => ts.push(setTimeout(f, ms));
+    const calm = () => { ts.splice(0).forEach(clearTimeout); dim.style.opacity = ''; if (off){ off = null; draw(); } };
+    function dip(){                                                      // the backlight: down, nearly back, down a little, back
+      calm(); let t = 0;
+      for (const [o, ms] of [[.55, 70], [.1, 55], [.4, 120], [.18, 45], [0, 0]]){
+        after(t, () => { if (!moving()) return calm(); dim.style.opacity = o ? String(o) : ''; }); t += ms; }
+    }
+    function rows(){                                                     // a few of the clock's rows drop out and come back
+      calm(); const r0 = Math.floor(Math.random() * 5), n = 1 + Math.floor(Math.random() * 3);
+      const set = Array.from({ length:n }, (_, i) => Math.min(ROWS - 1, r0 + i));
+      off = set; draw();
+      after(150, () => { off = null; draw(); });
+      after(230, () => { if (moving()){ off = set; draw(); } });
+      after(300, () => { off = null; draw(); });
+    }
+    const flick = () => {
+      if (moving() && !document.hidden) (Math.random() < .7 ? dip : rows)();
+      tf = setTimeout(flick, 35000 + Math.random() * 40000);
+    };
+    tf = setTimeout(flick, 20000 + Math.random() * 30000);
+    window.__suforest = { dip, rows, draw, box:() => cv.getBoundingClientRect().toJSON(), dim:() => dim.style.opacity };   // (for testing)
+    later(() => { clearTimeout(tm); clearTimeout(tf); calm(); document.removeEventListener('visibilitychange', vis); delete window.__suforest; });
+  }
+
   /* the place on now (theme.js surScene puts it on the page as data-su), and its live things */
   const pg = () => root.getAttribute('data-pg') || 'home';
   const sceneNow = () => root.getAttribute('data-su') || sceneOf(pg());
   function runScene(sc){
     bin = sceneUndo;
-    try { const run = { home, tt:light, wreck, slot, surf }[sc || sceneNow()]; if (run) run(); }   // (the planners' gateways are all in the picture)
+    try { const run = { home, tt:light, wreck, slot, surf, forest }[sc || sceneNow()]; if (run) run(); }   // (the planners' gateways are all in the picture)
     finally { bin = undo; }
   }
 
@@ -465,7 +582,8 @@
         back for the rest of the day. The place going and the one coming slide together, slowly, the way the chevron
         points (with Animation off they just change). ── */
   const SC = { home:['home', '94% 34%', '#9cc3e6'], tt:['tt', '50% 62%', '#0c1426'], plan:['plan', '70% 62%', '#b9bfdc'],
-               slot:['slot', '50% 16%', '#b9c4d8'], surf:['surf', '88% 30%', '#8fb0cf'], wreck:['wreck', '80% 52%', '#8d93ad'] };   // (as surreal.css)
+               slot:['slot', '50% 16%', '#b9c4d8'], surf:['surf', '88% 30%', '#8fb0cf'], wreck:['wreck', '80% 52%', '#8d93ad'],
+               forest:['forest', '100% 8%', '#0b1119'] };   // (as surreal.css)
   let sliding = false;
   function swapTo(next, up){
     const cur = sceneNow();

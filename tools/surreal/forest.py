@@ -1,7 +1,7 @@
 """Surrealism's seventh place (skins/surreal.css, data-su="forest"): a misty clearing in a pine forest after dark, and a
-big double-sided billboard standing in it on two legs, lit from inside, for a 24-hour burger place nobody has heard of
-(made up: "moonbun", a neon crescent on a red 24 HOURS plate, plugged into a wall socket printed on the night sky). The
-board reads "It's [clock] We're open." The clock's window is left dark here: skins/surreal.js draws the time in it, live.
+billboard standing out in it on two legs, lit from inside, for a 24-hour burger place nobody has heard of (made up:
+"moonbun", a neon crescent on a red 24 HOURS plate, plugged into a wall socket printed on the night sky). The board reads
+"It's [clock] We're open." The clock's window is left dark here: skins/surreal.js draws the time in it, live.
 
 The photograph: "Karachay-Cherkessia, Arkhyz, Taulu forest clearings after dusk", Vyacheslav Argenberg, CC BY 4.0
 (Commons; credited in Home > About), its 1920 px copy saved as su-forest.jpg.
@@ -10,315 +10,404 @@ How it's made (all in linear light, at the photograph's own size):
   - the night: the photograph after dusk taken down to night (less exposure, colour drained toward blue, the near
     meadow a little darker still), as a shorter exposure of the same scene would be;
   - a pinhole camera matched to it (f 4000 px, horizon at row 612, eye 1.6 m over the meadow: the pines' feet at about
-    220 m, 25-33 m tall, the near dock stalks about a metre), so the board stands on the meadow at 200 m, 30 m right;
-  - the board is traced through that camera at 3x (boxes: the light box, its frame, two legs and a tie, a catwalk with
-    a railing in front of the face); its face is the artwork below, lit from behind; the steel is lit by the face where
-    the face can see it, otherwise only by the night;
-  - its light on the world: the face (and the back face, which we can't see) as a grid of small emitters; the meadow
-    and the pines' fronts get what reaches them (inverse square, both cosines, the catwalk's grating shading the foot),
-    times their own colour from the photograph, so the grass and needles show through in their own texture;
-  - the glow in the air: light scattered toward us by the photograph's own ground mist (thick near the grass, thinning
-    upward) and a faint haze, marched along every ray, forward-scattering (so the face's light glows most where it
-    comes toward us), the board's legs hiding what's behind them;
-  - matched to the photograph: softened to its sharpness, its grain measured and added.
+    220 m, 25-33 m tall, the near dock stalks about a metre);
+  - the board: oversized (20 x 6.2 m; a big real one is 14.6 x 4.3 m) on three 11 m legs with ties and X-braces, a
+    catwalk and a frame behind, 130 m out on the meadow, turned hard toward the clearing (67 degrees from the line to the
+    camera, so it's a clear trapezoid, its near end taller) with its near end just past the picture's right edge (so on a
+    laptop its face is clear of the page column). It's traced through that camera at 3x (boxes in the board's own frame);
+    the face is the artwork, lit from behind by rows of tubes (uneven: brighter in the middle, falling off to the corners,
+    faint bands); the steel is lit by the face where it can see it, otherwise by the night and the lit mist;
+  - its light on the world: the face (and the back face, out of sight) as small emitters; the meadow (grass blades
+    mostly upright, so lit from the side too), its wet sheen (a faint smear of the face's light on the grass toward
+    us), and the pines' fronts get what reaches them, inverse square, times their own colour from the photograph;
+  - the glow in the air: light scattered toward us by the ground mist (thick near the grass, thinning upward) and a
+    faint haze, marched along every ray (more finely near the board), droplets scattering mostly forward; the board
+    itself is seen through the same mist (dimmed and veiled as the trees at that distance are);
+  - matched to the photograph: the near stalks stay in front of its legs; the board softened, its grain added (more
+    on the bright face, as a sensor's is); the brightest parts (the neon crescent, the white words) bloom in the lens.
 Also written: forest-p.webp (upright phones: the same picture cut round the board) and forest-dim.webp (black whose
 opacity is the share of each pixel's light that comes from the board: surreal.js shows it for a moment when the
-backlight flickers). The positions surreal.js needs are printed (LAYOUT).
+backlight flickers). What surreal.js needs (the clock window as a projective map, boxes) is printed (LAYOUT).
 
 usage: python forest.py <folder with su-forest.jpg> <out folder: images/surreal> [<folder for previews>]"""
-import sys, os, math
+import sys, os, math, json
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from scipy.ndimage import gaussian_filter
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 PREV = sys.argv[3] if len(sys.argv) > 3 else None
 FONTS = 'C:/Windows/Fonts/'
+ENV = lambda k, d: float(os.environ.get(k, d))
 
 # ── the camera, matched to the photograph ──
 F, YH, EYE = 4000.0, 612.0, 1.6
 ZT = 220.0                                   # the pines' front
-# ── the board (metres; x right, y up, z away from us) ──
-ZB, DEPTH = 200.0, 1.0                       # its face, and the light box's depth
-XB = (1680 - 960) * ZB / F                   # its middle, 1680 px across
-BW, BH, BY0, FR = 18.0, 7.0, 9.6, 0.25       # the light box: width, height, bottom; the frame round the face
-FW, FH = BW - 2 * FR, BH - 2 * FR            # the face (17.5 x 6.5 m)
-FX0, FY1 = XB - FW / 2, BY0 + BH - FR        # the face's left edge, top edge
-LEGX, LEGW = 5.0, 0.7                        # legs at XB +- LEGX, square
-CW_Y, CW_Z0 = BY0 - 0.15, ZB - 1.1           # the catwalk: its floor's top, how far it comes out in front
-PPM = 100                                    # artwork px per metre
+# ── the board, in its own frame: a along its face (to the right seen from the front), y up, c into the box ──
+ZC = 130.0                                   # how far out (its face's middle)
+YAW = math.radians(78)                       # its face turned this far from square-on (toward the clearing, on the left):
+                                             # 67 degrees from the line to the camera, so it's a clear trapezoid
+BW, BH, BY0, FR, DEPTH = 20.0, 6.2, 11.0, .3, 1.2   # oversized (a big real one is 14.6 x 4.3 m) on 11 m legs
+FW, FH = BW - 2 * FR, BH - 2 * FR            # the face (19.4 x 5.6 m)
+RIGHT = 1952.0                               # its near end, in photo px: a little past the picture's edge (laptops: its far end clear of the page column)
+TV = np.array([math.cos(YAW), 0, -math.sin(YAW)])        # along the face
+NV = np.array([-math.sin(YAW), 0, -math.cos(YAW)])       # out of the face
+BV = -NV                                                 # into the box
+UP = np.array([0.0, 1.0, 0.0])
+CW_Y, CW_C = BY0 - .4, -1.2                  # the catwalk: its floor's top, how far in front of the face
+PPM = 80                                     # artwork px per metre
 
 def srgb2lin(a): a = np.asarray(a, np.float32) / 255; return np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4)
 def lin2srgb(a): a = np.clip(a, 0, 1); return np.where(a <= .0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - .055)
-def to8(a): return (np.clip(lin2srgb(a), 0, 1) * 255 + .5).astype(np.uint8)
+def lum_of(a): return a @ np.array([.2126, .7152, .0722], np.float32)
 
-# ── the artwork on the face ──
+# ── the artwork on the face (and where the clock's window is on it, in metres from its top left) ──
 def artwork():
     S = 2; W, H = int(FW * PPM * S), int(FH * PPM * S); m = PPM * S
-    im = Image.new('RGB', (W, H)); d = ImageDraw.Draw(im)
-    # a night sky, printed: deep at the top, a little lighter toward the bottom, stars
-    top, bot = np.array([7, 12, 40], np.float32), np.array([20, 46, 112], np.float32)
+    top, bot = np.array([6, 14, 44], np.float32), np.array([18, 58, 128], np.float32)
     g = (np.linspace(0, 1, H)[:, None] ** 1.3) * (bot - top) + top
     im = Image.fromarray(np.repeat(g[:, None, :], W, 1).astype(np.uint8)); d = ImageDraw.Draw(im)
     rng = np.random.default_rng(7)
-    for _ in range(170):
-        x, y, r = rng.uniform(0, W), rng.uniform(0, H * .92), rng.uniform(.012, .04) * m
-        c = int(rng.uniform(120, 255)); d.ellipse((x - r, y - r, x + r, y + r), fill=(c, c, min(255, c + 10)))
+    for _ in range(160):
+        x, y, r = rng.uniform(0, W), rng.uniform(0, H * .9), rng.uniform(.015, .04) * m
+        c = int(rng.uniform(110, 230)); d.ellipse((x - r, y - r, x + r, y + r), fill=(c, c, min(255, c + 10)))
     bold = lambda px: ImageFont.truetype(FONTS + 'seguibl.ttf', int(px))
-    # the words, sized so "We're open." spans the right-hand part
-    U0, U1 = 6.9, 17.0
-    fs = 200
-    while bold(fs * S).getlength("We're open.") / m < U1 - U0 - .1: fs += 4
-    while bold(fs * S).getlength("We're open.") / m > U1 - U0 - .1: fs -= 1
+    U0, U1 = 8.3, FW - .5
+    fs = 20
+    while bold(fs * S).getlength("We're open.") / m < U1 - U0: fs += 1
     f = bold(fs * S); cap = (f.getbbox('H')[3] - f.getbbox('H')[1]) / m
-    b1, b2 = 1.05 + cap + .12, 1.05 + cap + .12 + cap * 1.62           # the two lines' baselines
+    b1, b2 = .55 + cap + .4, .55 + cap + .4 + cap * 1.55
     d.text((U0 * m, b1 * m), "It's", font=f, fill=(255, 255, 255), anchor='ls')
     d.text((U0 * m, b2 * m), "We're open.", font=f, fill=(255, 255, 255), anchor='ls')
-    # the clock's window, after "It's": a dark panel in a thin bezel (the time itself is drawn live)
-    wx0 = U0 + f.getlength("It's ") / m + .25; wx1 = U1
-    wy0, wy1 = b1 - cap - .34, b1 + .34
+    wx0 = U0 + f.getlength("It's ") / m + .2; wx1 = U1
+    wy0, wy1 = b1 - cap - .4, b1 + .4                                       # (tall enough for the clock to read from afar)
     d.rectangle((wx0 * m, wy0 * m, wx1 * m, wy1 * m), fill=(44, 44, 50))
-    d.rectangle(((wx0 + .07) * m, (wy0 + .07) * m, (wx1 - .07) * m, (wy1 - .07) * m), fill=(5, 5, 7))
-    # the tagline, small, in script
-    sc = ImageFont.truetype(FONTS + 'segoesc.ttf', int(.44 * m))
-    d.text((U1 * m, (b2 + .78) * m), "moonbun \u00b7 for whoever's still up", font=sc, fill=(226, 232, 255), anchor='rs')
+    d.rectangle(((wx0 + .1) * m, (wy0 + .1) * m, (wx1 - .1) * m, (wy1 - .1) * m), fill=(5, 5, 7))
+    sc = ImageFont.truetype(FONTS + 'segoesc.ttf', int(.42 * m))
+    d.text((U1 * m, (b2 + .55) * m), "moonbun \u00b7 for whoever's still up", font=sc, fill=(226, 232, 255), anchor='rs')
     # the mark: a neon crescent on a red 24 HOURS plate, its cord running down to a wall socket
-    cx, cy, R = 3.35, 2.25, 1.5
-    tube = Image.new('L', (W, H), 0); td = ImageDraw.Draw(tube)
-    ox, oy, r2 = .62, -.42, 1.22                                             # the bite out of the moon
-    th = .14
-    td.ellipse(((cx - R) * m, (cy - R) * m, (cx + R) * m, (cy + R) * m), outline=255, width=int(th * m))
-    bite = Image.new('L', (W, H), 0); ImageDraw.Draw(bite).ellipse(((cx + ox - r2) * m, (cy + oy - r2) * m, (cx + ox + r2) * m, (cy + oy + r2) * m), fill=255)
-    tube = Image.fromarray(np.where(np.asarray(bite) > 0, 0, np.asarray(tube)).astype(np.uint8))
-    td = ImageDraw.Draw(tube)
-    td.ellipse(((cx + ox - r2) * m, (cy + oy - r2) * m, (cx + ox + r2) * m, (cy + oy + r2) * m), outline=255, width=int(th * m))
-    inner = Image.new('L', (W, H), 0); ImageDraw.Draw(inner).ellipse(((cx - R + th * .5) * m, (cy - R + th * .5) * m, (cx + R - th * .5) * m, (cy + R - th * .5) * m), fill=255)
-    tube = Image.fromarray(np.where(np.asarray(inner) > 0, np.asarray(tube), 0).astype(np.uint8))
-    t = np.asarray(tube, np.float32) / 255
-    glow = np.asarray(tube.filter(ImageFilter.GaussianBlur(.22 * m)), np.float32) / 255
-    glow2 = np.asarray(tube.filter(ImageFilter.GaussianBlur(.6 * m)), np.float32) / 255
+    cx, cy, R, th = 3.6, 2.2, 1.65, .16
+    ox, oy, r2 = .67, -.47, 1.35
+    ring = lambda c0, c1, r: ((c0 - r) * m, (c1 - r) * m, (c0 + r) * m, (c1 + r) * m)
+    tube = Image.new('L', (W, H), 0); ImageDraw.Draw(tube).ellipse(ring(cx, cy, R), outline=255, width=int(th * m))
+    bite = Image.new('L', (W, H), 0); ImageDraw.Draw(bite).ellipse(ring(cx + ox, cy + oy, r2), fill=255)
+    t = np.where(np.asarray(bite) > 0, 0, np.asarray(tube))
+    inner = Image.new('L', (W, H), 0); ImageDraw.Draw(inner).ellipse(ring(cx, cy, R - th * .5), fill=255)
+    t2 = Image.new('L', (W, H), 0); ImageDraw.Draw(t2).ellipse(ring(cx + ox, cy + oy, r2), outline=255, width=int(th * m))
+    t = np.maximum(t, np.where(np.asarray(inner) > 0, np.asarray(t2), 0)).astype(np.uint8)
+    tube = Image.fromarray(t); tf = t.astype(np.float32) / 255
+    glow = np.asarray(tube.filter(ImageFilter.GaussianBlur(.1 * m)), np.float32) / 255
+    glow2 = np.asarray(tube.filter(ImageFilter.GaussianBlur(.28 * m)), np.float32) / 255
     a = np.asarray(im, np.float32)
     a = a + glow2[..., None] * np.array([255, 150, 30]) * .55 + glow[..., None] * np.array([255, 190, 60]) * .9
-    a = a * (1 - t[..., None]) + t[..., None] * np.array([255, 246, 196])
+    a = a * (1 - tf[..., None]) + tf[..., None] * np.array([255, 246, 196])
     im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
-    px0, px1, py0, py1 = 1.55, 5.15, 4.0, 5.15
+    px0, px1, py0, py1 = 1.4, 5.8, 4.05, 5.05
     d.rounded_rectangle((px0 * m, py0 * m, px1 * m, py1 * m), radius=.12 * m, fill=(198, 28, 34))
-    fp = bold(10); fz = 10
-    while (bold(fz * S).getbbox('H')[3] - bold(fz * S).getbbox('H')[1]) / m < .5: fz += 2
+    fz = 10
+    while (bold(fz * S).getbbox('H')[3] - bold(fz * S).getbbox('H')[1]) / m < .5: fz += 1
     d.text(((px0 + px1) / 2 * m, (py0 + py1) / 2 * m), '24 HOURS', font=bold(fz * S), fill=(255, 255, 255), anchor='mm')
-    for bx in (cx - .55, cx + .7):                                          # two little brackets holding the tube to the plate
+    for bx in (cx - .6, cx + .75):
         d.rectangle(((bx - .03) * m, (cy + R - .25) * m, (bx + .03) * m, py0 * m), fill=(60, 60, 66))
-    # the cord, from the plate's corner down and along to the socket
     pts = []
     for k in range(41):
-        s = k / 40; p0, p1, p2, p3 = (px1 - .25, py1), (px1 - .15, py1 + 1.0), (px1 + .25, py1 + .15), (px1 + .72, py1 + .55)
+        s = k / 40; p0, p1, p2, p3 = (px1 - .25, py1), (px1 - .15, py1 + .5), (px1 + .3, py1 + .1), (px1 + .8, py1 + .2)
         q = [(1 - s) ** 3 * p0[i] + 3 * (1 - s) ** 2 * s * p1[i] + 3 * (1 - s) * s * s * p2[i] + s ** 3 * p3[i] for i in (0, 1)]
         pts.append((q[0] * m, q[1] * m))
     d.line(pts, fill=(18, 18, 22), width=int(.07 * m), joint='curve')
-    sx, sy, ss = px1 + .72, py1 + .55, .5                                   # the socket
+    sx, sy, ss = px1 + .8, py1 + .2, .5
     d.rounded_rectangle(((sx - .02) * m, (sy - ss / 2) * m, (sx + ss) * m, (sy + ss / 2) * m), radius=.06 * m, fill=(226, 228, 232))
-    d.rectangle(((sx - .04) * m, (sy - .09) * m, (sx + .17) * m, (sy + .09) * m), fill=(28, 28, 32))   # the plug in it
-    d.rectangle(((sx + .3) * m, (sy - .1) * m, (sx + .34) * m, (sy + .1) * m), fill=(90, 90, 96))       # its switch
+    d.rectangle(((sx - .04) * m, (sy - .09) * m, (sx + .17) * m, (sy + .09) * m), fill=(28, 28, 32))
     art = im.resize((int(FW * PPM), int(FH * PPM)), Image.LANCZOS)
-    win = dict(u0=wx0, u1=wx1, v0=wy0, v1=wy1)
-    return art, win
+    neon = Image.fromarray(t).resize(art.size, Image.LANCZOS)
+    return art, np.asarray(neon, np.float32) / 255, dict(u0=wx0, u1=wx1, v0=wy0, v1=wy1)
 
 def main():
     ph = Image.open(os.path.join(SRC, 'su-forest.jpg')).convert('RGB'); W, H = ph.size
-    P = srgb2lin(ph)
-    lum = P @ np.array([.2126, .7152, .0722], np.float32)
-    # ── the night ──
+    P = srgb2lin(ph); lum = lum_of(P)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    # ── the night ──
     dry = P * .38 + lum[..., None] * .62
-    N = dry * np.array([.55, .72, 1.25], np.float32) * .085
-    N = N * (1 - .4 * np.clip((yy - 760) / 516, 0, 1) ** 1.3)[..., None]     # the near meadow, darker still
+    N = dry * np.array([.55, .72, 1.25], np.float32) * ENV('FEXP', .1)
+    N = N * (1 - .4 * np.clip((yy - 760) / 516, 0, 1) ** 1.3)[..., None]
     N = N * (1 - .25 * np.clip((360 - xx) / 360, 0, 1) ** 2)[..., None] * (1 - .2 * np.clip((280 - yy) / 280, 0, 1) ** 2)[..., None]
-    # ── the art, the face's emitters ──
-    art, win = artwork()
-    A = srgb2lin(art.filter(ImageFilter.GaussianBlur(.6))) * 1.15           # the face's light (white just over 1)
-    GX, GY = 7, 3
-    em = []                                                                    # (x, y, radiance*area rgb)
-    ah, aw = A.shape[:2]
+    # ── where the board stands: its right-hand end at RIGHT ──
+    def world(a, y, c, XC): return np.array([XC, 0, ZC]) + a * TV + y * UP + c * BV
+    def proj(p): return W / 2 + F * p[0] / p[2], YH - F * (p[1] - EYE) / p[2]
+    XC = (RIGHT - W / 2) * ZC / F
+    for _ in range(8):
+        xs_ = [proj(world(a, y, c, XC))[0] for a in (-BW / 2, BW / 2) for y in (0, BY0 + BH) for c in (CW_C, DEPTH + .6)]
+        XC += (RIGHT - max(xs_)) * ZC / F
+    C0 = np.array([XC, 0, ZC])
+    print('board middle', round(XC, 2), 'm right,', ZC, 'm out; feet at row', round(proj(world(0, 0, 0, XC))[1], 1))
+    # ── the art, the face's light ──
+    art, neon, win = artwork()
+    A = srgb2lin(art.filter(ImageFilter.GaussianBlur(.6))) * ENV('FFACE', 1.5)
+    A = A * (1 + .6 * neon[..., None])                                       # (the neon on the print, lit brightest)
+    va, ua = np.mgrid[0:A.shape[0], 0:A.shape[1]].astype(np.float32); va /= A.shape[0]; ua /= A.shape[1]
+    rng = np.random.default_rng(5)
+    mott = gaussian_filter(rng.standard_normal(A.shape[:2]).astype(np.float32), 60); mott /= mott.std() + 1e-6
+    even = ((1 - .3 * (2 * ua - 1) ** 4 - .32 * (2 * va - 1) ** 4) * (1 - .07 * np.cos(va * 2 * math.pi * 3) ** 2)
+            * (1 + .08 * np.exp(-((ua - .52) ** 2 + (va - .42) ** 2) / .06)) * (1 + .04 * mott))
+    A = A * even[..., None]
+    GX, GY = 8, 3
+    ah, aw = A.shape[:2]; EP, EI = [], []
     for j in range(GY):
         for i in range(GX):
             cell = A[j * ah // GY:(j + 1) * ah // GY, i * aw // GX:(i + 1) * aw // GX].reshape(-1, 3).mean(0)
-            em.append((FX0 + (i + .5) * FW / GX, FY1 - (j + .5) * FH / GY, cell * (FW / GX) * (FH / GY)))
-    EX = np.array([e[0] for e in em], np.float32); EY = np.array([e[1] for e in em], np.float32); EI = np.array([e[2] for e in em], np.float32)
+            a_ = -FW / 2 + (i + .5) * FW / GX; y_ = BY0 + FR + FH - (j + .5) * FH / GY
+            EP.append(world(a_, y_, 0, XC)); EI.append(cell * (FW / GX) * (FH / GY))
+    EP = np.array(EP, np.float32); EI = np.array(EI, np.float32)
+    # the clock's LEDs: a little red light of their own, from the window's middle
+    wcu, wcv = (win['u0'] + win['u1']) / 2, (win['v0'] + win['v1']) / 2
+    EP = np.vstack([EP, world(-FW / 2 + wcu, BY0 + FR + FH - wcv, 0, XC)[None].astype(np.float32)])
+    EI = np.vstack([EI, np.array([[.9, .06, .03]], np.float32) * (win['u1'] - win['u0']) * (win['v1'] - win['v0']) * .25])
+    EPB = EP[:-1] + (BV * DEPTH).astype(np.float32)                         # the back face (another poster, as bright)
     print('face mean radiance', A.reshape(-1, 3).mean(0))
-    # ── what each pixel sees: pines (at their front), the meadow, or sky ──
-    dx = (xx + .5 - W / 2) / F; dy = -(yy + .5 - YH) / F
+    # ── the board traced through the camera (any ray grid) ──
+    def trace(rx, ry):
+        o = np.array([0, EYE, 0]) - C0
+        oa, oy, oc = o @ TV, EYE, o @ BV
+        da = rx * TV[0] + TV[2]; dy = ry + 0 * rx; dc = rx * BV[0] + BV[2] + 0 * ry
+        da = da + 0 * ry
+        tmin = np.full(rx.shape, np.inf, np.float32); ax = np.zeros(rx.shape, np.int8); sg = np.zeros(rx.shape, np.float32); kind = np.zeros(rx.shape, np.int8)
+        # (rx varies only across the grid, ry only down it: each box is tested only on the rays near where it projects)
+        cx_, cy_ = rx[0, :], ry[:, 0]
+        def box(a0, a1, y0, y1, c0, c1, kd):
+            pts = [C0 + a * TV + yv * UP + c * BV for a in (a0, a1) for yv in (y0, y1) for c in (c0, c1)]
+            ux = [p[0] / p[2] for p in pts]; uy = [(p[1] - EYE) / p[2] for p in pts]
+            j0, j1 = np.searchsorted(cx_, min(ux) - 1e-5), np.searchsorted(cx_, max(ux) + 1e-5)
+            i0, i1 = np.searchsorted(-cy_, -max(uy) - 1e-5), np.searchsorted(-cy_, -min(uy) + 1e-5)
+            if j1 <= j0 or i1 <= i0: return
+            S_ = (slice(i0, i1), slice(j0, j1))
+            da_, dy_, dc_ = da[S_], dy[S_], dc[S_]
+            with np.errstate(divide='ignore', invalid='ignore'):
+                ta0, ta1 = (a0 - oa) / da_, (a1 - oa) / da_; ty0, ty1 = (y0 - oy) / dy_, (y1 - oy) / dy_; tc0, tc1 = (c0 - oc) / dc_, (c1 - oc) / dc_
+            na, xa = np.minimum(ta0, ta1), np.maximum(ta0, ta1); ny, xy = np.minimum(ty0, ty1), np.maximum(ty0, ty1); nc, xc = np.minimum(tc0, tc1), np.maximum(tc0, tc1)
+            tn = np.maximum(np.maximum(na, ny), nc); tf = np.minimum(np.minimum(xa, xy), xc)
+            tm = tmin[S_]
+            hit = (tn <= tf) & (tn > 0) & (tn < tm)
+            axis = np.where(tn == na, 0, np.where(tn == ny, 1, 2))
+            sign = np.where(axis == 0, -np.sign(da_), np.where(axis == 1, -np.sign(dy_), -np.sign(dc_)))
+            tm[hit] = tn[hit]; ax[S_][hit] = axis[hit]; sg[S_][hit] = sign[hit]; kind[S_][hit] = kd
+        L_, R_ = -BW / 2, BW / 2
+        def strut(a0, y0, c0, a1, y1, c1, t, kd, n=40):          # a diagonal member, as a run of short pieces
+            for i in range(n):
+                f0, f1 = i / n, (i + 1) / n
+                A0, A1 = a0 + (a1 - a0) * f0, a0 + (a1 - a0) * f1; Y0_, Y1_ = y0 + (y1 - y0) * f0, y0 + (y1 - y0) * f1; C0_, C1_ = c0 + (c1 - c0) * f0, c0 + (c1 - c0) * f1
+                box(min(A0, A1) - t, max(A0, A1) + t, min(Y0_, Y1_) - t, max(Y0_, Y1_) + t, min(C0_, C1_) - t, max(C0_, C1_) + t, kd)
+        box(L_, R_, BY0, BY0 + BH, 0, DEPTH, 1)
+        LEGS = (-BW / 2 + 2.2, 0.0, BW / 2 - 2.2); LC = DEPTH / 2             # three legs, under the box
+        for la in LEGS:
+            box(la - .45, la + .45, 0, BY0 + BH * .7, LC - .45, LC + .45, 3)
+            strut(la, BY0 - 3.4, LC + .45, la, BY0 + .1, DEPTH + .5, .1, 3, 40)            # a kicker up to the frame behind
+            box(la - .12, la + .12, CW_Y - 1.0, CW_Y - .12, CW_C + .2, LC, 3)              # the catwalk's bracket
+        for a0, a1 in ((LEGS[0], LEGS[1]), (LEGS[1], LEGS[2])):
+            for yb in (3.6, 7.4): box(a0, a1, yb, yb + .3, LC - .15, LC + .15, 3)            # ties
+            strut(a0, .8, LC, a1, 3.6, LC, .08, 3, 110); strut(a0, 3.6, LC, a1, .8, LC, .08, 3, 110)     # X-braces
+            strut(a0, 3.9, LC, a1, 7.4, LC, .08, 3, 110); strut(a0, 7.4, LC, a1, 3.9, LC, .08, 3, 110)
+        for k in range(9):                                                          # the frame behind the face
+            box(L_ + .2 + k * (BW - .4) / 8 - .08, L_ + .2 + k * (BW - .4) / 8 + .08, BY0, BY0 + BH, DEPTH, DEPTH + .35, 3)
+        for yb in (BY0 + .4, BY0 + BH / 2, BY0 + BH - .4): box(L_, R_, yb - .08, yb + .08, DEPTH + .35, DEPTH + .55, 3)
+        box(L_, R_, CW_Y - .12, CW_Y, CW_C, 0, 4)
+        for k in range(13):
+            pa = L_ + .05 + k * (BW - .1) / 12
+            box(pa - .03, pa + .03, CW_Y, CW_Y + 1.05, CW_C, CW_C + .06, 5)
+        box(L_, R_, CW_Y + 1.0, CW_Y + 1.05, CW_C, CW_C + .05, 5); box(L_, R_, CW_Y + .5, CW_Y + .54, CW_C, CW_C + .045, 5)
+        # a ladder up the near leg, round to the catwalk
+        la = LEGS[2]
+        for s in (-1, 1): box(la + s * .25 - .02, la + s * .25 + .02, .4, CW_Y, LC - .8, LC - .76, 5)
+        for k in range(int(CW_Y / .3)): box(la - .25, la + .25, .4 + k * .3, .4 + k * .3 + .025, LC - .79, LC - .77, 5)
+        n = np.zeros(rx.shape + (3,), np.float32)
+        for i, vec in enumerate((TV, UP, BV)): n += ((ax == i) * sg)[..., None] * vec.astype(np.float32)
+        return tmin, n, kind, (oa, oy, oc, da, dy, dc)
+    # ── what each pixel of the photograph sees: pines (at their front), the meadow, or sky ──
+    dxf = (xx + .5 - W / 2) / F; dyf = -(yy + .5 - YH) / F
     yfoot = YH + F * EYE / ZT
     tree = (yy < yfoot) & ((lum < .16) | (yy > 520))
     ground = yy >= yfoot
     Z = np.where(ground, F * EYE / np.maximum(yy + .5 - YH, 1e-3), np.where(tree, ZT, 340.0)).astype(np.float32)
-    # ── the board's light on the meadow and the pines' fronts ──
-    reg = (slice(0, H), slice(900, W))
-    X = dx[reg] * Z[reg]; Y = EYE + dy[reg] * Z[reg]; Zr = Z[reg]
-    Eg = np.zeros(X.shape + (3,), np.float32)
-    isg, ist = ground[reg], tree[reg]
-    for k in range(len(EX)):
-        for back in (False, True):
-            ez = ZB + DEPTH if back else ZB
-            vx, vy, vz = X - EX[k], Y - EY[k], Zr - ez
+    # ── the board's light on the meadow and the pines ──
+    X = dxf * Z; Y = EYE + dyf * Z
+    Eg = np.zeros(X.shape + (3,), np.float32); Sp = np.zeros_like(Eg)
+    vcx, vcy, vcz = -X, EYE - Y, -Z; vcn = np.sqrt(vcx ** 2 + vcy ** 2 + vcz ** 2); vcx, vcy, vcz = vcx / vcn, vcy / vcn, vcz / vcn
+    for EPs, nrm_ in ((EP, NV), (EPB, BV)):
+        for k in range(len(EPs)):
+            vx, vy, vz = X - EPs[k][0], Y - EPs[k][1], Z - EPs[k][2]
             d2 = np.maximum(vx * vx + vy * vy + vz * vz, 4.0); dd = np.sqrt(d2)
-            cosE = np.clip((vz if back else -vz) / dd, 0, None)
-            # the meadow (facing up), the pines (their fronts toward us; needles take light from all round a little)
-            cosS = np.where(isg, np.clip(-vy / dd, 0, None), np.where(ist, .3 + .7 * np.clip(vz / dd, 0, None) if back else .3 * np.clip(-vy / dd, 0, None), 0))
-            if not back:                                               # the catwalk's grating, under the face, shades its foot
-                t = (CW_Y - EY[k]) / np.where(np.abs(vy) > 1e-3, vy, -1e-3)
-                hz = ZB + t * vz; hx = EX[k] + t * vx
-                cosS = cosS * np.where((t > 0) & (t < 1) & (hz > CW_Z0) & (hz < ZB) & (np.abs(hx - XB) < BW / 2), .45, 1)
-            Eg += (cosE * cosS / d2)[..., None] * EI[k] * np.exp(-.004 * dd)[..., None]
-    alb = P[reg] / .55                                                        # each surface's own colour (the dusk lit it at about .55)
-    SURF = np.zeros_like(P); SURF[reg] = alb * Eg / math.pi * 3.2
-    # ── the glow in the air: marched along each ray, at a third of the size ──
+            cosE = np.clip((vx * nrm_[0] + vz * nrm_[2]) / dd, 0, None)
+            lx, ly, lz = -vx / dd, -vy / dd, -vz / dd                         # toward the light
+            cg = .55 * np.clip(ly, 0, None) + .45 * .64 * np.sqrt(lx * lx + lz * lz)   # grass: upright blades as well as the ground
+            ct = .3 + .7 * np.clip(-lz, 0, None)                              # needles: fronts toward us, some light every way
+            cosS = np.where(ground, cg, np.where(tree, ct, 0))
+            Eg += (cosE * cosS / d2 * np.exp(-.004 * dd))[..., None] * EI[k]
+            # the meadow's wet sheen: the face's light glancing off the grass toward us (rough, so a soft smear)
+            hx_, hy_, hz_ = lx + vcx, ly + vcy, lz + vcz; hn = np.sqrt(hx_ ** 2 + hy_ ** 2 + hz_ ** 2) + 1e-6
+            sp = np.clip(hy_ / hn, 0, 1) ** 24 * ground
+            Sp += (cosE * sp / d2)[..., None] * EI[k]
+    # (the meadow isn't a plane seen edge-on: tussocks and grass tops at every distance catch it, so its light is spread
+    # up and down a little, while the grass's own texture still comes from the photograph)
+    Eg = np.where(ground[..., None], np.stack([gaussian_filter(Eg[..., i], (7, 2.5)) for i in range(3)], -1), Eg)
+    Pr = P; lr = lum_of(Pr)[..., None]
+    cap_ = np.where(tree[..., None], .05, .12)
+    alb = Pr * np.minimum(1, cap_ / np.maximum(lr, 1e-5)) / .55
+    SURF = alb * Eg / math.pi * ENV('FSURF', 45) * np.where(tree, ENV('FTREE', 2.4), ENV('FGROUND', 1.6))[..., None] + Sp * ENV('FSPEC', 8)
+    SURF = np.stack([gaussian_filter(SURF[..., i], .8) for i in range(3)], -1)   # (light on needles and grass: never sharper than they are)
+    # the dark stalks catch a rim of it on the side toward the board (up and to the right of them)
+    stk = np.clip((gaussian_filter(lum, 5) - lum - .01) / .03, 0, 1) * (yy > yfoot)
+    edge = np.clip(stk - np.roll(stk, -2, 1) * .9, 0, 1) * np.clip(stk - np.roll(stk, 2, 0) * .5, 0, 1) ** .5
+    SURF = SURF + gaussian_filter(edge, .6)[..., None] * Eg / math.pi * ENV('FRIM', 260) * .3
+    # ── the glow in the air: marched along each ray at a third of the size, finer near the board ──
     q = 3; hq, wq = H // q, W // q
-    gx0 = 900 // q
-    yq, xq = np.mgrid[0:hq, gx0:wq].astype(np.float32) * q + q / 2
+    yq, xq = np.mgrid[0:hq, 0:wq].astype(np.float32) * q + q / 2
     dxq = (xq - W / 2) / F; dyq = -(yq - YH) / F
-    Zq = np.asarray(Image.fromarray(Z).resize((wq, hq), Image.BILINEAR))[:, gx0:]
-    Zq = np.minimum(Zq, np.where(yq >= yfoot, F * EYE / np.maximum(yq - YH, 1e-3), 340))
+    Zq = np.where(yq >= yfoot, F * EYE / np.maximum(yq - YH, 1e-3), np.where(np.asarray(Image.fromarray(tree.astype(np.uint8) * 255).resize((wq, hq), Image.BILINEAR)) > 127, ZT, 340)).astype(np.float32)
+    sm = np.clip((yq - yfoot) / 75, 0, 1); sm = sm * sm * (3 - 2 * sm)       # (the meadow rolls: mist lies in its hollows)
+    Zq = np.where(yq >= yfoot, ZT * (1 - sm * 0) + np.minimum(Zq, ZT) * 1, Zq) if False else np.where(yq >= yfoot, np.minimum(Zq, ZT), Zq)
+    tb, _, kb, _ = trace(dxq, dyq)
+    Zq = np.where(kb > 0, np.minimum(Zq, tb), Zq)                             # (the board hides what's behind it)
     nrm = np.sqrt(dxq ** 2 + dyq ** 2 + 1)
-    RHO_M, H_M, RHO_A, G = .009, 3.8, .0016, .55
-    mist = lambda Yv, Xv: RHO_M * np.exp(-np.maximum(Yv, 0) / H_M) * (.75 + .5 * np.clip(np.sin(Xv * .05) * .5 + .5, 0, 1)) + RHO_A
-    def march(z0, z1, back, n=72):
-        acc = np.zeros(yq.shape + (3,), np.float32); tau = np.zeros(yq.shape, np.float32)
-        tau += mist(EYE + dyq * z0 * .5, dxq * z0 * .5) * z0 * nrm                # the air between us and the start
-        dz = np.maximum(z1 - z0, 0) / n
-        for s in range(n):
+    RHO_M, H_M, RHO_A = ENV('FRHO', .012), 3.0, ENV("FAIR", .0018)
+    hg = lambda c, g: (1 - g * g) / (1 + g * g - 2 * g * c) ** 1.5
+    # (the photograph's mist lies over the far meadow and the pines' feet; the near meadow is clear, its stalks crisp)
+    bank = lambda Zv: np.clip((Zv - ENV("FB0", 105)) / 60, 0, 1) ** 2 * (3 - 2 * np.clip((Zv - ENV("FB0", 105)) / 60, 0, 1))
+    # (and a thin layer lying right on the grass, further toward us, so the glow fades out over the meadow, not at a line)
+    low = lambda Zv: np.clip((Zv - 30) / 80, 0, 1)
+    rngm = np.random.default_rng(21); NZ = gaussian_filter(rngm.standard_normal((64, 64)).astype(np.float32), 2.2); NZ = (NZ - NZ.mean()) / (NZ.std() + 1e-6)
+    def wisp(Xv, Zv, Yv):                                                   # (smooth noise over a 400 m square, 6 m cells)
+        u_ = np.clip((Xv + 200) / 6.25, 0, 62.99); v_ = np.clip((Zv + Yv * 3) / 6.25, 0, 62.99); i_, j_ = u_.astype(int), v_.astype(int); fu_, fv_ = u_ - i_, v_ - j_
+        n_ = (NZ[j_, i_] * (1 - fu_) + NZ[j_, i_ + 1] * fu_) * (1 - fv_) + (NZ[j_ + 1, i_] * (1 - fu_) + NZ[j_ + 1, i_ + 1] * fu_) * fv_
+        return np.clip(1 + .55 * n_, .2, 2.2)
+    mist0 = lambda Yv, Xv, Zv: (RHO_M * np.exp(-np.maximum(Yv, 0) / H_M) * bank(Zv) + ENV('FLOW', .022) * np.exp(-np.maximum(Yv, 0) / .5) * low(Zv)) * wisp(Xv, Zv, Yv) + RHO_A
+    mist = mist0
+    acc = np.zeros(yq.shape + (3,), np.float32); tau = mist(EYE + dyq * 10, dxq * 10, 10.0) * 20 * nrm
+    Tb = np.ones(yq.shape, np.float32)
+    edges = [(20, ZC - 40, 30), (ZC - 40, ZC + 25, 96), (ZC + 25, 340, 40)]
+    for z0, z1, n_ in edges:
+        dz = (z1 - z0) / n_
+        for s in range(n_):
             z = z0 + (s + .5) * dz
+            live = (z < Zq).astype(np.float32)
+            if not live.any(): continue
             px, py = dxq * z, EYE + dyq * z
-            rho = mist(py, px); ds = dz * nrm
+            rho = mist(py, px, z); ds = dz * nrm * live
             T = np.exp(-tau - rho * ds * .5)
             Lin = np.zeros_like(acc)
-            ez = ZB + DEPTH if back else ZB
-            for k in range(len(EX)):
-                vx, vy, vz = px - EX[k], py - EY[k], z - ez
-                d2 = np.maximum(vx * vx + vy * vy + vz * vz, 6.0); dd = np.sqrt(d2)
-                cosE = np.clip((vz if back else -vz) / dd, 0, None)
-                c = -(vx * dxq + vy * dyq + vz) / (dd * nrm)                   # light's way on, against ours back to the camera
-                ph = (1 - G * G) / (4 * math.pi * (1 + G * G - 2 * G * c) ** 1.5)
-                Lin += (cosE * ph / d2 * np.exp(-.006 * dd))[..., None] * EI[k]
+            for EPs, nrm_ in ((EP, NV), (EPB, BV)):
+                for k in range(len(EPs)):
+                    vx, vy, vz = px - EPs[k][0], py - EPs[k][1], z - EPs[k][2]
+                    d2 = np.maximum(vx * vx + vy * vy + vz * vz, 1.5); dd = np.sqrt(d2)
+                    # (in mist this thick the light doesn't stop at the face's edge: scattered again and again, some of it
+                    # reaches the mist beside and behind the board, which is what its legs stand dark against)
+                    cosE = ENV('FWRAP', .45) + (1 - ENV('FWRAP', .45)) * np.clip((vx * nrm_[0] + vz * nrm_[2]) / dd, 0, None)
+                    c = -(vx * dxq + vy * dyq + vz) / (dd * nrm)
+                    ph_ = (.25 * hg(c, .85) + .35 * hg(c, .35) + .4) / (4 * math.pi)
+                    Lin += (cosE * ph_ / d2 * np.exp(-ENV('FEXT', .011) * dd))[..., None] * EI[k]    # (the mist eats it as it goes)
             acc += (rho * ds * T)[..., None] * Lin
-            tau += rho * ds
-        return acc, np.exp(-tau)
-    zfront = np.minimum(Zq, ZB)
-    Gf, Tf = march(np.full_like(Zq, 20.0), zfront, False)
-    Gb, _ = march(np.full_like(Zq, ZB + DEPTH), np.maximum(Zq, ZB + DEPTH), True, n=40)
+            tau = tau + rho * ds
+            Tb = np.where(z < Zq, np.exp(-tau), Tb)
     def up(a):
-        full = np.zeros((H, W) + a.shape[2:], np.float32)
         chans = [a] if a.ndim == 2 else [a[..., i] for i in range(a.shape[2])]
-        res = [np.asarray(Image.fromarray(c.astype(np.float32), 'F').resize((W - gx0 * q, H), Image.BICUBIC)) for c in chans]
-        full[:, gx0 * q:] = res[0] if a.ndim == 2 else np.stack(res, -1)
-        return full
-    GLOWK = 1.0
-    GF, GB, TF = up(Gf) * GLOWK, up(Gb) * GLOWK, up(Tf); TF[:, :gx0 * q] = 1
+        res = [np.asarray(Image.fromarray(c_.astype(np.float32), 'F').resize((W, H), Image.BICUBIC)) for c_ in chans]
+        return res[0] if a.ndim == 2 else np.stack(res, -1)
+    GL = up(acc) * ENV('FGLOW', 42); TB = np.clip(up(Tb), 0, 1)
     # ── the board, traced at 3x over its box ──
     SS = 3
-    pr = lambda X_, Y_, Z_: (W / 2 + F * X_ / Z_, YH - F * (Y_ - EYE) / Z_)
-    bx0, by0 = pr(XB - BW / 2 - .5, BY0 + BH + .3, ZB); bx1, by1 = pr(XB + BW / 2 + .5, 0, ZB - 1.2)
-    BX0, BY0p, BX1, BY1p = int(bx0) - 3, int(by0) - 3, int(bx1) + 4, int(by1) + 3
+    corners = [proj(world(a, y, c, XC)) for a in (-BW / 2, BW / 2) for y in (0, BY0 + BH + .1) for c in (CW_C - .1, DEPTH + .7)]
+    BX0, BY0p = int(min(p[0] for p in corners)) - 3, int(min(p[1] for p in corners)) - 3
+    BX1, BY1p = int(max(p[0] for p in corners)) + 4, int(max(p[1] for p in corners)) + 4
+    BX0, BY0p, BX1, BY1p = max(0, BX0), max(0, BY0p), min(W, BX1), min(H, BY1p)       # (the near end may run off the picture)
     sy, sx = np.mgrid[0:(BY1p - BY0p) * SS, 0:(BX1 - BX0) * SS].astype(np.float32)
     rx = (BX0 + (sx + .5) / SS - W / 2) / F; ry = -(BY0p + (sy + .5) / SS - YH) / F
-    tmin = np.full(rx.shape, np.inf, np.float32); nrmv = np.zeros(rx.shape + (3,), np.float32); kind = np.zeros(rx.shape, np.int8)
-    def box(x0, x1, y0, y1, z0, z1, kd):
-        # rays from (0, EYE, 0) along (rx, ry, 1): the slab test, keeping the nearest hit and its face's normal
-        with np.errstate(divide='ignore', invalid='ignore'):
-            tx0, tx1 = x0 / rx, x1 / rx; ty0, ty1 = (y0 - EYE) / ry, (y1 - EYE) / ry
-        txa, txb = np.minimum(tx0, tx1), np.maximum(tx0, tx1); tya, tyb = np.minimum(ty0, ty1), np.maximum(ty0, ty1)
-        tn = np.maximum(np.maximum(txa, tya), z0); tf = np.minimum(np.minimum(txb, tyb), z1)
-        hit = (tn <= tf) & (tn > 0) & (tn < tmin)
-        ax = np.where(tn == z0, 2, np.where(tn == txa, 0, 1))
-        n = np.zeros(rx.shape + (3,), np.float32)
-        n[..., 0] = np.where(ax == 0, np.where(rx > 0, -1, 1), 0); n[..., 1] = np.where(ax == 1, np.where(ry > 0, -1, 1), 0); n[..., 2] = np.where(ax == 2, -1, 0)
-        tmin[hit] = tn[hit]; nrmv[hit] = n[hit]; kind[hit] = kd
-    L, R = XB - BW / 2, XB + BW / 2
-    box(L, R, BY0, BY0 + BH, ZB, ZB + DEPTH, 1)                               # the light box (its face is kind 2, below)
-    for s in (-1, 1):
-        lx = XB + s * LEGX
-        box(lx - LEGW / 2, lx + LEGW / 2, 0, BY0, ZB + .15, ZB + .15 + LEGW, 3)          # the legs
-    box(XB - LEGX, XB + LEGX, 4.6, 5.0, ZB + .3, ZB + .6, 3)                            # a tie between them
-    box(XB - LEGX - .2, XB + LEGX + .2, 3.4, 3.62, ZB + .35, ZB + .55, 3)
-    box(L, R, CW_Y - .14, CW_Y, CW_Z0, ZB, 4)                                         # the catwalk
-    for k in range(9):                                                                # its railing: posts, top and middle rails
-        px_ = L + .1 + k * (BW - .2) / 8
-        box(px_ - .035, px_ + .035, CW_Y, CW_Y + 1.05, CW_Z0, CW_Z0 + .07, 5)
-    box(L, R, CW_Y + .99, CW_Y + 1.05, CW_Z0, CW_Z0 + .06, 5); box(L, R, CW_Y + .5, CW_Y + .54, CW_Z0, CW_Z0 + .05, 5)
-    for s in (-1, 1):                                                                 # brackets under the catwalk to the legs
-        box(XB + s * LEGX - .1, XB + s * LEGX + .1, CW_Y - .9, CW_Y - .14, CW_Z0 + .2, ZB + .2, 3)
-    hx, hy, hz = rx * tmin, EYE + ry * tmin, tmin
-    face = (kind == 1) & (nrmv[..., 2] < -.5) & (hx > FX0) & (hx < FX0 + FW) & (hy < FY1) & (hy > FY1 - FH)
+    tmin, nrmv, kind, (oa, oy, oc, da, dy, dc) = trace(rx, ry)
+    tm_ = np.where(np.isfinite(tmin), tmin, ZC)
+    la_, ly_, lc_ = oa + da * tm_, oy + dy * tm_, oc + dc * tm_                # the hit in the board's frame
+    hx, hy, hz = rx * tm_, EYE + ry * tm_, tm_
+    face = (kind == 1) & (np.abs(lc_) < 1e-3) & (np.abs(la_) < FW / 2) & (ly_ > BY0 + FR) & (ly_ < BY0 + FR + FH)
     kind[face] = 2
     col = np.zeros(rx.shape + (3,), np.float32)
-    # the face: the artwork, lit from behind
-    u = np.clip((hx - FX0) * PPM, 0, A.shape[1] - 1.001); v = np.clip((FY1 - hy) * PPM, 0, A.shape[0] - 1.001)
+    u = np.clip((la_ + FW / 2) * PPM, 0, A.shape[1] - 1.001); v = np.clip((BY0 + FR + FH - ly_) * PPM, 0, A.shape[0] - 1.001)
     u0, v0 = np.floor(u).astype(int), np.floor(v).astype(int); fu, fv = (u - u0)[..., None], (v - v0)[..., None]
     samp = (A[v0, u0] * (1 - fu) + A[v0, u0 + 1] * fu) * (1 - fv) + (A[v0 + 1, u0] * (1 - fu) + A[v0 + 1, u0 + 1] * fu) * fv
     col[face] = samp[face]
-    # the steel: dark, lit by the face where it can see it, by the night, and a little from the lit meadow below
     st = (kind > 0) & ~face
     Est = np.zeros(rx.shape + (3,), np.float32)
-    for k in range(len(EX)):
-        vx, vy, vz = hx - EX[k], hy - EY[k], hz - ZB
-        d2 = np.maximum(vx * vx + vy * vy + vz * vz, .25); dd = np.sqrt(d2)
-        cosE = np.clip(-vz / dd, 0, None)
+    for k in range(len(EP)):
+        vx, vy, vz = hx - EP[k][0], hy - EP[k][1], hz - EP[k][2]
+        d2 = np.maximum(vx * vx + vy * vy + vz * vz, .2); dd = np.sqrt(d2)
+        cosE = np.clip((vx * NV[0] + vz * NV[2]) / dd, 0, None)
         cosS = np.clip(-(nrmv[..., 0] * vx + nrmv[..., 1] * vy + nrmv[..., 2] * vz) / dd, 0, None)
         Est += (cosE * cosS / d2)[..., None] * EI[k]
-    night = np.array([.006, .008, .014], np.float32) * (1 + .6 * (nrmv[..., 1:2] > .5))
-    upl = np.array([.010, .009, .012], np.float32) * (nrmv[..., 1:2] < -.5)
-    albs = np.where(kind[..., None] == 4, .26, np.where(kind[..., None] == 5, .22, .2))
-    col[st] = (albs * (Est / math.pi * 1.0 + night + upl))[st]
-    # the light box's edges catch a line of the face's light
-    rim = (kind == 1) & ~face & (nrmv[..., 2] < -.5)
+    # (the night, and the lit mist round the board, from all round: more on what faces us and down to the glowing mist)
+    amb = np.array([.006, .008, .014], np.float32) * (1 + .6 * (nrmv[..., 1:2] > .5)) + np.array([.012, .011, .016], np.float32) * (1 + .8 * (nrmv[..., 1:2] < -.5)) * ENV('FAMB', .8)
+    albs = np.where(kind[..., None] == 4, .2, np.where(kind[..., None] == 5, .18, .14))              # (dark, weathered steel)
+    col[st] = (albs * (Est / math.pi + amb))[st]
+    rim = (kind == 1) & ~face & (np.abs(lc_) < 1e-3)
     col[rim] = col[rim] + np.array([.03, .04, .07], np.float32)
     cov = (kind > 0).astype(np.float32)
     def down(a):
         hh, ww = a.shape[0] // SS, a.shape[1] // SS
         return a.reshape(hh, SS, ww, SS, *a.shape[2:]).mean((1, 3))
-    bc = down(col * cov[..., None]); ba = down(cov); bf = down(face.astype(np.float32))
+    bc = down(col * cov[..., None]); ba = down(cov); bf = down(face.astype(np.float32) * cov)
     bc = np.where(ba[..., None] > 1e-4, bc / np.maximum(ba[..., None], 1e-4), 0)
-    soft = lambda a_, s_: np.asarray(Image.fromarray(a_.astype(np.float32), 'F').filter(ImageFilter.GaussianBlur(s_)))
-    bc = np.stack([soft(bc[..., i], .42) for i in range(3)], -1); ba = soft(ba, .42)
+    soft = lambda a_, s_: gaussian_filter(a_.astype(np.float32), s_)
+    bc = np.stack([soft(bc[..., i], .7) for i in range(3)], -1); ba = soft(ba, .6)
+    # the near stalks (the photograph's own, darker than the mist behind them) stay in front of the legs
+    Lb = lum[BY0p:BY1p, BX0:BX1]
+    stalk = np.clip((gaussian_filter(Lb, 5) - Lb - .012) / .03, 0, 1) * (yy[BY0p:BY1p, BX0:BX1] > yfoot - 2)
+    ba = ba * (1 - stalk)
     # ── put it together ──
-    base = N + SURF
+    base = N + SURF * TB[..., None]
     out = base.copy()
     sl = (slice(BY0p, BY1p), slice(BX0, BX1))
-    tfr = TF[sl][..., None]
-    out[sl] = out[sl] * (1 - ba[..., None]) + bc * ba[..., None] * tfr
+    out[sl] = out[sl] * (1 - ba[..., None]) + bc * ba[..., None] * TB[sl][..., None]
     COV = np.zeros((H, W), np.float32); COV[sl] = ba
-    out = out + GF + GB * (1 - COV[..., None])
-    # grain: the photograph's own, measured in its sky (night version) and given to everything new
-    s8 = lin2srgb(N)
-    sk = s8[30:150, 200:1100].mean(-1)
-    hp = sk - np.asarray(Image.fromarray((sk * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5)), np.float32) / 255
-    GR = float(np.clip(hp.std(), .003, .02)); print('grain', GR)
+    out = out + GL
+    # the lens: a little of every bright thing spreads, the brightest most (the neon, the white words)
+    em_ = np.zeros_like(out); em_[sl] = bc * (bf * ba)[..., None] * TB[sl][..., None]
+    hot = np.clip(em_ - .35, 0, None)
+    out = out + np.stack([gaussian_filter(em_[..., i], 2.0) * .06 + gaussian_filter(em_[..., i], 8) * .05
+                          + gaussian_filter(hot[..., i], 1.4) * .35 + gaussian_filter(hot[..., i], 5) * .22 + gaussian_filter(hot[..., i], 18) * .1
+                          + gaussian_filter(em_[..., i], 45) * .1 * ENV('FWIDE', 1)
+                          for i in range(3)], -1) * ENV('FBLOOM', 1.6)
+    # grain: the photograph's own in its dark sky; a sensor's noise grows with the light, so more on the lit face
+    N8 = lin2srgb(N); sk = N8[30:150, 200:1100].mean(-1)
+    GR = float(np.clip((sk - gaussian_filter(sk, 1.5)).std(), .003, .02)); print('grain', round(GR, 4))
     o8 = lin2srgb(out)
-    newl = np.clip((lin2srgb(out) - s8) * 6, 0, 1).mean(-1)
+    newl = np.clip((o8 - N8) * 6, 0, 1).mean(-1)
     rng = np.random.default_rng(11)
-    o8 = o8 + rng.standard_normal((H, W, 1)).astype(np.float32) * GR * newl[..., None]
+    gl = rng.standard_normal((H, W)).astype(np.float32); gc = rng.standard_normal((H, W, 3)).astype(np.float32)
+    amp = GR * newl + .022 * np.sqrt(np.clip(lum_of(out), 0, 1)) * (COV > .05)
+    o8 = o8 + (gaussian_filter(gl, .45) * 1.6)[..., None] * amp[..., None] + gaussian_filter(gc, (.6, .6, 0)) * (amp * .5)[..., None]
     img = Image.fromarray((np.clip(o8, 0, 1) * 255 + .5).astype(np.uint8))
-    img.save(os.path.join(OUT, 'forest.webp'), quality=74, method=6)
-    pw = round(H * .62); x0 = max(0, min(W - pw, 1680 - pw // 2))
-    img.crop((x0, 0, x0 + pw, H)).save(os.path.join(OUT, 'forest-p.webp'), quality=72, method=6)
-    # the share of each pixel's light that is the board's (for the flicker)
-    lo, hi = lum_of(N), lum_of(out)
-    frac = np.clip((hi - lo * (1 - COV)) / np.maximum(hi, 1e-5), 0, 1)
-    frac = np.where(hi > 1e-4, frac, 0)
-    ys, xs = np.where(frac > .03)
+    img.save(os.path.join(OUT, 'forest.webp'), quality=78, method=6)
+    pw = round(H * .46); x0 = max(0, min(W - pw, round(RIGHT - 100 - pw / 2)))         # (narrow, so any upright phone sees the whole board)
+    img.crop((x0, 0, x0 + pw, H)).save(os.path.join(OUT, 'forest-p.webp'), quality=76, method=6)
+    # the share of each pixel's light that is the board's (for the flicker), only where it's a good part of it
+    lo, hi = gaussian_filter(lum_of(N), 2), gaussian_filter(lum_of(out), 2)
+    frac = np.clip((hi - lo * (1 - COV)) / np.maximum(hi, 1e-5), 0, 1); frac = np.where(hi > 1e-4, frac, 0)
+    k_ = np.clip((frac - .2) / .3, 0, 1); frac = frac * k_ * k_ * (3 - 2 * k_)
+    ys, xs = np.where(frac > .02)
     DX0, DY0, DX1, DY1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+    DX0 -= DX0 % 2; DY0 -= DY0 % 2; DX1 += DX1 % 2; DY1 += DY1 % 2
     dim = np.zeros((DY1 - DY0, DX1 - DX0, 4), np.uint8); dim[..., 3] = (frac[DY0:DY1, DX0:DX1] * 255 + .5).astype(np.uint8)
-    Image.fromarray(dim, 'RGBA').save(os.path.join(OUT, 'forest-dim.webp'), quality=80, method=6)
-    # where the clock's window is, in the photograph's pixels (a plane square to the camera: a rectangle)
-    wx0, wy0 = pr(FX0 + win['u0'], FY1 - win['v0'], ZB); wx1, wy1 = pr(FX0 + win['u1'], FY1 - win['v1'], ZB)
-    fx0, fy0 = pr(FX0, FY1, ZB); fx1, fy1 = pr(FX0 + FW, FY1 - FH, ZB)
-    import json
-    print('LAYOUT', json.dumps({ 'w':W, 'h':H, 'win':[round(wx0, 2), round(wy0, 2), round(wx1, 2), round(wy1, 2)], 'face':[round(fx0, 1), round(fy0, 1), round(fx1, 1), round(fy1, 1)],
-        'dim':[DX0, DY0, DX1 - DX0, DY1 - DY0], 'p':[x0, pw], 'pxm':F / ZB }))
+    Image.fromarray(dim, 'RGBA').resize(((DX1 - DX0) // 2, (DY1 - DY0) // 2), Image.LANCZOS).save(os.path.join(OUT, 'forest-dim.webp'), quality=70, method=6)
+    # the clock's window: a projective map from the window (u across, v down, 0..1) to the photograph's pixels
+    a0 = -FW / 2 + win['u0']; a1 = -FW / 2 + win['u1']; y0 = BY0 + FR + FH - win['v0']; y1 = BY0 + FR + FH - win['v1']
+    src = [(0, 0), (1, 0), (1, 1), (0, 1)]
+    dst = [proj(world(a0, y0, 0, XC)), proj(world(a1, y0, 0, XC)), proj(world(a1, y1, 0, XC)), proj(world(a0, y1, 0, XC))]
+    M = []; bvec = []
+    for (u_, v_), (X_, Y_) in zip(src, dst):
+        M.append([u_, v_, 1, 0, 0, 0, -u_ * X_, -v_ * X_]); bvec.append(X_)
+        M.append([0, 0, 0, u_, v_, 1, -u_ * Y_, -v_ * Y_]); bvec.append(Y_)
+    hm = list(np.linalg.solve(np.array(M), np.array(bvec))) + [1.0]
+    wc = (lambda p: (float(TB[int(p[1]), int(p[0])])))(dst[0])
+    print('LAYOUT', json.dumps({ 'w':W, 'h':H, 'win':[round(v_, 6) for v_ in hm], 'wm':[round(win['u1'] - win['u0'], 3), round(win['v1'] - win['v0'], 3)],
+        'quad':[[round(p[0], 1), round(p[1], 1)] for p in dst], 'haze':round(wc, 2), 'dim':[DX0, DY0, DX1 - DX0, DY1 - DY0], 'p':[x0, pw],
+        'board':[BX0, BY0p, BX1, BY1p] }))
     if PREV:
-        img.crop((1250, 150, 1920, 800)).resize((1005, 975), Image.LANCZOS).save(os.path.join(PREV, 'forest-zoom.jpg'), quality=90)
+        img.crop((1400, 40, 1920, 760)).resize((780, 1080), Image.LANCZOS).save(os.path.join(PREV, 'forest-zoom.jpg'), quality=90)
         img.save(os.path.join(PREV, 'forest-full.jpg'), quality=90)
-        art.save(os.path.join(PREV, 'forest-art.png'))
-
-def lum_of(a): return a @ np.array([.2126, .7152, .0722], np.float32)
 
 if __name__ == '__main__':
     main()

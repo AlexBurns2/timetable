@@ -301,7 +301,10 @@ TT.lookRow($('tflook'), () => render());
 }
 addEventListener('tt:look', () => { if (!$('tfprev').open) render(); });
 if (TT.signedIn && TT.signedIn()){
-  TT.api('/api/leaderboard', { params:{ themepop:1 } }).then(d => {
+  /* the server works the order out once an hour, so this tab keeps it for 30 minutes (Vercel CPU, 28 November 2026) */
+  const TPK = 'tt.themepop', tpGet = () => { try { const c = JSON.parse(sessionStorage.getItem(TPK) || 'null'); if (c && Date.now() - c.t < 30 * 60e3) return Promise.resolve(c.d); } catch {}
+    return TT.api('/api/leaderboard', { params:{ themepop:1 } }).then(d => { try { sessionStorage.setItem(TPK, JSON.stringify({ t:Date.now(), d })); } catch {} return d; }); };
+  tpGet().then(d => {
     const keep = id => byId(id) && !byId(id).legacy && !BASICS.includes(id);
     const order = (d && d.order || []).filter(keep);
     liked = (d && d.liked || []).filter(keep);

@@ -741,7 +741,8 @@ function apply(state){
 /* Surrealism's gallery (the owner, 26 November 2026): six places, each page on its own one, every page moving on to the
    next at midnight (this device's time), so they're all fresh each day; today (the 26th) each page has the place it always
    had. The gallery buttons (surreal.js, surShift) move one page on or back for the rest of the day (msc.su: { day, off }). */
-const SU_SCENES = ['home', 'tt', 'plan', 'slot', 'surf', 'wreck'];
+const SU_SCENES = ['home', 'tt', 'plan', 'slot', 'surf', 'wreck',
+  'forest'];   // (28 November 2026: the billboard in the forest, so the seven main pages each have their own place every day)
 /* Each main page its own slot (the owner, 27 November 2026: "a lot of double up or some backgrounds are completely gone":
    four pages shared one place, and a place could spend a day only on pages hardly anyone opens). The main pages take one
    slot each, in the order people move between them, so none of them shows the same place as another on a day (with as many
@@ -1702,8 +1703,16 @@ async function flushPush(keepalive){
    set() (index.html) call this so their changes sync too. */
 const syncPush = scheduleSync;
 
-async function syncPull(){
+async function syncPull(force){
   if (!hasCreds() || PREVIEW) return;
+  /* once every 5 minutes in a tab, not on every page (the owner, 28 November 2026: Vercel's CPU allowance was nearly used up,
+     and this was a call per page per person). A change made here is still sent at once (scheduleSync); signing in forces a
+     pull (index.html). Another device's change shows within 5 minutes, or in a new tab. */
+  try {
+    const k = 'tt.pullat', last = +(sessionStorage.getItem(k) || 0);
+    if (!force && Date.now() - last < 5 * 60e3) return;
+    sessionStorage.setItem(k, String(Date.now()));
+  } catch {}
   let payload = null;
   try {
     const res = await fetch(apiUrl('/api/prefs'), { headers: apiHeaders(), cache: 'no-store' });

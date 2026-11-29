@@ -2304,7 +2304,7 @@ $('gateform').onsubmit = async ev => {
   /* now that we're signed in: adopt any settings saved under this account
      (syncPull reloads if it finds newer ones), otherwise seed the server. */
   if (window.TT){
-    if (TT.syncPull) await TT.syncPull();
+    if (TT.syncPull) await TT.syncPull(true);           // (signing in: always, not once every 5 minutes)
     if (TT.syncPush) TT.syncPush();
   }
   gate.hidden = true;
@@ -2968,7 +2968,9 @@ function growFrom(origin, sheet){
   load(false).then(render);
 })();
 setInterval(render, 30000);
-setInterval(() => { if (endpoint && creds) load(false).then(render); }, 15*60*1000);
+/* a fresh copy every 30 minutes while the page is on screen (it was every 15, hidden tabs too: cut for Vercel's CPU allowance,
+   28 November 2026; opening the page, and the refresh button, still fetch as before) */
+setInterval(() => { if (document.visibilityState === 'visible' && endpoint && creds) load(false).then(render); }, 30*60*1000);
 })();
 </script>
 <script>

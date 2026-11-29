@@ -37,7 +37,7 @@ import { nameOverrides, displayNames, withName, forgetNameOverrides, rosterList,
 import { runHandler, RUN_GAMES, issueTicket, ticketOf, scoreFits, TICKET_GAMES } from "./_runs.js";
 import { inputSigns, vetSnake, vet2048, vetOther } from "./_anticheat.js";
 import { noteFlag, flagCount, settleFlag, heldList, takeHeld, writeTetris, tetrisNow, tetrisPut } from "./_review.js";
-import { tasHandler } from "./_tas.js";
+import { tasHandler, tasBoard } from "./_tas.js";
 import { usage } from "./_usage.js";
 
 /* the server runs Six Degrees' map-making and the runs: give it time */
@@ -518,6 +518,47 @@ export default async function handler(req, res) {
     }
     forgetNameOverrides();
     return res.status(200).json({ ok: true, name: name || nameFromEmail(email) });
+  }
+
+  /* Every board's top at once (the owner, 28 November 2026: the leaderboards sent a call per board, about 19, each time they
+     opened, and Vercel's CPU allowance was nearly used up). ?summary=1&boards=game:metric,…&tetris=sprintall,zen,zenscore
+     &tas=snake:fixed,…[&year=]: the same rows the single boards give (each all-time board's top 20, the year's when one is
+     asked for, your own rows marked), in one call. Read-only. */
+  if (req.method === "GET" && src.summary) {
+    try {
+      const years = await yearMap(), scope = boardScope(src.year, me, years);
+      const list = v => String(v || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, 24);
+      const out = { year: scope || "all", boards: {}, tetris: {}, tas: {} };
+      await Promise.all(list(src.boards).filter(k => DIRS[k] && !DAILY_GAMES[k]).map(async k => {
+        const [g, m] = k.split(":");
+        out.boards[k] = await board(g, m, "all", DIRS[k], me.email, false, scope, years, await bannedIn(g));
+      }));
+      /* Tetris's all-time boards, as api/tetris.js gives them (same tables, columns and shapes) */
+      const TB = { sprintall: { table: "sprint_best", col: "time_ms", asc: true, key: "time_ms" },
+                   zen: { table: "zen_score", col: "ms", asc: false, key: "time_ms" },
+                   zenscore: { table: "zen_board", col: "best", asc: false, key: "best", extra: "current" } };
+      const wantT = list(src.tetris).filter(k => TB[k]);
+      if (wantT.length) {
+        const [names, tags, banned] = await Promise.all([displayNames(), yearTags(), bannedIn("tetris")]);
+        await Promise.all(wantT.map(async k => {
+          const t = TB[k];
+          const { data } = await db.from(t.table).select("name, email, " + t.col + (t.extra ? ", " + t.extra : ""))
+            .order(t.col, { ascending: t.asc }).limit(scope ? 5000 : 20);
+          let rows = data || [];
+          if (scope) rows = rows.filter(r => years.get(r.email) === scope);
+          out.tetris[k] = { mode: k, year: scope || "all", top: rows.slice(0, 20).map(r => {
+            const o = { name: withYear(withName(names, r.email, r.name), tags, r.email), you: r.email === me.email };
+            o[t.key] = r[t.col]; if (t.extra) o[t.extra] = r[t.extra];
+            if (banned && banned.has(String(r.email).toLowerCase())) o.banned = true;
+            return o; }) };
+        }));
+      }
+      await Promise.all(list(src.tas).map(async k => {
+        const [cat, lg] = k.split(":");
+        if (["snake", "g2048", "tetris"].includes(cat)) out.tas[k] = await tasBoard(cat, me, lg === "bot" ? "bot" : "fixed");
+      }));
+      return res.status(200).json(out);
+    } catch (e) { console.error("summary:", e.message); return res.status(502).json({ error: "Couldn't read the boards." }); }
   }
 
   if (src.tas || src.action === "tas") {

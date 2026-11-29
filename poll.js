@@ -275,7 +275,7 @@ function keepLive(){
         data.poll.total = d.poll.total; setCount(d.poll.total, false);
       }
     } catch {}
-  }, 45000);
+  }, 120000);        // (every 45 s before 28 November 2026; a call per open Home page, cut for Vercel's CPU allowance)
 }
 /* the next change (noon Friday, 9:30 Monday): every open page refreshes then, and
    plays the moment together a few seconds later, by the server's clock */

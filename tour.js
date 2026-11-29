@@ -47,6 +47,13 @@ const signedIn = () => {
 
 async function pull(){
   if (!signedIn()) return;
+  /* once every 30 minutes in a tab, not on every page (Vercel CPU, 28 November 2026): this device keeps what it's seen
+     (save), and what it sees is still sent at once (push) */
+  try {
+    const k = 'tt.tourpullat', last = +(sessionStorage.getItem(k) || 0);
+    if (Date.now() - last < 30 * 60e3) return;
+    sessionStorage.setItem(k, String(Date.now()));
+  } catch {}
   try {
     const d = await TT.api('/api/onboarding');
     const before = seen.size;

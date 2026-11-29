@@ -5462,8 +5462,47 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
   navigation (forum Post while signed out, Settings' Moderator) reloads the desktop once, then the page opens as a window
   and the others come back. There's no clean catch for that (scripts can't intercept `location.href`). Plain checked
   pixel-identical. Originals: scratchpad `xpa-orig/`.
-- **Surrealism's seventh place (a dark forest, a glowing billboard with a live clock): not built yet.** Stopped at the
-  owner's request (usage). Photo chosen, not downloaded: "Karachay-Cherkessia, Arkhyz, Taulu forest clearings after dusk",
-  Vyacheslav Argenberg, CC BY 4.0, Commons. Previews logged in `PHOTO-LOG.md`. The brand is to be an original one (no real
-  trademark). `SU_SCENES` still has six places.
+- **Surrealism's seventh place, `forest`** (the owner: a dark forest with a huge glowing billboard in a clearing,
+  occasionally flickering, showing the time like their reference ad). Photo: "Karachay-Cherkessia, Arkhyz, Taulu forest
+  clearings after dusk", Vyacheslav Argenberg, CC BY 4.0, Commons (credited in About, logged in `PHOTO-LOG.md`).
+  `tools/surreal/forest.py` (numpy) darkens it to night and renders a two-sided billboard with a camera matched to the
+  photo (`images/surreal/forest.webp`, `-p`, `-dim`). An original brand, "moonbun" (no real trademark): a neon crescent
+  on a red "24 HOURS" plate, "It's [clock] We're open.", "for whoever's still up". surreal.js draws the red LED clock live
+  (the visitor's local time, h:mm, on the minute) and a rare flicker (every 35–75 s: the backlight dips about 300 ms or a
+  few clock rows drop, only around the board; none with Animation off). Night glass and light words like the dunes. With
+  seven places the seven main pages never share a place. Second pass (the first looked pasted on: crisp, floating high in
+  the treeline, little light on the mist, half hidden behind the page column at 1400 wide): a 7.2 × 3.2 m board on 6.4 m
+  legs, 155 m out on the meadow, turned 30°, catwalk, ladder; its glow in the mist round and under it, a sheen on the wet
+  grass; the face uneven, soft, grained and hazed like the trees, bloom on the neon and the digits (the live clock drawn
+  in the board's perspective through the same haze). `--su-pos:100% 35%` keeps it clear of Home's column from 1280 to
+  1440 wide. Third pass (the owner: "looks like its been super imposed", the surroundings not lit, "perfectly
+  rectangular … no perspective distortion", "much smaller than a real world billboard … slightly oversized"): a 20 × 6.2 m
+  board (a big real one is 14.6 × 4.3) on three 11 m legs with ties, X-braces, catwalk and back frame, 130 m out, turned
+  67° so it's a clear trapezoid (the near end about 16% taller), its top at the treetops; the near end runs past the
+  photo's right edge (`--su-pos:100% 8%`). Nearer didn't work: the photo's lens is long, and a board that size ran out of
+  the frame. The face is the brightest light in the scene: its light fans through the mist (fading leftward, so the
+  page side stays dark), lights the meadow and the grass tips, and the legs stand dark against the lit fog; the flicker
+  dims all of it (`forest-dim` regenerated). The live clock puts each LED dot through the face's homography. Open for the
+  owner: seen that steeply the clock is narrow (hard to read on a laptop; turning it less widens it but brings it over
+  the page column), the legs still look a little computer-made, and "moonbun" / "for whoever's still up" are placeholders.
+- **Vercel CPU** (the owner, 28 November 2026: Hobby's 4 hours of Fluid Active CPU a month 90% used, "A lot seems to be
+  coming from leaderboards … it sends a call literally every time you open it"). Active CPU counts computing, not waiting,
+  so the cost is mostly calls that needn't happen:
+  - **Leaderboards**: opening them sent a call a board (about 19), every time, and Studio/Apple's game tiles did the same
+    on every Games visit. Now one call, `GET /api/leaderboard?summary=1&boards=…&tetris=…&tas=…` (each board's all-time
+    top 20 as the single calls give them, the year's when asked; Tetris's three boards read straight from their tables
+    in tetris.js's shapes; TAS via `tasBoard`), and every board read in games.js goes through `lbGet`: kept 5 minutes,
+    for the same person, in memory and sessionStorage (`msc.lbc`), so reopening and the next page cost nothing. Anything
+    the tab sends to /api/leaderboard or /api/tetris (not tickets) clears it (a wrapper on `TT.api`), so your own score
+    shows at once. If the summary fails it falls back to a call a board. The moderator page still reads live.
+  - **Settings sync**: `syncPull` ran on every page for everyone; now once every 5 minutes a tab (`tt.pullat`; signing in
+    forces it; pushes are unchanged). **Onboarding** (tour.js) once every 30 minutes a tab. **Poll live count** every
+    2 minutes, not 45 s. **Timetable refresh** every 30 minutes and only while on screen (was 15, hidden tabs too). The
+    Theme finder's Trending order is kept 30 minutes a tab.
+  - Checked in the local preview: boards reopened, and on the next page, made no calls; a second settings pull within
+    5 minutes made none; no page errors. The summary endpoint was run against an in-memory database (scratchpad
+    `flagtest/sumtest.mjs`): every board in one answer, no emails. The local mock doesn't know `summary`, so there the
+    boards fall back to a call each the first time.
+  - Not changed: the forum and poll on Home (a call a visit), the weather (already 10 minutes), Six Degrees' maps and
+    pools (already cached 6 and 12 hours), the one-person time limit's 30 s tick.
 - Next free stamp: `20261127e` / v136.

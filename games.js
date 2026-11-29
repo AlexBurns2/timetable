@@ -241,18 +241,7 @@ const TILE_BOARDS = { chain:['chain'], oddone:['oddone'], classroom:['classroom'
 let lbFullCache = null;      // every board, every place, once per page
 function fetchBoardsFull(){
   if (lbFullCache) return lbFullCache;
-  const wk = tetrisWeek();
-  const all = (rows, key, fmt) => ({ rows:(rows || []).map(r => ({ who:r.name, val:fmt(r[key]), you:!!r.you, banned:!!r.banned })) });
-  lbFullCache = Promise.all(lbCats().map(async cat => {
-    try {
-      if (cat.g){ const d = await TT.api('/api/leaderboard', { params:Object.assign({ game:cat.id, metric:cat.g.metric, week:wk }, lbYearParam()) }); return [cat.id, all(d.all && d.all.top, 'score', cat.fmt)]; }
-      if (cat.t === 'sprint'){ const d = await TT.api('/api/tetris', { params:Object.assign({ mode:'sprintall' }, lbYearParam()) }); return [cat.id, all(d.top, 'time_ms', shortHMS)]; }
-      if (cat.t === 'zen'){ const d = await TT.api('/api/tetris', { params:Object.assign({ mode:'zen' }, lbYearParam()) }); return [cat.id, all(d.top, 'time_ms', shortHMS)]; }
-      if (cat.t === 'zenscore'){ const d = await TT.api('/api/tetris', { params:Object.assign({ mode:'zenscore' }, lbYearParam()) }); return [cat.id, all(d.top, 'best', cat.fmt)]; }
-      if (cat.tas){ const d = await tasRows(cat); return [cat.id, all((d.top || []).map(r => ({ name:r.name, you:r.you, row:r })), 'row', cat.fmt)]; }
-    } catch (e){}
-    return [cat.id, null];
-  })).then(Object.fromEntries);
+  lbFullCache = lbAllBoards((rows, key, fmt) => ({ rows:(rows || []).map(r => ({ who:r.name, val:fmt(r[key]), you:!!r.you, banned:!!r.banned })) }));
   return lbFullCache;
 }
 function fillTileBoards(grid){
@@ -486,7 +475,46 @@ const LB_CAT = [
 ];
 LB_CAT.filter(c => c.tas).forEach(c => { const unit = { snake:'steps', g2048:'moves', tetris:'frames' }[c.tas];
   c.fmt = r => r ? r.score + ' in ' + r.frames + ' ' + unit + (r.lines != null ? ', ' + r.lines + ' lines' : '') : ''; });
-const tasRows = async cat => (await TT.api('/api/leaderboard', { params:{ tas:cat.tas, league:cat.league } }));
+/* ── board reads kept for a few minutes (the owner, 28 November 2026: Vercel's CPU allowance was nearly used up, much of it
+   by the boards: opening them sent about 19 calls, every time, and Studio's tiles did the same on every visit). A board
+   asked for again within 5 minutes, in this tab, for the same person, comes from here (memory, and sessionStorage so the
+   next page has it too). Anything this tab sends to the boards (a score, a run, a removal: not the start-of-game tickets)
+   clears it, so your own new score always shows at once; someone else's shows within 5 minutes. ── */
+const LBC_KEY = 'msc.lbc', LBC_MS = 5 * 60e3, lbcMem = new Map();
+const lbcWho = () => String((TT.myEmail && TT.myEmail()) || '');
+function lbcRead(){
+  try { const c = JSON.parse(sessionStorage.getItem(LBC_KEY) || 'null'); if (c && c.who === lbcWho() && c.m) return c; } catch {}
+  return { who:lbcWho(), m:{} };
+}
+function lbGet(path, params){
+  const key = path + '?' + new URLSearchParams(params).toString(), now = Date.now();
+  const mem = lbcMem.get(key);
+  if (mem && now - mem.t < LBC_MS) return mem.p;
+  const c = lbcRead(), hit = c.m[key];
+  if (hit && now - hit.t < LBC_MS){ const p = Promise.resolve(hit.d); lbcMem.set(key, { t:hit.t, p }); return p; }
+  const p = TT.api(path, { params }).then(d => {
+    const c2 = lbcRead(), t = Date.now();
+    for (const k in c2.m) if (t - c2.m[k].t > LBC_MS) delete c2.m[k];       // drop the stale ones
+    c2.m[key] = { t, d };
+    try { sessionStorage.setItem(LBC_KEY, JSON.stringify(c2)); } catch {}
+    return d;
+  });
+  lbcMem.set(key, { t:now, p });
+  p.catch(() => lbcMem.delete(key));                                       // a failed read isn't kept
+  return p;
+}
+function lbBust(){ lbcMem.clear(); try { sessionStorage.removeItem(LBC_KEY); } catch {} lbSumCache = null; lbFullCache = null; }
+if (window.TT && TT.api && !TT.api.lbWrapped){
+  const raw = TT.api;
+  TT.api = function(path, opts){
+    const p = raw.apply(this, arguments), m = opts && opts.method && String(opts.method).toUpperCase();
+    if (m && m !== 'GET' && /\/api\/(leaderboard|tetris)\b/.test(String(path)) && !(opts.body && opts.body.action === 'ticket'))
+      p.then(lbBust, lbBust);
+    return p;
+  };
+  TT.api.lbWrapped = true;
+}
+const tasRows = async cat => (await lbGet('/api/leaderboard', { tas:cat.tas, league:cat.league }));
 /* Years 7 to 9 only see the timetable games' boards (the arcade ones are hidden for them, see youngNow) */
 const YOUNG_BOARDS = new Set(['chain', 'oddone', 'classroom']);
 const lbCats = () => youngNow() ? LB_CAT.filter(c => YOUNG_BOARDS.has(c.id)) : LB_CAT;
@@ -495,20 +523,35 @@ let lbSumCache = null;       // every board's top three, once per page (a new sc
 const shortHMS = v => fmtHMS(v).replace(/^00:/, '');     // 01:23.4, not 00:01:23.4
 function fetchLeaders(){
   if (lbSumCache) return lbSumCache;
-  const wk = tetrisWeek();
-  const top3 = (rows, key, fmt) => ({ rows:(rows || []).slice(0, 3).map(r => ({ who:r.name, val:fmt(r[key]), you:!!r.you, banned:!!r.banned })) });
-  lbSumCache = Promise.all(lbCats().map(async cat => {
-    try {
-      if (cat.g){ const d = await TT.api('/api/leaderboard', { params:Object.assign({ game:cat.id, metric:cat.g.metric, week:wk }, lbYearParam()) });
-        return [cat.id, top3(d.all && d.all.top, 'score', cat.fmt)]; }
-      if (cat.t === 'sprint'){ const d = await TT.api('/api/tetris', { params:Object.assign({ mode:'sprintall' }, lbYearParam()) }); return [cat.id, top3(d.top, 'time_ms', shortHMS)]; }
-      if (cat.t === 'zen'){ const d = await TT.api('/api/tetris', { params:Object.assign({ mode:'zen' }, lbYearParam()) }); return [cat.id, top3(d.top, 'time_ms', shortHMS)]; }
-      if (cat.t === 'zenscore'){ const d = await TT.api('/api/tetris', { params:Object.assign({ mode:'zenscore' }, lbYearParam()) }); return [cat.id, top3(d.top, 'best', cat.fmt)]; }
-      if (cat.tas){ const d = await tasRows(cat); return [cat.id, top3((d.top || []).map(r => ({ name:r.name, you:r.you, row:r })), 'row', cat.fmt)]; }
-    } catch (e){}
-    return [cat.id, null];
-  })).then(Object.fromEntries);
+  lbSumCache = lbAllBoards((rows, key, fmt) => ({ rows:(rows || []).slice(0, 3).map(r => ({ who:r.name, val:fmt(r[key]), you:!!r.you, banned:!!r.banned })) }));
   return lbSumCache;
+}
+/* Every board's rows in one call (api/leaderboard ?summary=1; the owner, 28 November 2026: it had been a call a board,
+   about 19 each time), in the shape the caller wants. If that call fails (say an older server), the old way: a call a board. */
+function lbAllBoards(shape){
+  const cats = lbCats(), wk = tetrisWeek(), tKey = t => t === 'sprint' ? 'sprintall' : t;
+  const pick = (cat, d) => cat.g ? shape(d && d.top, 'score', cat.fmt)
+    : cat.t ? shape(d && d.top, cat.t === 'zenscore' ? 'best' : 'time_ms', cat.t === 'zenscore' ? cat.fmt : shortHMS)
+    : shape(((d && d.top) || []).map(r => ({ name:r.name, you:r.you, row:r })), 'row', cat.fmt);
+  const one = async cat => {
+    try {
+      if (cat.g){ const d = await lbGet('/api/leaderboard', Object.assign({ game:cat.id, metric:cat.g.metric, week:wk }, lbYearParam())); return pick(cat, d.all); }
+      if (cat.t) return pick(cat, await lbGet('/api/tetris', Object.assign({ mode:tKey(cat.t) }, lbYearParam())));
+      if (cat.tas) return pick(cat, await tasRows(cat));
+    } catch (e){}
+    return null;
+  };
+  const params = Object.assign({ summary:1,
+    boards:cats.filter(c => c.g).map(c => c.id + ':' + c.g.metric).join(','),
+    tetris:cats.filter(c => c.t).map(c => tKey(c.t)).join(','),
+    tas:cats.filter(c => c.tas).map(c => c.tas + ':' + c.league).join(',') }, lbYearParam());
+  return lbGet('/api/leaderboard', params).then(S => {
+    if (!S || !S.boards) throw new Error('no summary');
+    return Object.fromEntries(cats.map(cat => {
+      const d = cat.g ? S.boards[cat.id + ':' + cat.g.metric] : cat.t ? S.tetris[tKey(cat.t)] : S.tas[cat.tas + ':' + cat.league];
+      return [cat.id, d ? pick(cat, d) : null];
+    }));
+  }).catch(() => Promise.all(cats.map(async cat => [cat.id, await one(cat)])).then(Object.fromEntries));
 }
 
 /* ── what each card says under its name ──────────────────────────────── */
@@ -940,7 +983,7 @@ function lbRemember(game, d){ if (d && d.week && d.all) lbBest[game] = { wk:tetr
 /* the server's copy, fetched once per page if the game's panel hasn't loaded it yet */
 function lbKnow(game){
   if (lbBest[game] && lbBest[game].wk === tetrisWeek()) return Promise.resolve(lbBest[game]);   // a new week means a new weekly board
-  if (!lbKnowing[game]) lbKnowing[game] = TT.api('/api/leaderboard', { params:Object.assign({ game, metric:LB_GAMES[game].metric, week:tetrisWeek() }, lbYearParam()) })
+  if (!lbKnowing[game]) lbKnowing[game] = lbGet('/api/leaderboard', Object.assign({ game, metric:LB_GAMES[game].metric, week:tetrisWeek() }, lbYearParam()))
     .then(d => { lbRemember(game, d); return lbBest[game] || null; })
     .catch(() => null)
     .finally(() => { lbKnowing[game] = null; });
@@ -1001,7 +1044,7 @@ async function loadLBoard(game){
   const lb = LB_GAMES[game], body = $('glbbody');
   if (!TT.myEmail()){ if (body) body.innerHTML = '<p class="how">Sign in on the timetable to see the leaderboard.</p>'; return; }
   try {
-    const d = await TT.api('/api/leaderboard', { params:Object.assign({ game, metric:lb.metric, week:tetrisWeek() }, lbYearParam()) });
+    const d = await lbGet('/api/leaderboard', Object.assign({ game, metric:lb.metric, week:tetrisWeek() }, lbYearParam()));
     lbRemember(game, d);                            // fresh each time the game opens, so a deletion is noticed
     noteScope(d);
     if (lbState && lbState.game === game){ lbState.week = d.week; lbState.all = d.all; paintLB(); }
@@ -2744,11 +2787,11 @@ BUILD.tetris = (host, o) => {
       if (mode==='sprint'){
         await siteSettings();
         if (!weeklyOn()){ sprintTab='all';
-          sprintBoards={week:null,all:await TT.api('/api/tetris',{params:Object.assign({mode:'sprintall'}, lbYearParam())})}; renderSprintLB(); return; }
-        const [w,a] = await Promise.all([ TT.api('/api/tetris',{params:Object.assign({mode:'sprint',week:wk}, lbYearParam())}), TT.api('/api/tetris',{params:Object.assign({mode:'sprintall'}, lbYearParam())}) ]);
+          sprintBoards={week:null,all:await lbGet('/api/tetris', Object.assign({mode:'sprintall'}, lbYearParam()))}; renderSprintLB(); return; }
+        const [w,a] = await Promise.all([ lbGet('/api/tetris', Object.assign({mode:'sprint',week:wk}, lbYearParam())), lbGet('/api/tetris', Object.assign({mode:'sprintall'}, lbYearParam())) ]);
         sprintBoards={week:w,all:a}; renderSprintLB();
-      } else if (mode==='survival'){ renderTimeLB(await TT.api('/api/tetris',{params:Object.assign({mode:'zen'}, lbYearParam())}), 'Longest survivals (all-time)'); }
-      else { renderZenLB(await TT.api('/api/tetris',{params:Object.assign({mode:'zenscore'}, lbYearParam())})); }
+      } else if (mode==='survival'){ renderTimeLB(await lbGet('/api/tetris', Object.assign({mode:'zen'}, lbYearParam())), 'Longest survivals (all-time)'); }
+      else { renderZenLB(await lbGet('/api/tetris', Object.assign({mode:'zenscore'}, lbYearParam()))); }
     } catch(e){ if($$('tlb')) $$('tlb').innerHTML=''; }
   }
   function rowsHTML(d, fmt){
@@ -4878,17 +4921,17 @@ function lbBoard(box, focusId){
       await siteSettings();
       let d;
       if (cur.g){
-        d = await TT.api('/api/leaderboard', { params:Object.assign({ game:cur.id, metric:cur.g.metric, week:wk }, lbYearParam()) });
+        d = await lbGet('/api/leaderboard', Object.assign({ game:cur.id, metric:cur.g.metric, week:wk }, lbYearParam()));
       } else if (cur.t === 'sprint'){
-        const [w,a] = await Promise.all([ weeklyOn() ? TT.api('/api/tetris',{params:Object.assign({mode:'sprint',week:wk}, lbYearParam())}) : null,
-                                          TT.api('/api/tetris',{params:Object.assign({mode:'sprintall'}, lbYearParam())}) ]);
+        const [w,a] = await Promise.all([ weeklyOn() ? lbGet('/api/tetris', Object.assign({mode:'sprint',week:wk}, lbYearParam())) : null,
+                                          lbGet('/api/tetris', Object.assign({mode:'sprintall'}, lbYearParam())) ]);
         d = { week:w ? { top:remap(w.top,'time_ms'), meBest:w.meBest, meRank:w.meRank } : null,
               all: { top:remap(a.top,'time_ms'), meBest:a.meBest, meRank:a.meRank }, scope:a };
       } else if (cur.t === 'zen'){
-        const r = await TT.api('/api/tetris',{params:Object.assign({mode:'zen'}, lbYearParam())});
+        const r = await lbGet('/api/tetris', Object.assign({mode:'zen'}, lbYearParam()));
         const b = { top:remap(r.top,'time_ms'), meBest:r.meBest, meRank:r.meRank }; d = { week:b, all:b, scope:r };
       } else if (cur.t === 'zenscore'){
-        const r = await TT.api('/api/tetris',{params:Object.assign({mode:'zenscore'}, lbYearParam())});
+        const r = await lbGet('/api/tetris', Object.assign({mode:'zenscore'}, lbYearParam()));
         const b = { top:remap(r.top,'best'), meBest:r.meBest, meRank:r.meRank }; d = { week:b, all:b, scope:r };
       } else if (cur.tas){
         const r = await tasRows(cur);

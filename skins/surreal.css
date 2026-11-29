@@ -29,6 +29,10 @@
                    running at us over the waves and the sand (surreal.js)
        the rest    the Mesquite Flat dunes at dusk; a Dutch sailing ship
                    driven bow-first into the sand, clouds rolling past
+       forest      a misty clearing in a pine forest after dark; a big
+                   billboard glows in it for a 24-hour burger place nobody
+                   knows: "It's [the time] We're open.", the time real
+                   (tools/surreal/forest.py; the clock: surreal.js)
    - The page: panes of glass hanging in the air. Very clear (the place
      shows through, softened), a bright edge where the light catches the
      glass, a faint split of colour along the rims as thick glass does, a
@@ -63,8 +67,14 @@
   --su-filter:none;
 }
 :root[data-skin="surreal"][data-su="home"]{--su-img:url(../images/surreal/home.webp);--su-img-p:url(../images/surreal/home-p.webp);--su-pos:94% 34%;--su-fill:#9cc3e6}
-:root[data-skin="surreal"][data-su="tt"]{--su-img:url(../images/surreal/tt.webp);--su-img-p:url(../images/surreal/tt-p.webp);--su-pos:50% 62%;--su-fill:#0c1426;
-  /* the night: the glass darker, the type light */
+:root[data-skin="surreal"][data-su="tt"]{--su-img:url(../images/surreal/tt.webp);--su-img-p:url(../images/surreal/tt-p.webp);--su-pos:50% 62%;--su-fill:#0c1426}
+/* the forest after dark, its billboard at the photograph's right-hand edge, turned hard toward the clearing, so its face
+   is clear of the page column from 1280 px wide up (one position serves every shape: on screens wider than the photograph
+   only its height is cut, kept near the top so the board's top shows; on narrower ones it's held to the right, where the
+   board is) */
+:root[data-skin="surreal"][data-su="forest"]{--su-img:url(../images/surreal/forest.webp);--su-img-p:url(../images/surreal/forest-p.webp);--su-pos:100% 8%;--su-fill:#0b1119}
+/* the night places (the dunes, the forest): the glass darker, the type light */
+:root[data-skin="surreal"]:is([data-su="tt"],[data-su="forest"]){
   --panel:rgba(14,20,34,.34); --panel-2:rgba(14,20,34,.26); --line:rgba(255,255,255,.12); --text:#eef2f8; --muted:#a9b4c4; --accent:#bcd4f2; --accent-ink:#0b1220;
   --su-chip:rgba(14,20,34,.5); --su-chip-b:rgba(255,255,255,.16); --card-border:1px solid rgba(255,255,255,.2);
   --su-edge:inset 0 1px 0 rgba(255,255,255,.4),inset 1px 0 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(255,255,255,.08),inset -1px 0 0 rgba(255,255,255,.08);
@@ -87,7 +97,7 @@
   /* the same places after dark */
   --su-filter:brightness(.42) saturate(.72) contrast(1.06);
 }
-:root[data-skin="surreal"][data-mode="dark"][data-su="tt"]{--su-filter:brightness(.8)}
+:root[data-skin="surreal"][data-mode="dark"]:is([data-su="tt"],[data-su="forest"]){--su-filter:brightness(.8)}
 
 [data-skin="surreal"] body{background:var(--su-fill)}
 [data-skin="surreal"] body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:var(--su-img) var(--su-pos)/cover no-repeat,var(--su-fill);filter:var(--su-filter)}
@@ -187,6 +197,11 @@ html[data-skin="surreal"] .sulive canvas{border:0!important;outline:0!important;
 .suwreck .clouds{position:absolute;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
 .suwreck .clouds i{position:absolute;left:0;top:0;height:100%;width:calc(var(--T) * 4);background-repeat:repeat-x;background-size:var(--T) 100%}
 .suwreck .ship{position:absolute;display:block}
+/* the forest: the billboard's clock (a canvas at the photograph's resolution) and its backlight's dip (black whose opacity is
+   the board's share of the light, shown only for a moment). It stays on an upright phone too: the clock tells the time. */
+.suforest :is(img,canvas){position:absolute;display:block}
+.suforest .dim{opacity:0}
+@media (max-aspect-ratio:4/5){ html[data-skin="surreal"]:not(.zen):not([data-pg="hkmahjong"]) .sulive.suforest{display:block!important} }
 /* the slow movements, only with Animation on */
 @media (prefers-reduced-motion:no-preference){
   html[data-fx="on"]:not([data-motion="reduced"]) .sulight :is(.sqc,.pool){animation:subreathe 6.5s ease-in-out infinite alternate}
