@@ -50,9 +50,12 @@
   };
   const sceneOf = pg => pg === 'home' ? 'home' : pg === 'timetable' ? 'tt' : ['calendar', 'free', 'revision', 'notes'].includes(pg) ? 'plan' :
     ['games', 'mahjong'].includes(pg) ? 'slot' : ['resources', 'finder'].includes(pg) ? 'surf' : 'wreck';
-  /* photo pixels to the screen (cover, positioned) */
+  /* photo pixels to the screen (cover, positioned), in the box the photograph is actually drawn in: the backdrop and the
+     live layers are fixed to the viewport, which is the window less any scrollbar (the owner, 29 November 2026: on their
+     Windows screen the clock sat a scrollbar's width to the right of its panel; innerWidth counts the scrollbar) */
+  const view = () => { const e = document.documentElement; return [e.clientWidth || innerWidth, e.clientHeight || innerHeight]; };
   function mapper(S){
-    const vw = innerWidth, vh = innerHeight, k = Math.max(vw / S.w, vh / S.h);
+    const [vw, vh] = view(), k = Math.max(vw / S.w, vh / S.h);
     const ox = (vw - S.w * k) * S.px, oy = (vh - S.h * k) * S.py;
     return { k, ox, oy, x:x => ox + x * k, y:y => oy + y * k };
   }
@@ -93,7 +96,11 @@
     later(() => L.remove());
     return L;
   }
-  function onResize(fn){ addEventListener('resize', fn); later(() => removeEventListener('resize', fn)); fn(); }
+  function onResize(fn){ addEventListener('resize', fn); addEventListener('su:view', fn);
+    later(() => { removeEventListener('resize', fn); removeEventListener('su:view', fn); }); fn(); }
+  /* a scrollbar coming or going changes the viewport without a resize event: watch for it and tell the live things */
+  let lastView = '';
+  if (window.ResizeObserver) new ResizeObserver(() => { const v = view().join('x'); if (v !== lastView){ lastView = v; dispatchEvent(new Event('su:view')); } }).observe(document.documentElement);
 
   /* ── Home: the sphere ── */
   /* It's drawn the way the photograph is (the owner, 26 November 2026: it read as a sharper thing sliding over a softer
@@ -512,7 +519,7 @@
       const put = (el, X0, Y0, W, H) => { const m = map();
         Object.assign(el.style, { left:m.x(X0) + 'px', top:m.y(Y0) + 'px', width:W * m.k + 'px', height:H * m.k + 'px' }); };
       const placers = [], place = () => placers.forEach(f => f());
-      addEventListener('resize', place); own(() => removeEventListener('resize', place));
+      addEventListener('resize', place); addEventListener('su:view', place); own(() => { removeEventListener('resize', place); removeEventListener('su:view', place); });
       const canvasAt = (X0, Y0, W, H) => { const c = document.createElement('canvas'); c.width = W; c.height = H; L.appendChild(c);
         placers.push(() => put(c, X0, Y0, W, H)); return c; };
 
@@ -577,9 +584,9 @@
       /* the sprites: a moth at a few sizes, wings open, half and shut, at a few levels of light, drawn at 4x and brought
          down to the photograph's pixels, softened (0.6 px) as the board is */
       const LEVELS = [[96, 80, 106], [140, 120, 150], [186, 164, 196], [226, 206, 234], [255, 248, 255]];   // (pale, the face's light: never dark)
-      const SIZES = [1.1, 1.5, 2.0, 2.7], PH = [1, .6, .25];
+      const SIZES = [1.1, 1.5, 2.0, 2.8, 3.6], PH = [1, .55, .2];
       const sprite = (sz, ph, col) => {
-        const P = 8, k = 4, big = document.createElement('canvas'); big.width = big.height = P * k; const g = big.getContext('2d');
+        const P = 10, k = 4, big = document.createElement('canvas'); big.width = big.height = P * k; const g = big.getContext('2d');
         g.setTransform(k, 0, 0, k, P * k / 2, P * k / 2); g.fillStyle = 'rgb(' + col + ')';
         const w = sz * (.3 + .7 * ph);
         g.beginPath(); g.ellipse(-w * .42, -sz * .08, w * .45, sz * .5, -.7, 0, 7); g.ellipse(w * .42, -sz * .08, w * .45, sz * .5, .7, 0, 7);
@@ -597,36 +604,73 @@
           d[i] = d[i + 1] = d[i + 2] = sign > 0 ? 255 : 0; d[i + 3] = Math.min(255, v * 26); }
         g.putImageData(im, 0, 0); return c; };
       const GL = grainTex(1), GD = grainTex(-1);
-      /* the moths themselves (the owner, 29 November 2026: "they just jitter in place"): each flies a smooth path of its own
-         round the light, never a random step. In the board's metres (a along the face, y up from its middle, n out in front),
-         a loop or a figure of eight (a Lissajous path, one frequency or two to one) round a centre that itself wanders
-         slowly; now and then a slow swoop in toward the face and back out; a few on wide loops that take them off into the
-         dark and back. Each keeps its own steady, unhurried speed (well under two metres a second: on a laptop a moth
-         takes seconds to cross its patch). The wing beat is only a little flicker of its brightness. Those in front of the
-         face stay in front and those behind stay behind, so none flies through the board. */
+      /* the moths themselves (the owner, 29 November 2026: more natural now, but "a bit too slow", and more like a sparkle
+         than moths): each flies a smooth path of its own, never a random step, in one of a few ways, at its own steady
+         pace, from slow drifters to quick darters (on a laptop the quickest crosses its patch in about a second):
+           circlers  tight, quick loops close in front of the face;
+           loopers   wide loops and figures of eight round a centre that wanders, now and then swooping in and out;
+           darters   straight-ish runs that curve round (their turning limited) and come back when they stray;
+           drifters  slow, wide loops off into the dark and back;
+           resters   now and then settle on the board's edge for a few seconds, then fly a loop and settle again.
+         Most are small; a few are clearly bigger, and on those the wings beat as a shape (a pixel or two, open and shut);
+         the small ones don't flicker, so they read as insects, not a sparkle. Each its own brightness, too. Those in front
+         of the face stay in front and those behind stay behind, so none flies through the board. */
       const R = Math.random, expo = m => -m * Math.log(1 - R() * .999), between = (lo, hi) => lo + R() * (hi - lo);
-      const moths = Array.from({ length:130 }, () => {
-        const wide = R() < .1, front = R() < .62;
-        const Ra = wide ? between(4, 8) : between(.6, 2.4), Ry = wide ? between(1.5, 3) : between(.3, 1.4), Rn = wide ? between(1, 3) : between(.2, 1.2);
-        const Dn = between(.3, 1.2), Sw = R() < .45 ? between(1, 3.5) : 0;          // the slow wander of its centre, and its swoops in
-        const reach = Rn + Dn + .5;
-        const n0 = front ? Math.min(VN1 - 1, reach + Sw + expo(3.5)) : -Math.min(-VN0 - 1, reach + expo(2.6));
-        const a0 = Math.max(-VA + 2, Math.min(VA - 2, (R() + R() + R() - 1.5) * 9)), y0 = Math.max(VY0 + 2, Math.min(VY1 - 2, (R() + R() + R() - 1.5) * 6));
-        const w = (wide ? between(.12, .22) : between(.2, .48)) * (R() < .5 ? -1 : 1);
-        return { a0, y0, n0, Ra, Ry, Rn, Dn, Sw, w, k:R() < .4 ? 2 : 1, p:[R() * 6.3, R() * 6.3, R() * 6.3, R() * 6.3, R() * 6.3, R() * 6.3, R() * 6.3],
-                 fd:between(.04, .1), fs:between(.05, .11), ph:R() * 6.3, f:between(9, 15), trail:[] };
+      const pickType = () => { const r = R(); return r < .18 ? 'circle' : r < .52 ? 'loop' : r < .74 ? 'dart' : r < .91 ? 'drift' : 'rest'; };
+      const moths = Array.from({ length:100 }, () => {
+        const type = pickType(), front = type === 'circle' || type === 'dart' || type === 'rest' ? true : R() < .6;
+        const big = R() < .11, sz = big ? (R() < .5 ? 3 : 4) : (R() < .7 ? 0 : 1) + (R() < .15 ? 1 : 0);
+        const T = { circle:[.4, 1.1, .3, .7, .2, .6, .9, 1.7], loop:[1.4, 3.6, .6, 1.6, .4, 1.2, .38, .8], drift:[4, 8, 1.5, 3, 1, 2.5, .14, .26],
+                    dart:[1, 2, .5, 1, .3, .8, .5, .9], rest:[1, 2.2, .4, 1, .3, .8, .4, .7] }[type];
+        const Ra = between(T[0], T[1]), Ry = between(T[2], T[3]), Rn = between(T[4], T[5]), w = between(T[6], T[7]) * (R() < .5 ? -1 : 1);
+        const Dn = between(.3, 1), Sw = type === 'loop' && R() < .5 ? between(1, 3) : 0, reach = Rn + Dn + .5;
+        const n0 = front ? Math.min(VN1 - 1, (type === 'circle' ? .3 : 0) + reach + Sw + (type === 'circle' ? expo(1.2) : expo(3.5)))
+                         : -Math.min(-VN0 - 1, reach + expo(2.6));
+        const a0 = Math.max(-VA + 2, Math.min(VA - 2, (R() + R() + R() - 1.5) * (type === 'circle' ? 6 : 9)));
+        const y0 = Math.max(VY0 + 2, Math.min(VY1 - 2, (R() + R() + R() - 1.5) * (type === 'circle' ? 3.5 : 6)));
+        const b = { type, a0, y0, n0, Ra, Ry, Rn, Dn, Sw, w, k:R() < .4 ? 2 : 1, p:Array.from({ length:7 }, () => R() * 6.3),
+                    fd:between(.04, .1), fs:between(.05, .11), ph:R() * 6.3, f:big ? between(5, 8) : 0, sz, bright:between(.7, 1.15), trail:[] };
+        if (type === 'dart'){                                          // a heading and a speed of its own, turning smoothly
+          b.pos = [a0, y0, n0]; b.hd = R() * 6.3; b.pt = (R() - .5) * .5; b.sp = between(1.6, 2.8); b.turn = 0; b.tp = R() * 99;
+        }
+        if (type === 'rest'){                                          // a place on the board's edge to settle on, now and then
+          const side = Math.floor(R() * 4), u = R() - .5;
+          b.spot = side < 2 ? [(side ? 1 : -1) * (BRD.fw / 2 + .15), u * BRD.fh, .15] : [u * BRD.fw, (side === 2 ? 1 : -1) * (BRD.fh / 2 + .15), .15];
+          b.state = R() < .5 ? 'sit' : 'fly'; b.until = between(1, 6); b.blend = b.state === 'sit' ? 1 : 0;
+        }
+        return b;
       });
       /* the light on a moth from the face: inverse square from a few points over the face, as it faces them (both sides lit) */
       const FS = []; for (const u of [-.4, 0, .4]) for (const v of [-.3, .3]) FS.push([u * BRD.fw, v * BRD.fh]);
       const lightAt = (a, y, n) => { let e = 0; for (const [fa, fy] of FS){ const da = a - fa, dy = y - fy, d2 = da * da + dy * dy + n * n + .5;
         e += Math.max(0, .25 + .75 * Math.abs(n) / Math.sqrt(d2)) / d2; } return e / FS.length * 20; };
-      /* where a moth is at time t (seconds of Animation), in the board's metres */
-      const at3 = (b, t) => {
-        const swoop = b.Sw ? b.Sw * Math.pow(.5 + .5 * Math.sin(b.fs * t + b.p[6]), 3) : 0;   // (mostly out, now and then in close)
+      /* a looping path at time t (seconds of Animation), in the board's metres */
+      const orbit = (b, t) => {
+        const swoop = b.Sw ? b.Sw * Math.pow(.5 + .5 * Math.sin(b.fs * t + b.p[6]), 3) : 0;
         const a = b.a0 + b.Ra * Math.sin(b.w * t + b.p[0]) + 1.2 * Math.sin(b.fd * t + b.p[3]);
         const y = b.y0 + b.Ry * Math.sin(b.k * b.w * t + b.p[1]) + .8 * Math.sin(b.fd * 1.3 * t + b.p[4]);
         const n = b.n0 + b.Rn * Math.cos(b.w * t + b.p[2]) + b.Dn * Math.sin(b.fd * .7 * t + b.p[5]) - Math.sign(b.n0) * swoop;
         return [a, y, n];
+      };
+      /* a darter: on along its heading; its turning drifts smoothly (two slow sines, no random steps), limited, and it turns
+         back toward home when it strays, and away from the face when it comes too close */
+      const dart = (b, dt, t) => {
+        const [a, y, n] = b.pos, da = b.a0 - a, dy = b.y0 - y, dn = b.n0 - n, far = Math.hypot(da, dy, dn);
+        let want = .9 * Math.sin(t * .7 + b.tp) + .5 * Math.sin(t * 1.9 + b.tp * 2);
+        if (far > 2.5){ const home = Math.atan2(dn, da); let d = home - b.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); want += d * 1.6; }
+        if (n < .6) want += (Math.cos(b.hd) > 0 ? 1 : -1) * 1.2;                        // (veer off the face)
+        b.turn += (Math.max(-1.6, Math.min(1.6, want)) - b.turn) * Math.min(1, dt * 2);
+        b.hd += b.turn * dt; b.pt += ((dy / 3) - b.pt) * Math.min(1, dt * .8);
+        const v = b.sp * (.8 + .2 * Math.sin(t * .5 + b.tp));
+        b.pos = [a + Math.cos(b.hd) * v * dt, y + Math.max(-.6, Math.min(.6, b.pt)) * v * dt, Math.max(.35, n + Math.sin(b.hd) * v * dt)];
+        return b.pos;
+      };
+      /* a rester: sits on its spot, then flies a loop and comes back to it (easing off and back on over a second and a half) */
+      const rest = (b, dt, t) => {
+        if ((b.until -= dt) <= 0){ if (b.state === 'sit'){ b.state = 'fly'; b.until = between(4, 9); } else { b.state = 'sit'; b.until = between(2, 7); } }
+        b.blend += ((b.state === 'sit' ? 1 : 0) - b.blend) * Math.min(1, dt * 1.4);
+        const o = orbit(b, t), e = b.blend * b.blend * (3 - 2 * b.blend);
+        return [o[0] + (b.spot[0] - o[0]) * e, o[1] + (b.spot[1] - o[1]) * e, o[2] + (b.spot[2] - o[2]) * e];
       };
       let mraf = 0, mlast = 0, mdead = false, mt = 0;
       function mframe(now){
@@ -636,26 +680,28 @@
         const dt = mlast ? Math.min(.06, (now - mlast) / 1000) : 0; mlast = now; mt += dt;
         mx.globalCompositeOperation = 'source-over'; mx.clearRect(0, 0, MW, MH);
         for (const b of moths){
-          const [a, y, n] = at3(b, mt), p = world(a, y, n), [px, py] = proj(p), x0 = px - MX0, y0 = py - MY0;
-          b.ph += b.f * dt * 6.283;
+          const [a, y, n] = b.type === 'dart' ? dart(b, dt, mt) : b.type === 'rest' ? rest(b, dt, mt) : orbit(b, mt);
+          const p = world(a, y, n), [px, py] = proj(p), x0 = px - MX0, y0 = py - MY0;
           const hid = inFace(x0, y0);
           if (hid && n <= 0){ b.trail.length = 0; continue; }           // (behind the board: it hides them)
           /* lit as it would be: pale where the light reaches it, fading into the mist with distance; in front of the face,
-             always a touch brighter than the face, with a faint glow (it's catching the face's light, close to) */
-          const e = lightAt(a, y, n), lit = hid ? 1 : Math.min(1, Math.pow(e, .55));
+             a touch brighter than the face, with a faint glow */
+          const e = lightAt(a, y, n), lit = hid ? 1 : Math.min(1, Math.pow(e, .55) * b.bright);
           const lev = hid ? 4 : Math.max(0, Math.min(4, Math.round(lit * 4.4 - .2)));
-          const al = (hid ? .95 : Math.min(1, .3 + lit)) * Math.exp(-(p[2] - BRD.zc + 20) / 160) * (.86 + .14 * Math.sin(b.ph));   // (the wing beat: a flicker)
+          const al = (hid ? (b.sz ? .95 : .5) : Math.min(1, .3 + lit)) * Math.exp(-(p[2] - BRD.zc + 20) / 160);   // (the tiniest are lost in the face's light)
           if (al < .04){ b.trail.length = 0; continue; }
-          const sz = Math.max(0, Math.min(3, Math.round((CAM.f * .055 / p[2]) * 1.6 - 1.2 + (b.Ra > 2 ? 1 : 0)))), ph = Math.floor((b.ph / Math.PI) % 3 + 3) % 3;
-          const spr = SPR[sz][ph][lev];
-          /* a short smear behind it, only on its quicker swoops (where it was a frame or two ago) */
+          /* the wing beat: on the bigger ones, the wings open and shut (a shape, a pixel or two); the small ones hold still */
+          let ph = 1;
+          if (b.f && !(b.type === 'rest' && b.blend > .9)){ b.ph += b.f * dt * 6.283; ph = Math.floor((b.ph / 2.0944) % 3 + 3) % 3; }
+          const spr = SPR[b.sz][ph][lev];
+          /* a short smear behind it, only when it's quick (where it was a frame or two ago) */
           b.trail.unshift([x0, y0]); if (b.trail.length > 3) b.trail.length = 3;
           const sp = b.trail.length > 1 ? Math.hypot(b.trail[0][0] - b.trail[1][0], b.trail[0][1] - b.trail[1][1]) / Math.max(dt, .01) : 0;
-          const tl = sp > 38 ? b.trail.length : 1;
-          if (hid || lit > .85){ mx.globalAlpha = al * (hid ? .5 : .3); mx.drawImage(GLOW, x0 - 6, y0 - 6); }   // (a faint glow round the bright ones)
+          const tl = sp > 50 ? b.trail.length : 1;
+          if (b.sz >= 2 && (hid || lit > .85)){ mx.globalAlpha = al * (hid ? .45 : .28); mx.drawImage(GLOW, x0 - 6, y0 - 6); }   // (a faint glow round the bigger bright ones)
           for (let k = tl - 1; k >= 0; k--){
             const [tx, ty] = b.trail[k]; mx.globalAlpha = al * (k ? .3 / k : 1);
-            mx.drawImage(spr, tx - 4, ty - 4);
+            mx.drawImage(spr, tx - 5, ty - 5);
           }
         }
         /* the photograph's grain, on the moths only */

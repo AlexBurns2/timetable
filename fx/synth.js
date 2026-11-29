@@ -1699,7 +1699,7 @@ async function build(canvas, kind, dark){
   let W = 2, H = 2, viewX = 0;
   const frame = () => {
     const a = W / H, k = clamp((a - .56) / (1.6 - .56), 0, 1), L = cams.L, P = cams.P, Wc = cams.W || L, kw = cams.W ? clamp((a - 1.78) / (2.8 - 1.78), 0, 1) : 0;      // W: a framing for a very wide window, if the scene has one
-    const own = look.cam ? look.cam(a) : null;
+    const own = window.__TEMPCAM || (look.cam ? look.cam(a) : null);
     const pos = i => own ? own.pos[i] : lerp(lerp(P.pos[i], L.pos[i], k), Wc.pos[i], kw), at = i => own ? own.at[i] : lerp(lerp(P.at[i], L.at[i], k), Wc.at[i], kw);
     camera.position.set(pos(0), pos(1), pos(2));
     camera.fov = own ? own.fov : lerp(lerp(P.fov, L.fov, k), Wc.fov, kw); camera.aspect = a;

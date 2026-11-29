@@ -5515,6 +5515,17 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
   test call `__suforest.timeAs('12:59')`). The moths: smooth loops and figure-eights round slowly drifting centres, some
   swooping in to the face and out, a few looping off into the dark; steady speeds under about 1.5 m/s; the wing beat a
   brightness flicker only; always pale, a touch brighter than the face in front of it, never dark.
+  Eighth pass (the owner: the clock "somehow STILL isn't centred, it must have something to do with the screen
+  resolution"; the moths "a bit too slow", "a bit like some kind of sparkling effect"). **The cause: the scrollbar.**
+  surreal.js placed the photo by `innerWidth`, but the photo and the live layers are drawn in the window less the
+  scrollbar (about 15 px on Windows), so everything live sat a scrollbar's width to the right; headless Chrome hides
+  scrollbars, which is why the tests passed. Now every place's live layer takes the same box the CSS draws the photo in,
+  and redraws when a scrollbar comes or goes (no resize event). Checked with real scrollbars at 13 widths (1280 to 3440),
+  three heights and DPR 1, 1.25, 1.5 and 2, on Home and the Theme finder: 104 cases, every one within a dot of even
+  (worst 0.79). The other places' live things (the light, the rockfall, the sphere's reflections) were off by the same
+  amount before. Moths: 100 in five kinds (tight circlers, wide loopers, darters, slow drifters, a few that settle on the
+  board's edge and fly off), 1.5 to 2 times faster (darters to about 2.8 m/s), about one in nine bigger with wings that
+  open and shut a pixel or two, no flicker on the small ones, the tiniest over the face fainter.
 - **Forum: votes to hide** (the owner, 29 November 2026): an open vote says "N more votes required" (`votesNeeded`: the
   hide count from the server less the YESes). At the top of the forum, under the notifications, a card for each open vote
   you can still answer (not your post, not one you've voted on: `renderVotes`, `#fvotes`): "Hide post? A vote by … on a
