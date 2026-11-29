@@ -5575,4 +5575,15 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
   refuses a copy on send.
 - The flagging from my branch (`flagScore`, notice to Alex) was dropped in the merge for 8.215's `noteFlag` /
   `settleFlag`, which does the same and also puts boards back.
-- Next free stamp: `20261127f` / v137.
+- Next free stamp: `20261127f` / v137 (taken by 8.217).
+
+## 8.217 Who's on each theme (version `20261127f`, `CACHE_VERSION` v137)
+
+- **Moderator page → Themes** (the owner, 29 November 2026: "I should be able to see exactly who is using each theme"):
+  each theme's row opens (a `<details>`, `.thdet`) to the people on it, by display name (with the year too if `SHOW_YEARS` is turned back on), the ones active
+  in the last 30 days first, then the rest dimmed with when they last synced (`.thwho`, `seenAgo`). The server already
+  read every synced row for the counts; `GET ?themes=1` (moderators only, `isAdmin`) now also reads `email` and answers
+  `who: { skin: [{ name, active, at }] }`, names through `displayNames` / `yearTags` as the boards do. No emails go to the
+  page and no extra call is made. Checked in the local preview (the mock now answers made-up "Test" names) in Plain,
+  Glass dark and on a phone.
+- Next free stamp: `20261127g` / v138.

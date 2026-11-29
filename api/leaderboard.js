@@ -442,14 +442,14 @@ export default async function handler(req, res) {
       return res.status(403).json({ error: "Only moderators can see this." });
     let rows, error;
     ({ data: rows, error } = await db.from("prefs")
-      .select('updated_at, skin:data->>"tt.skin", mode:data->>"tt.mode", glassanim:data->>"tt.glassanim", gameicons:data->>"tt.gameicons", tileicons:data->>"tt.tileicons", iconstyle:data->>"tt.iconstyle", iconcolour:data->>"tt.iconcolour", backdrop:data->"tt.custom"->>backdrop, zen:data->>"tt.zen", votes:data->"tt.themevotes"')
+      .select('email, updated_at, skin:data->>"tt.skin", mode:data->>"tt.mode", glassanim:data->>"tt.glassanim", gameicons:data->>"tt.gameicons", tileicons:data->>"tt.tileicons", iconstyle:data->>"tt.iconstyle", iconcolour:data->>"tt.iconcolour", backdrop:data->"tt.custom"->>backdrop, zen:data->>"tt.zen", votes:data->"tt.themevotes"')
       .limit(5000));
     if (error) {                                      // the keys couldn't be picked out: read the settings whole instead
       console.warn("themes (picked):", error.message);
-      ({ data: rows, error } = await db.from("prefs").select("updated_at, data").limit(5000));
+      ({ data: rows, error } = await db.from("prefs").select("email, updated_at, data").limit(5000));
       if (error) return res.status(502).json({ error: "Couldn't read the settings." });
       rows = rows.map(r => { const d = r.data || {}, s = v => v == null ? null : String(v);
-        return { updated_at: r.updated_at, skin: s(d["tt.skin"]), mode: s(d["tt.mode"]), glassanim: s(d["tt.glassanim"]), gameicons: s(d["tt.gameicons"]),
+        return { email: r.email, updated_at: r.updated_at, skin: s(d["tt.skin"]), mode: s(d["tt.mode"]), glassanim: s(d["tt.glassanim"]), gameicons: s(d["tt.gameicons"]),
                  tileicons: s(d["tt.tileicons"]), iconstyle: s(d["tt.iconstyle"]), iconcolour: s(d["tt.iconcolour"]), backdrop: s(d["tt.custom"] && d["tt.custom"].backdrop), zen: s(d["tt.zen"]),
                  votes: d["tt.themevotes"] || null }; });
     }
@@ -470,7 +470,19 @@ export default async function handler(req, res) {
       if (r.zen === "true") tally(flags.zen, "n", act);
     }
     const f = k => flags[k].n || { all: 0, active: 0 };
-    return res.status(200).json({ total: (rows || []).length, active,
+    /* who is on each theme (the owner, 29 November 2026: "in the moderator tab, I should be able to see exactly who is
+       using each theme"): each person's name as the boards show it, with their year, whether they were active in the last
+       30 days and when their settings last synced. Moderators only (checked above); names, not emails. */
+    const [whoNames, whoTags] = await Promise.all([displayNames(), yearTags()]);
+    const who = {};
+    for (const r of rows || []) {
+      if (!r.email) continue;
+      const e = String(r.email).toLowerCase(), k = r.skin || "plain";
+      (who[k] || (who[k] = [])).push({ name: withYear(withName(whoNames, e, nameFromEmail(e)), whoTags, e),
+        active: Date.parse(r.updated_at) > since, at: r.updated_at });
+    }
+    for (const k in who) who[k].sort((a, b) => (b.active - a.active) || String(a.name).localeCompare(String(b.name)));
+    return res.status(200).json({ total: (rows || []).length, active, who,
       skins: Object.entries(skins).map(([id, c]) => ({ id, ...c })).sort((a, b) => b.active - a.active || b.all - a.all),
       dark: f("dark"), glassAnim: f("glassAnim"), emoji: f("emoji"), accentIcons: f("accentIcons"), clouds: f("clouds"), zen: f("zen"),
       votes: themeVotes(rows) });                       // thumbs up and down per theme: moderators only

@@ -322,6 +322,99 @@ function parseGlb(T, buf){
 /* ═══════════════ the shaders ═══════════════ */
 const GLSL_HASH = 'float h21(vec2 p){ p = fract(p * vec2(233.34, 851.73)); p += dot(p, p + 23.45); return fract(p.x * p.y); }\n' +
   'float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + vec2(1., 1.)), f.x), f.y); }\n';
+/* ── the street's video shop (2026-11-29): the rooms behind its upstairs windows, the shop inside, and the shop's glass ──
+   ROOM: interior mapping. Each window is one flat pane; for each point of it the shader follows the line from the eye on into a
+   box of a room behind it (aO: the room's origin, the window's middle at floor level on the glass; aU: along the wall; aR: how far
+   the room reaches left and right of that, how deep it is, how high; aK: a seed, the room's kind, its blind or curtains, how far
+   drawn; aWin: the window's half width, its sill over the floor, its height), finds the wall, floor, ceiling or piece of furniture
+   it meets, and lights that from the room's lamp. Then a blind or curtains just behind the glass, then the glass: what it gives
+   back (the sky, the street lamp) by how slantwise it is seen. No textures, no lights: a few dozen sums a pixel. */
+const ROOM_V = 'attribute vec3 aO; attribute vec3 aU; attribute vec4 aR; attribute vec4 aK; attribute vec3 aWin;\n' +
+  'varying vec3 vW; varying vec3 vO; varying vec3 vU; varying vec4 vR; varying vec4 vK; varying vec3 vWin;\n' +
+  'void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vO = aO; vU = aU; vR = aR; vK = aK; vWin = aWin; gl_Position = projectionMatrix * viewMatrix * w; }';
+const ROOM_F = 'uniform vec3 uTV, uLamp, uLo, uHi, uNeon; uniform float uK;\n' +
+  'varying vec3 vW; varying vec3 vO; varying vec3 vU; varying vec4 vR; varying vec4 vK; varying vec3 vWin;\n' +
+  'float h1(float x){ return fract(sin(x * 127.1 + 31.7) * 43758.5453); }\n' +
+  'float sqw(float x, float duty){ float w = fwidth(x) + 1e-4, a = x - w * .5, b = x + w * .5;\n' +       /* stripes, averaged over the pixel (so slats far off grey out instead of crawling) */
+  '  return ((floor(b) * duty + min(fract(b), duty)) - (floor(a) * duty + min(fract(a), duty))) / w; }\n' +
+  'vec2 boxHit(vec3 p, vec3 ri, vec3 a, vec3 b, out vec3 nb){ vec3 t0 = (a - p) * ri, t1 = (b - p) * ri, tn = min(t0, t1), tx = max(t0, t1);\n' +
+  '  float n = max(max(tn.x, tn.y), tn.z), f = min(min(tx.x, tx.y), tx.z);\n' +
+  '  nb = n == tn.x ? vec3(-sign(ri.x), 0., 0.) : n == tn.y ? vec3(0., -sign(ri.y), 0.) : vec3(0., 0., -sign(ri.z)); return vec2(n, f); }\n' +
+  'void main(){\n' +
+  '  vec3 U = normalize(vU), I = normalize(cross(vec3(0., 1., 0.), U)), rel = vW - vO, p = vec3(dot(rel, U), rel.y, dot(rel, I));\n' +      /* p: here, in the room\'s own terms (x along the wall, y up, z into the room) */
+  '  vec3 dw = normalize(vW - cameraPosition), d = normalize(vec3(dot(dw, U), dw.y, max(dot(dw, I), .02)));\n' +
+  '  vec3 dd = vec3(abs(d.x) < 1e-4 ? 1e-4 : d.x, abs(d.y) < 1e-4 ? 1e-4 : d.y, d.z), ri = 1. / dd;\n' +
+  '  float sd = vK.x, kind = vK.y, cover = vK.z, amt = vK.w;\n' +
+  '  vec3 lo = vec3(-vR.x, 0., 0.), hi = vec3(vR.y, vR.w, vR.z), tf = max((lo - p) * ri, (hi - p) * ri);\n' +
+  '  float t = min(min(tf.x, tf.y), tf.z);\n' +
+  '  vec3 n = t == tf.x ? vec3(-sign(d.x), 0., 0.) : t == tf.y ? vec3(0., -sign(d.y), 0.) : vec3(0., 0., -1.), h = p + d * t;\n' +
+  /* its colours, by its seed: walls a muted rose or slate, a darker floor, a lighter ceiling */
+  '  vec3 wallC = mix(vec3(.24, .17, .21), vec3(.15, .16, .22), h1(sd * 7.1)) * (.8 + .4 * h1(sd * 3.3));\n' +
+  '  vec3 alb = n.y > .5 ? mix(vec3(.11, .06, .04), vec3(.07, .055, .09), h1(sd * 5.7)) : n.y < -.5 ? wallC * 1.1 : wallC * (n.z < -.5 ? 1. : .86);\n' +
+  '  if (abs(n.y) < .5 && h.y < .09) alb *= .45;\n' +      /* the skirting */
+  '  float pu = mix(lo.x + .55, hi.x - .55, h1(sd * 9.3)), hall = 0.;\n' +
+  '  if (n.z < -.5){ if (kind > 2.5 && kind < 3.5){ hall = step(abs(h.x - pu), .42) * step(h.y, 2.); }\n' +      /* the dim room: a way through, at the back, to a lit hall */
+  '    else if (abs(h.x - pu) < .32 && abs(h.y - 1.55) < .24) alb = abs(h.x - pu) < .27 && abs(h.y - 1.55) < .19 ? mix(vec3(.3, .1, .17), vec3(.08, .17, .26), h1(sd * 2.9)) : vec3(.025); }\n' +      /* or a picture on the wall */
+  /* furniture: something low against the back wall (a sofa, a bed, a sideboard), something tall against the side we see */
+  '  vec3 nb; float fu = mix(lo.x + 1., hi.x - 1., h1(sd * 4.1));\n' +
+  '  vec2 b1 = boxHit(p, ri, vec3(fu - .85, 0., hi.z - .8), vec3(fu + .85, .55 + .35 * h1(sd * 6.2), hi.z), nb);\n' +
+  '  if (b1.x < b1.y && b1.x > 0. && b1.x < t){ t = b1.x; n = nb; h = p + d * t; alb = mix(vec3(.11, .06, .08), vec3(.05, .07, .09), h1(sd * 8.4)); hall = 0.; }\n' +
+  '  vec2 b2 = boxHit(p, ri, vec3(lo.x, 0., hi.z * .3), vec3(lo.x + .42, 1.7 + .4 * h1(sd * 1.3), hi.z * .3 + .9), nb);\n' +
+  '  if (h1(sd * 12.7) > .35 && b2.x < b2.y && b2.x > 0. && b2.x < t){ t = b2.x; n = nb; h = p + d * t; alb = vec3(.06, .045, .06); hall = 0.; }\n' +
+  /* its light: 0 warm, from a lamp hanging from the ceiling; 1 cool, a lamp in the far corner; 2 pink; 3 only the hall\'s light; 4 none; 5 a television, in front of the sofa, its screen away from us */
+  '  vec3 Lp = vec3(mix(lo.x + .6, hi.x - .6, h1(sd * 2.2)), hi.y - .42, hi.z * .55), Lc = vec3(1., .5, .24);\n' +
+  '  if (kind > .5 && kind < 1.5){ Lp = vec3(hi.x - .5, 1.3, hi.z - .5); Lc = vec3(.36, .52, 1.); }\n' +
+  '  else if (kind > 1.5 && kind < 2.5){ Lc = vec3(1., .26, .55); }\n' +
+  '  else if (kind > 2.5 && kind < 3.5){ Lp = vec3(pu, 1.1, hi.z + .3); Lc = vec3(1., .5, .26) * .3; }\n' +
+  '  else if (kind > 3.5 && kind < 4.5){ Lc = vec3(0.); }\n' +
+  '  else if (kind > 4.5){ Lp = vec3(fu, .7, .7); Lc = uTV; }\n' +
+  '  vec3 q = Lp - h; float d2 = dot(q, q), nl = max(dot(n, q * inversesqrt(d2 + 1e-4)), 0.);\n' +
+  '  vec3 col = alb * (Lc * ((.12 + .88 * nl) * 3.2 / (1. + d2 * 1.1) + .035) + vec3(.004, .003, .008) * (1. + 2. * exp(-h.z)));\n' +      /* the lamp; a little of its light about the room; a little of the night through the window, near it */
+  '  col = mix(col, Lc * 1.6, hall);\n' +
+  '  if (kind < 2.5){ vec3 lp = Lp - p; float tl = dot(lp, d), dl2 = dot(lp, lp) - tl * tl; if (tl > 0. && tl < t) col += Lc * .7 * exp(-dl2 / .01); }\n' +      /* the lamp itself, where it is in sight */
+  /* a blind or curtains, just behind the glass, lit from behind by the room */
+  '  vec3 hc = p + d * (.1 / d.z); float cx = (hc.x + vWin.x) / (2. * vWin.x), cy = (hc.y - vWin.y) / vWin.z, cv = 0., op = .95;\n' +
+  '  vec3 fab = mix(vec3(.5, .4, .34), vec3(.42, .2, .3), h1(sd * 5.1));\n' +
+  '  if (cover > .5 && cover < 1.5){ cv = step(1. - amt, cx) * sqw(hc.x / .085, .8); }\n' +                         /* vertical blinds, drawn to one side */
+  '  else if (cover > 1.5 && cover < 2.5){ float e = amt * .5; cv = 1. - smoothstep(e - .02, e + .02, cx) + smoothstep(1. - e - .02, 1. - e + .02, cx);\n' +      /* curtains, one each side */
+  '    float k = hc.x * 36., f = clamp(1. - fwidth(k) * .4, 0., 1.); fab *= .8 + .2 * sin(k) * f; }\n' +
+  '  else if (cover > 2.5 && cover < 3.5){ cv = smoothstep(1. - amt - .01, 1. - amt + .01, cy); fab *= .9; }\n' +   /* a roller blind, part down */
+  '  else if (cover > 3.5){ cv = step(1. - amt, cy) * sqw(hc.y / .05, .82); op = .9; }\n' +                        /* venetian blinds, part down */
+  '  vec3 qc = Lp - vec3(hc.x, hc.y, .35); vec3 cc = fab * (Lc * 1.1 / (1. + dot(qc, qc) * .45) + uNeon * .012 + vec3(.005, .004, .009));\n' +
+  '  col = mix(col, cc, clamp(cv, 0., 1.) * op);\n' +
+  /* the glass: the sky in it, the street lamp, and the neon under the window caught low in it */
+  '  float F = .04 + .96 * pow(1. - d.z, 5.); vec3 rw = reflect(dw, -I); float el = rw.y;\n' +
+  '  vec3 env = el > 0. ? mix(uLo * .7, uHi, smoothstep(0., .12, el)) : mix(uLo * .18, vec3(.015, .008, .02), smoothstep(0., .1, -el));\n' +
+  '  env += uLo * .45 * exp(-el * el / .0015);\n' +
+  '  float ll = max(dot(rw, normalize(uLamp - vW)), 0.); env += vec3(1., .5, .22) * (8. * pow(ll, 1800.) + .3 * pow(ll, 60.));\n' +
+  '  col = col * (1. - F) * .92 + env * min(F * 2.2, 1.) + uNeon * .025 * exp(-max(p.y - vWin.y, 0.) * 5.);\n' +
+  '  gl_FragColor = vec4(col * uK, 1.); }';
+/* SHOP: the shop's inside, real geometry (aC: its colour; aE: x how much it is its own light, y 1 for the chequered floor), lit by
+   the strip lights (uL) in the shader: each light's falloff and the face's turn to it, and darker towards the floor */
+const SHOP_V = 'attribute vec3 aC; attribute vec3 aE; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying vec3 vE; varying vec2 vUv;\n' +
+  'void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normal; vC = aC; vE = aE; vUv = uv; gl_Position = projectionMatrix * viewMatrix * w; }';
+const SHOP_F = 'uniform vec3 uL[NL]; uniform vec3 uLC, uAmb; uniform float uK; uniform vec2 uTile; uniform sampler2D tMap;\n' +
+  'varying vec3 vW; varying vec3 vN; varying vec3 vC; varying vec3 vE; varying vec2 vUv;\n' +
+  'void main(){ vec3 n = normalize(vN), alb = vC;\n' +
+  '#ifdef TEX\n  alb *= texture2D(tMap, vUv / uTile).rgb;\n#endif\n' +
+  '  if (vE.y > .5){ vec2 c = floor(vW.xz / .5); alb *= mod(c.x + c.y, 2.) < .5 ? 1. : .5; }\n' +
+  '  vec3 L = vec3(0.);\n' +
+  '  for (int i = 0; i < NL; i++){ vec3 q = uL[i] - vW; float d2 = dot(q, q); L += (.15 + .85 * max(dot(n, q * inversesqrt(d2 + 1e-4)), 0.)) / (1. + d2 * .9); }\n' +
+  '  float ao = .42 + .58 * smoothstep(0., 1.2, vW.y);\n' +
+  '  gl_FragColor = vec4(alb * mix(uLC * L * ao + uAmb, vec3(1.), vE.x) * uK, 1.); }';
+/* GLASS: the shop's window and door. What it gives back by how slantwise it is seen (Fresnel): the sky, the bright line of the
+   horizon (the street's far end lies that way), the dark street below it, the cinema's neon; a little uneven, as glass is.
+   Drawn over the room behind it with premultiplied blending: what it gives back, and a little darkening */
+const GLASS_V = 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
+const GLASS_F = 'uniform vec3 uN, uLo, uHi, uCin, uCinC; uniform float uK; varying vec3 vW;\n' + GLSL_HASH +
+  'void main(){ vec3 dw = normalize(vW - cameraPosition); float c = max(dot(-dw, uN), 0.), F = .04 + .96 * pow(1. - c, 5.);\n' +
+  '  vec3 r = reflect(dw, uN); float el = r.y;\n' +
+  '  vec3 env = el > 0. ? mix(uLo, uHi, smoothstep(0., .4, el)) : mix(uLo * .25, vec3(.012, .007, .018), smoothstep(0., .08, -el));\n' +
+  '  env += uLo * .5 * exp(-el * el / .0012);\n' +
+  '  vec3 qc = uCin - vW; float az = atan(r.x, -r.z) - atan(qc.x, -qc.z); az = atan(sin(az), cos(az)); float ec = qc.y * inversesqrt(dot(qc.xz, qc.xz)), de = el - ec;\n' +
+  '  env += uCinC * exp(-az * az / .03 - de * de / .03) * .7;\n' +
+  '  float k = min(F * 1.9 * (.75 + .5 * vnoise(vW.zy * 2.3 + vW.x)), 1.);\n' +
+  '  gl_FragColor = vec4(env * k * uK, k + .08); }';
 /* the sky: three colours top to horizon, a haze on the horizon, the sun's glow, stars at night */
 const SKY_V = 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z = gl_Position.w; }';
 const SKY_F = 'uniform vec3 uTop, uMid, uHor, uGlow, uSun; uniform vec4 uHz; uniform float uStars, uSkyY;\nvarying vec3 vDir;\n' +
@@ -1200,84 +1293,231 @@ async function build(canvas, kind, dark){
         for (let i = 0; i < 18; i++){ const a = i / 18 * Math.PI * 2, x = low.c[0] + Math.cos(a) * rr, z = low.c[2] + Math.sin(a) * rr; if (FR && x > FR.at - .3) continue;
           const d = new T.Mesh(dot, dm); d.rotation.x = Math.PI / 2; d.position.set(x, SB.min.y - .012, z); scene.add(d); } } }
 
-    /* ── the video shop, built on the model's box for it: brick, pink neon along it, tall windows upstairs; downstairs a lit shop seen
-       through its window (shelves of tapes along the back, two stands, a counter), its name in blue script over it ── */
-    const ST = L.store;
+    /* ── the video shop, built on the model's box for it. Rebuilt 2026-11-29 after the owner: "The video rental store is also probably
+       the weakest element in the scene, the windows look flat and generally weird, the interior looks very odd. In the reference i
+       sent earlier, the windows are balanced in the composition much better". (The windows were rectangles painted on the brick,
+       the shop a lit board of book spines with a box in front.)
+         · The front is laid out in bays: a pier at each end and nB equal bays between. Over the shop, flats: a window in the middle
+           of each bay on each floor, an even grid. On the ground floor the door is in the far bay and the shop's window spans the
+           rest, centred under its blue script.
+         · An upstairs window is an opening in the brick: reveals DEEP deep, a stone sill, a frame with a mullion and a transom, and
+           behind the glass a room (ROOM_F, interior mapping: from where the eye is, each point of the glass works out which wall,
+           floor, ceiling or piece of furniture of a room behind it the line of sight meets, and lights it from the room's own lamp).
+           Rooms lit warm or cool, one pink, some dim or dark, one lit only by a television; blinds and curtains part drawn. The glass
+           gives back the sky and catches the street lamp.
+         · The shop is a real room behind real glass: shelves of tapes round its walls, racks of them running back from the window,
+           a counter by the door, lit genre boards, strip lights hanging from the ceiling, lit by those lights in its own shader
+           (SHOP_F). Its glass (GLASS_F) gives back the pink horizon and the cinema's neon.
+         · The owner the same day: "the right side of the image around the video rental is a bit too washed out, the focal point
+           is meant to be the sun". So the brick is darker, the neon thinner and dimmer and its light on the brick kept close to the
+           tube, no haze round the sign, the shop no brighter than its neon, its light on the pavement smaller. ── */
+    const ST = L.store, SHOPX = {};      /* SHOPX: what the street lamp and the car (below) want of the shop: its sign's place, the windows' lamp */
     if (ST){
-      const x0 = ST.x0, zA = ST.z0, BW = ST.z1 - ST.z0, BH = ST.y1, SD = ST.x1 - ST.x0, GF = Math.min(4.4, BH * .46), rb = rnd(7);
-      const fb = sheet(BW, BH, 40), NY = [GF + .34, BH - 1.2];
-      fb.R(0, 0, BW, BH, '#2a0e20'); bricks(fb, BW, BH, 5, '255,150,190', '0,0,0');
-      for (const yn of NY){                                 /* each neon line's light on the brick: strong close under it, a little over it (it used to reach nearly three metres down, at full strength: the whole wall was pink, and pale) */
-        fb.W(fb.g, 0, yn - 1.7, BW, 1.7, 'rgba(255,40,150,.42)', 'rgba(255,40,150,0)', true); fb.W(fb.g, 0, yn, BW, .7, 'rgba(255,40,150,0)', 'rgba(255,40,150,.22)', true);
-        fb.W(fb.ge, 0, yn - 1.7, BW, 1.7, 'rgba(255,30,140,.34)', 'rgba(255,30,140,0)', true); fb.W(fb.ge, 0, yn, BW, .7, 'rgba(255,30,140,0)', 'rgba(255,30,140,.18)', true);
-        fb.R(0, yn - .24, BW, .36, '#4a1f3e'); fb.W(fb.ge, 0, yn - .24, BW, .36, 'rgba(255,60,170,.4)', 'rgba(255,40,150,.22)', true); }
-      const win = (S, cx, y0, ww, wh, lit) => { const xx = cx - ww / 2;
-        S.R(xx - .2, y0 - .14, ww + .4, wh + .34, '#86627f'); S.R(xx, y0, ww, wh, '#0a0612', '');
-        if (lit){ S.W(S.g, xx + .06, y0 + .06, ww - .12, wh - .12, '#b3d6d4', '#5b8d92'); S.W(S.ge, xx + .06, y0 + .06, ww - .12, wh - .12, 'rgba(160,215,210,.3)', 'rgba(90,150,158,.2)');      // (dimmer: they were the palest things in the picture)
-          for (let k = 0; k < 9; k++){ const cxx = (xx + .1 + k * (ww - .2) / 9) * S.K, al = (.08 + rb() * .18).toFixed(2); for (const ctx of [S.g, S.ge]){ ctx.fillStyle = 'rgba(20,40,50,' + al + ')'; ctx.fillRect(cxx, S.ch - (y0 + wh - .06) * S.K, .05 * S.K, (wh - .12) * S.K); } } }
-        else S.W(S.g, xx + .06, y0 + .06, ww - .12, wh - .12, 'rgba(130,60,160,.55)', 'rgba(20,10,30,.2)');
-        S.R(cx - .035, y0, .07, wh, '#150c1c', ''); S.R(xx, y0 + wh * .62, ww, .06, '#150c1c', ''); };
-      const WY = GF + 1.15, WH = Math.max(1.6, Math.min(2.6, BH - GF - 2.9)), nW = Math.max(1, Math.round(BW / 3.1));
-      for (let i = 0; i < nW; i++) win(fb, (i + .5) * BW / nW, WY, 1.5, WH, [0, 1, 1, 1, 0][i % 5] === 1);
-      /* in the first of them (the one a 16 : 9 screen shows, at its right-hand edge) a dark room lit by a television: its light on
-         the glass, changing as the picture does (flick.tv, at the foot of this scene). The owner, 2026-11-23: "A flickering TV glow
-         in an upstairs window". (That window was lit, and the second, which only a wide screen shows, was dark: they swapped) */
-      { const cx = .5 * BW / nW, pw = 1.5 - .12, ph = WH - .12, K = 96, c = canvas(Math.round(pw * K), Math.round(ph * K)), x = c.getContext('2d'), w = c.width, h = c.height;
-        x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
-        const gr = x.createRadialGradient(w * .5, h * .8, 0, w * .5, h * .8, w * .95); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,.16)');
-        x.fillStyle = gr; x.fillRect(0, 0, w, h);                // brightest low down, where the set is (the canvas runs downwards); a wash over the rest of the room
-        const cg = x.createLinearGradient(0, 0, 0, h * .22); cg.addColorStop(0, 'rgba(255,255,255,.45)'); cg.addColorStop(1, 'rgba(255,255,255,0)'); x.globalCompositeOperation = 'lighter'; x.fillStyle = cg; x.fillRect(0, 0, w, h * .22); x.globalCompositeOperation = 'source-over';      // and on its ceiling
-        x.fillStyle = '#000'; x.fillRect(w / 2 - .035 * K, 0, .07 * K, h); x.fillRect(0, h - (WH * .62) * K, w, .06 * K);      // the window's own bars stay dark
-        flick.tv = wallAt(pw, ph, x0 - .02, WY + .06 + ph / 2, zA + cx, keep(new T.MeshBasicMaterial({ map:tex(c), color:new T.Color(.3, .4, .8), blending:T.AdditiveBlending, transparent:true, depthWrite:false, fog:false })), -Math.PI / 2);
-        flick.tv.renderOrder = 1.45; }
-      /* its ground floor: a dark painted front, pale piers, the shop's window and its door (openings: the shop is behind them) */
-      const DOOR = [.7, 1.95], SHOP = [2.55, BW - .75];
-      fb.R(0, 0, BW, GF, '#170a19', ''); fb.W(fb.g, 0, GF - 1.1, BW, 1.1, 'rgba(255,40,150,.3)', 'rgba(255,40,150,0)', true); fb.W(fb.ge, 0, GF - 1.1, BW, 1.1, 'rgba(255,30,140,.24)', 'rgba(255,30,140,0)', true);
-      for (const px of [.06, DOOR[1] + .14, BW - .66]){ fb.W(fb.g, px, 0, .46, GF, '#9a89ae', '#574a6b'); fb.R(px, 0, .07, GF, 'rgba(255,255,255,.14)'); fb.R(px + .38, 0, .08, GF, 'rgba(0,0,0,.3)'); }
-      fb.R(SHOP[0] - .12, .43, SHOP[1] - SHOP[0] + .24, 2.66, '#0d0712', ''); fb.R(DOOR[0] - .1, 0, DOOR[1] - DOOR[0] + .2, 2.72, '#0d0712', '');
-      fb.spot(fb.g, (SHOP[0] + SHOP[1]) / 2, GF - .55, 3.4, 'rgba(50,120,255,.36)'); fb.spot(fb.ge, (SHOP[0] + SHOP[1]) / 2, GF - .55, 3.2, 'rgba(40,110,255,.3)');      // the blue of its sign on the wall
-      { const lc = L.car || { z:8, len:4.3 }, la = lc.z + lc.len / 2 + .4 - zA;      // the street lamp across the pavement from it (below): its warmth on the brick
-        if (la > -2 && la < BW + 2){ fb.spot(fb.g, la, 5.6, 4.6, 'rgba(255,150,70,.2)'); fb.spot(fb.ge, la, 5.6, 4.4, 'rgba(255,140,60,.13)'); } }
-      fb.hole(SHOP[0], .55, SHOP[1] - SHOP[0], 2.42); fb.hole(DOOR[0], .04, DOOR[1] - DOOR[0], 2.58);
-      /* its end wall (towards us): brick, the neon carried round, two windows a floor */
-      const fe = sheet(SD, BH, 40); fe.R(0, 0, SD, BH, '#240c1c'); bricks(fe, SD, BH, 9, '255,150,190', '0,0,0');
-      for (const yn of NY){ fe.W(fe.g, 0, yn - 1.6, SD, 1.6, 'rgba(255,40,150,.36)', 'rgba(255,40,150,0)', true); fe.W(fe.ge, 0, yn - 1.6, SD, 1.6, 'rgba(255,30,140,.3)', 'rgba(255,30,140,0)', true); fe.R(0, yn - .24, SD, .36, '#4a1f3e'); fe.W(fe.ge, 0, yn - .24, SD, .36, 'rgba(255,60,170,.4)', 'rgba(255,40,150,.22)', true); }
-      win(fe, SD * .3, WY, 1.3, WH, false); win(fe, SD * .72, WY, 1.3, WH, true); fe.R(0, 0, SD, GF, '#170a19', ''); fe.W(fe.g, 0, GF - 1.1, SD, 1.1, 'rgba(255,40,150,.26)', 'rgba(255,40,150,0)', true);
-      boxAt(SD, BH, BW, x0 + SD / 2, BH / 2, zA + BW / 2, [plain, fb.mat({ alphaTest:.5 }), roofM, roofM, fe.mat(), plain]);
-      for (const yn of NY){ tube(V(x0 - .14, yn, zA + .1), V(x0 - .14, yn, zA + BW + .14), PINK, 2.7, .07); tube(V(x0 - .14, yn, zA + BW + .14), V(x0 + SD - .1, yn, zA + BW + .14), PINK, 2.7, .07); }
-      /* the shop inside: its own light, five metres deep. Shelves of tapes: rows of spines. A lavender room, and no brighter than
-         the neon outside it. (It was a bright, cool white: the walls behind the shelves were the palest, largest thing in the
-         picture. The owner's second review, 2026-11-23: "the hottest thing in the scene and compete with the car. Tinting them
-         toward pale pink or lavender, or lowering their exposure, keeps the glow without making them a focal point".) */
-      const spines = (S, x00, y00, ww, hh2, rows) => { const cols = ['#ff4f9a', '#35d6e8', '#ffd84a', '#7a5cff', '#f4f0ff', '#ff7a3a', '#2a2a40', '#3aa0ff'];
-        S.R(x00, y00, ww, hh2, '#191326'); const rh = hh2 / rows;
-        for (let r2 = 0; r2 < rows; r2++){ S.R(x00, y00 + r2 * rh, ww, .04, '#0c0914'); for (let sx = x00 + .03; sx < x00 + ww - .06;){ const sw = .028 + rb() * .03, sh2 = rh * (.7 + rb() * .18); if (rb() < .9){ S.R(sx, y00 + r2 * rh + .05, sw, sh2, cols[(rb() * cols.length) | 0]); if (rb() < .5) S.R(sx, y00 + r2 * rh + .05 + sh2 * .62, sw, sh2 * .12, 'rgba(255,255,255,.75)'); } sx += sw + .006; } } };
-      const RD = Math.min(5, SD - .5), RH = Math.min(3.25, GF - .6), rx0 = x0 + .03, rx1 = x0 + RD, rw = BW - .24, rz = zA + .12;
-      const sb = sheet(rw, RH, 64); sb.W(sb.g, 0, 0, rw, RH, '#d6c9ee', '#9f8fcb'); spines(sb, .25, .15, rw - .5, 1.95, 5); sb.R(.25, 2.25, rw - .5, .42, '#1d1740'); for (let i = 0; i < 5; i++) sb.W(sb.g, .45 + i * (rw - .9) / 5, 2.3, (rw - .9) / 5 - .2, .32, ['#ff5fb0', '#39d0e6', '#ffd24a', '#8a6cff', '#ff8a4a'][i], '#eadcff');
-      const ss = sheet(RD, RH, 64); ss.W(ss.g, 0, 0, RD, RH, '#cbbfe8', '#9686c2'); spines(ss, .2, .15, RD - .4, 1.95, 5);
-      const sf = sheet(RD, rw, 32); for (let ix = 0; ix * .5 < RD; ix++) for (let iz = 0; iz * .5 < rw; iz++) sf.R(ix * .5, iz * .5, .5, .5, (ix + iz) % 2 ? '#d3c6ec' : '#7668ab');
-      const sc2 = sheet(RD, rw, 32); sc2.R(0, 0, RD, rw, '#b9abd8'); for (let iz = .9; iz < rw; iz += 1.7) sc2.R(.5, iz, RD - 1, .22, '#fbeaf8');
-      faceSt(wallAt(rw, RH, rx1, RH / 2, rz + rw / 2, sb.lit(.86), 0));
-      wallAt(RD, RH, (rx0 + rx1) / 2, RH / 2, rz, ss.lit(.8), 0); wallAt(RD, RH, (rx0 + rx1) / 2, RH / 2, rz + rw, ss.lit(.8), Math.PI);
-      { const g = keep(new T.PlaneGeometry(RD, rw)); g.rotateX(-Math.PI / 2); const m = new T.Mesh(g, sf.lit(.78)); m.position.set((rx0 + rx1) / 2, .03, rz + rw / 2); scene.add(m);
-        const g2 = keep(new T.PlaneGeometry(RD, rw)); g2.rotateX(Math.PI / 2); const m2 = new T.Mesh(g2, sc2.lit(1.1)); m2.position.set((rx0 + rx1) / 2, RH, rz + rw / 2); scene.add(m2); }
-      { const gs = sheet(2.4, 1.5, 64); spines(gs, 0, 0, 2.4, 1.5, 4); const gm = gs.lit(1.1), top = keep(new T.MeshBasicMaterial({ color:'#2a2440', fog:false }));      /* two stands of tapes, and the counter */
-        for (const [gx, ga] of [[1.55, SHOP[0] + 1.5], [3.0, SHOP[0] + 3.3]]) if (ga + 1.2 < BW) boxAt(.5, 1.5, 2.4, x0 + gx, .78, zA + ga + 1.2, [gm, gm, top, top, top, top]);
-        boxAt(.7, 1.05, 1.7, x0 + 2.1, .55, zA + (DOOR[0] + DOOR[1]) / 2 + .1, keep(new T.MeshBasicMaterial({ color:'#3b2f66', fog:false }))); boxAt(.34, .3, .4, x0 + 2.1, 1.22, zA + DOOR[1] - .1, keep(new T.MeshBasicMaterial({ color:'#d9cbf2', fog:false }))); }
-      /* the window's glass and its frames; the door's */
-      const gm2 = std({ color:'#0c0a18', roughness:.5, metalness:.1, transparent:true, opacity:.2, depthWrite:false }), fr2 = std({ color:'#0b0810', roughness:.4, metalness:.6 });
-      const pane = (a0, a1, y0, y1, ups) => { const m = wallAt(a1 - a0, y1 - y0, x0 - .01, (y0 + y1) / 2, zA + (a0 + a1) / 2, gm2, -Math.PI / 2); m.renderOrder = 1.4;
-        for (let i = 0; i <= ups; i++) boxAt(.07, y1 - y0, .07, x0 - .03, (y0 + y1) / 2, zA + a0 + (a1 - a0) * i / ups, fr2); boxAt(.07, .07, a1 - a0, x0 - .03, y1, zA + (a0 + a1) / 2, fr2); boxAt(.07, .07, a1 - a0, x0 - .03, y0, zA + (a0 + a1) / 2, fr2); };
-      pane(SHOP[0], SHOP[1], .55, 2.97, Math.max(2, Math.round((SHOP[1] - SHOP[0]) / 1.9))); pane(DOOR[0], DOOR[1], .04, 2.62, 1);
-      /* its name in blue script over the window (our wording); OPEN in red inside the glass */
-      const sw2 = Math.min(5.2, SHOP[1] - SHOP[0] + .6);
-      faceSt(sign(sw2, 1.9, [{ t:'Video', size:1.12, y:.18, x:-.3, font:SCRIPT, style:'italic 700', fill:true }, { t:'rental', size:.5, y:-.58, x:1.25, font:SCRIPT, style:'italic 700', fill:true }], { color:'#1f72ff', k:1.45 })).position.set(x0 - .2, GF - .5, zA + (SHOP[0] + SHOP[1]) / 2);      // (k: it was 2.2. "Turn down the brightness of the cursive sign too")
-      flick.open = faceSt(sign(1.1, .95, [{ t:'OPEN', size:.36, y:.17, lw:.09 }, { t:'late', size:.3, y:-.22, lw:.09 }], { color:'#ff4058', k:2.3 })); flick.open.position.set(x0 + .12, 2.2, zA + SHOP[0] + .75);
-      { const h = halo(V(x0 - .5, GF - .5, zA + (SHOP[0] + SHOP[1]) / 2), [.12, .32, 1], 1, .1); h.scale.set(8, 4.4, 1); }      // (the haze round its sign, as round the cinema's)
-      pool(x0 - 2.6, .012, zA + (SHOP[0] + SHOP[1]) / 2, 6.5, BW * .95, [.74, .72, 1], .34); lightAt('#cdbfff', 20, V(x0 - 1.4, 1.9, zA + (SHOP[0] + SHOP[1]) / 2), 13);
+      const x0 = ST.x0, zA = ST.z0, BW = ST.z1 - ST.z0, BH = ST.y1, SD = ST.x1 - ST.x0;
+      const GF = Math.min(4.2, BH * .44), PAR = .4, nF = Math.max(1, Math.round((BH - GF - PAR) / 2.75)), FH = (BH - GF - PAR) / nF;      /* the shop's storey; floors of flats over it */
+      const PIER = .45, nB = Math.max(2, Math.round((BW - 2 * PIER) / 2.1)), BAY = (BW - 2 * PIER) / nB, bayC = i => PIER + BAY * (i + .5);
+      const WW = Math.min(1.15, BAY * .56), SILL = .72, WH = Math.min(1.6, FH - 1.1), DEEP = .2, GW = DEEP - .03;      /* a window: width, its sill over the floor, height; its reveal's depth; where its glass stands */
+      const NY = Array.from({ length:nF }, (_, k) => GF + k * FH + .26);      /* the neon: along each floor's line, under its windows (as the picture's) */
+      const DOOR = [bayC(0) - .5, bayC(0) + .5], SHOP = [PIER + BAY + .2, BW - PIER - .2], shopC = (SHOP[0] + SHOP[1]) / 2, RISE = .5, GH = 3.0, GLW = .14;      /* the door; the shop's window, its glass from RISE to GH, set GLW back */
+      const signY = (GH + NY[0]) / 2 + .02;
+      SHOPX.sign = V(x0 - .2, signY, zA + shopC);
+      const P = (o, U, I) => (s, y, w) => [o[0] + U[0] * s + I[0] * w, y, o[2] + U[2] * s + I[2] * w];
+      const FRONT = { o:[x0, 0, zA], U:[0, 0, 1], I:[1, 0, 0] }, END = { o:[x0, 0, zA + BW], U:[1, 0, 0], I:[0, 0, -1] };      /* the two walls we see: the front (to the street) and the end (towards us) */
+      FRONT.P = P(FRONT.o, FRONT.U, FRONT.I); END.P = P(END.o, END.U, END.I);
+      const TUBES = NY.flatMap(yn => [[[x0 - .14, yn, zA + .1], [x0 - .14, yn, zA + BW + .14]], [[x0 - .14, yn, zA + BW + .14], [x0 + SD - .1, yn, zA + BW + .14]]]);
+      /* ── geometry from boxes and quads, gathered into arrays and made into one mesh a material ── */
+      const bag = () => ({ P:[], N:[], C:[], E:[], UV:[] });
+      const quadTo = (G, a, b, c, d, n, col, em, uv) => {
+        const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], cr = cross(e1, e2);
+        if (cr[0] * n[0] + cr[1] * n[1] + cr[2] * n[2] < 0){ const t = b; b = d; d = t; if (uv) uv = [uv[0], uv[3], uv[2], uv[1]]; }      /* wound to face where n points */
+        const q4 = [a, b, c, d], u4 = uv || [[0, 0], [1, 0], [1, 1], [0, 1]];
+        for (const i of [0, 1, 2, 0, 2, 3]){ const q = q4[i], cc = typeof col === 'function' ? col(q, n) : col, ee = typeof em === 'function' ? em(q, n) : em || [0, 0, 0];
+          G.P.push(q[0], q[1], q[2]); G.N.push(n[0], n[1], n[2]); G.C.push(cc[0], cc[1], cc[2]); G.E.push(ee[0], ee[1], ee[2]); G.UV.push(u4[i][0], u4[i][1]); } };
+      /* a box between two corners (world, axis-aligned); faces: which of +x -x +y -y +z -z to make (default all). Texture coordinates in metres */
+      const boxTo = (G, a, b, col, em, faces) => { const [ax, ay, az] = a, [bx, by, bz] = b, f = faces || 'XxYyZz';
+        if (f.includes('X')) quadTo(G, [bx, ay, az], [bx, ay, bz], [bx, by, bz], [bx, by, az], [1, 0, 0], col, em, [[az, ay], [bz, ay], [bz, by], [az, by]]);
+        if (f.includes('x')) quadTo(G, [ax, ay, bz], [ax, ay, az], [ax, by, az], [ax, by, bz], [-1, 0, 0], col, em, [[bz, ay], [az, ay], [az, by], [bz, by]]);
+        if (f.includes('Y')) quadTo(G, [ax, by, az], [bx, by, az], [bx, by, bz], [ax, by, bz], [0, 1, 0], col, em, [[ax, az], [bx, az], [bx, bz], [ax, bz]]);
+        if (f.includes('y')) quadTo(G, [ax, ay, bz], [bx, ay, bz], [bx, ay, az], [ax, ay, az], [0, -1, 0], col, em, [[ax, bz], [bx, bz], [bx, az], [ax, az]]);
+        if (f.includes('Z')) quadTo(G, [ax, ay, bz], [bx, ay, bz], [bx, by, bz], [ax, by, bz], [0, 0, 1], col, em, [[ax, ay], [bx, ay], [bx, by], [ax, by]]);
+        if (f.includes('z')) quadTo(G, [bx, ay, az], [ax, ay, az], [ax, by, az], [bx, by, az], [0, 0, -1], col, em, [[bx, ay], [ax, ay], [ax, by], [bx, by]]); };
+      const boxL = (G, W, s0, s1, y0, y1, w0, w1, col, em, faces) => { const a = W.P(s0, y0, w0), b = W.P(s1, y1, w1);      /* a box in a wall's own terms: along it, up, into it */
+        boxTo(G, [Math.min(a[0], b[0]), y0, Math.min(a[2], b[2])], [Math.max(a[0], b[0]), y1, Math.max(a[2], b[2])], col, em, faces); };
+      const mesh = (G, m, extra) => { const g = keep(new T.BufferGeometry()); g.setAttribute('position', new T.Float32BufferAttribute(G.P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(G.N, 3));
+        g.setAttribute('aC', new T.Float32BufferAttribute(G.C, 3)); g.setAttribute('aE', new T.Float32BufferAttribute(G.E, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(G.UV, 2));
+        if (extra) for (const k in extra) g.setAttribute(k, new T.Float32BufferAttribute(extra[k][0], extra[k][1]));
+        g.computeBoundingSphere(); const o = new T.Mesh(g, m); scene.add(o); return o; };
+      /* the light baked into what is built on the front (reveals, sills, frames, piers): the pink tubes', close to them, and the blue
+         sign's. Real lights would cost too much for a dozen tubes; these do not move */
+      const segD2 = (q, a, b) => { const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], aq = [q[0] - a[0], q[1] - a[1], q[2] - a[2]], t = clamp((ab[0] * aq[0] + ab[1] * aq[1] + ab[2] * aq[2]) / (ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2]), 0, 1);
+        const c = [a[0] + ab[0] * t - q[0], a[1] + ab[1] * t - q[1], a[2] + ab[2] * t - q[2]]; return c; };
+      const bake = (q, n) => { let r = 0, g = 0, b = 0;
+        for (const [a, b2] of TUBES){ const c = segD2(q, a, b2), d2 = c[0] * c[0] + c[1] * c[1] + c[2] * c[2], f = (.25 + .75 * Math.max(0, (c[0] * n[0] + c[1] * n[1] + c[2] * n[2]) / Math.sqrt(d2 + 1e-4))) * (1.1 * Math.exp(-d2 * 4.5) + .05 / (1 + d2 * 2)) * .2;
+          r += f; g += f * .03; b += f * .4; }
+        const s = SHOPX.sign, dx = s.x - q[0], dy = s.y - q[1], dz = s.z - q[2], d2 = dx * dx + dy * dy + dz * dz, f = Math.max(0, (dx * n[0] + dy * n[1] + dz * n[2]) / Math.sqrt(d2 + 1e-4)) * Math.exp(-d2 / 1.6) * .07;
+        return [r + f * .1, g + f * .3, b + f]; };
+
+      /* ── the brick: a painted front (sheet: the colours, and what glows) on the model's box, with openings cut for the windows ── */
+      const fb = sheet(BW, BH, 44), fe = sheet(SD, BH, 44);
+      for (const [S, w] of [[fb, BW], [fe, SD]]){
+        S.R(0, 0, w, BH, '#1a0915'); bricks(S, w, BH, S === fb ? 5 : 9, '255,140,190', '0,0,0');      /* darker than it was (#2a0e20): the owner found this side washed out */
+        for (const yn of NY){ S.W(S.g, 0, yn - .75, w, .75, 'rgba(255,40,150,.26)', 'rgba(255,40,150,0)', true); S.W(S.g, 0, yn, w, .4, 'rgba(255,40,150,0)', 'rgba(255,40,150,.14)', true);
+          S.W(S.ge, 0, yn - .75, w, .75, 'rgba(255,30,140,.2)', 'rgba(255,30,140,0)', true); S.W(S.ge, 0, yn, w, .4, 'rgba(255,30,140,0)', 'rgba(255,30,140,.1)', true);
+          S.R(0, yn - .08, w, .16, '#24101f', ''); }      /* (each tube's light kept within the floor it lights: it used to reach three metres down at full strength, and the whole wall was pale pink) */
+        S.W(S.g, 0, BH - .9, w, .9, 'rgba(0,0,0,0)', 'rgba(0,0,0,.35)'); }      /* the parapet, out of the neon's reach, darker */
+      const lintel = (S, cx, y) => { S.R(cx - WW / 2 - .1, y, WW + .2, .22, '#241019'); for (let x = cx - WW / 2 - .1; x < cx + WW / 2 + .1; x += .075) S.R(x, y, .012, .22, 'rgba(0,0,0,.45)'); };      /* a soldier course over each window */
+      for (let k = 0; k < nF; k++){ const y0 = GF + k * FH + SILL;
+        for (let i = 0; i < nB; i++){ lintel(fb, bayC(i), y0 + WH); fb.hole(bayC(i) - WW / 2, y0, WW, WH); }
+        for (const s of [SD * .3, SD * .72]){ lintel(fe, s, y0 + WH); fe.hole(s - WW / 2, y0, WW, WH); } }
+      fb.spot(fb.g, shopC, signY, 2.2, 'rgba(40,100,255,.2)'); fb.spot(fb.ge, shopC, signY, 2, 'rgba(40,100,255,.14)');      /* the blue of its sign on the brick round it, kept close */
+      { const lc = L.car || { z:8, len:4.3 }, la = lc.z + lc.len / 2 + .4 - zA;      /* the street lamp across the pavement (below): its warmth on the brick */
+        if (la > -2 && la < BW + 2){ fb.spot(fb.g, la, 5.6, 4.2, 'rgba(255,150,70,.15)'); fb.spot(fb.ge, la, 5.6, 4, 'rgba(255,140,60,.09)'); } }
+      fb.hole(SHOP[0], 0, SHOP[1] - SHOP[0], GH + .12); fb.hole(DOOR[0], 0, DOOR[1] - DOOR[0], 2.62);
+      fe.R(0, 0, SD, GF, '#130810', '');
+      boxAt(SD, BH, BW, x0 + SD / 2, BH / 2, zA + BW / 2, [plain, fb.mat({ alphaTest:.5 }), roofM, roofM, fe.mat({ alphaTest:.5 }), plain]);
+      for (const yn of NY){ tube(V(x0 - .14, yn, zA + .1), V(x0 - .14, yn, zA + BW + .14), PINK, 2.0, .055); tube(V(x0 - .14, yn, zA + BW + .14), V(x0 + SD - .1, yn, zA + BW + .14), PINK, 2.0, .055); }      /* (thinner and dimmer: 7 cm at 2.7) */
+
+      /* ── what is built on the front: reveals, sills and frames of the windows, the shop's piers, stall riser and frames, the
+         cornice. One mesh, its colours and its baked light per corner (trimM) ── */
+      const FT = bag(), stone = [.1, .075, .11], brickR = [.085, .035, .06], frameC = [.035, .025, .04], WIN = { aO:[], aU:[], aR:[], aK:[], aWin:[] }, RG = bag();
+      /* the windows' rooms: [kind, cover, how far drawn]. kind: 0 warm, 1 cool, 2 pink, 3 dim (only the hall's light), 4 dark, 5 a television.
+         cover: 0 none, 1 vertical blinds, 2 curtains, 3 a roller blind, 4 venetian blinds. Floor by floor from the shop up, bay by bay from the far end */
+      const ROOMS = [[[5, 0, 0], [0, 1, .55], [4, 2, .5], [1, 2, .35]], [[0, 3, .4], [3, 4, .45], [2, 1, .4], [4, 0, 0]], [[1, 2, .4], [0, 3, .3], [4, 2, .6], [3, 0, 0]]];
+      const ENDR = [[[4, 2, .5], [0, 2, .45]], [[3, 0, 0], [1, 3, .3]], [[0, 4, .4], [4, 0, 0]]];
+      const opening = (W, cx, fl, room, seed) => { const s0 = cx - WW / 2, s1 = cx + WW / 2, y0 = fl + SILL, y1 = y0 + WH, Q = W.P, U = W.U, I = W.I, nU = U, nD = [-U[0], 0, -U[2]];
+        quadTo(FT, Q(s0, y0, 0), Q(s0, y0, DEEP), Q(s0, y1, DEEP), Q(s0, y1, 0), nU, brickR, bake);      /* the reveals: the two sides and the head */
+        quadTo(FT, Q(s1, y0, 0), Q(s1, y0, DEEP), Q(s1, y1, DEEP), Q(s1, y1, 0), nD, brickR, bake);
+        quadTo(FT, Q(s0, y1, 0), Q(s1, y1, 0), Q(s1, y1, DEEP), Q(s0, y1, DEEP), [0, -1, 0], brickR, bake);
+        boxL(FT, W, s0 - .1, s1 + .1, y0 - .07, y0, -.07, DEEP, stone, bake);      /* the sill, standing a little proud of the wall */
+        const fw = .055, fz0 = GW - .035, fz1 = GW + .03, ty = y0 + WH * .68;
+        boxL(FT, W, s0, s0 + fw, y0, y1, fz0, fz1, frameC, bake); boxL(FT, W, s1 - fw, s1, y0, y1, fz0, fz1, frameC, bake);
+        boxL(FT, W, s0, s1, y1 - fw, y1, fz0, fz1, frameC, bake); boxL(FT, W, s0, s1, y0, y0 + fw, fz0, fz1, frameC, bake);
+        boxL(FT, W, cx - .022, cx + .022, y0, y1, fz0 - .01, fz1, frameC, bake); boxL(FT, W, s0, s1, ty - .022, ty + .022, fz0 - .01, fz1, frameC, bake);      /* a mullion and a transom */
+        /* the glass, and the room behind it (ROOM_F): its origin (the window's middle, at the floor, on the glass), its size (to the
+           left and right of the window's middle, how deep, how high), and what it is */
+        const r = rnd(seed), uL = BAY * (.45 + r() * .55), uR = BAY * (.45 + r() * .55), rd = 3.1 + r() * 1.1, rh = FH - .3;
+        const o = Q(cx, fl, GW), at = [[s0, y0], [s1, y0], [s1, y1], [s0, y1]];
+        quadTo(RG, Q(s0, y0, GW), Q(s1, y0, GW), Q(s1, y1, GW), Q(s0, y1, GW), [-I[0], 0, -I[2]], [0, 0, 0], null);
+        for (let i = 0; i < 6; i++){ WIN.aO.push(...o); WIN.aU.push(...U); WIN.aR.push(uL, uR, rd, rh); WIN.aK.push(r(), room[0], room[1], room[2]); WIN.aWin.push(WW / 2, SILL, WH); } };
+      for (let k = 0; k < nF; k++){ const fl = GF + k * FH, rk = ROOMS[k % ROOMS.length], ek = ENDR[k % ENDR.length];
+        for (let i = 0; i < nB; i++) opening(FRONT, bayC(i), fl, rk[i % rk.length], 31 + k * 7 + i);
+        [SD * .3, SD * .72].forEach((s, i) => opening(END, s, fl, ek[i], 71 + k * 7 + i)); }
+      /* the cornice: a dark band standing out along the top, front and end */
+      boxTo(FT, [x0 - .16, BH - .34, zA - .02], [x0, BH, zA + BW + .16], [.04, .028, .045], bake); boxTo(FT, [x0 - .16, BH - .34, zA + BW], [x0 + SD, BH, zA + BW + .16], [.04, .028, .045], bake);
+      boxTo(FT, [x0 - .1, BH - .42, zA - .02], [x0, BH - .34, zA + BW + .1], [.02, .014, .022], bake);
+      /* the ground floor: a pier at each end, the shop's window (a stall riser under it, a frame, mullions under the upstairs piers, a
+         transom), the door (recessed, glazed), the reveals of both */
+      const piers = [[0, PIER], [BW - PIER, BW]], pierC = [.075, .05, .085];
+      for (const [a, b] of piers) boxL(FT, FRONT, a, b, 0, GF - .1, -.09, 0, pierC, bake, 'xYZz');
+      boxL(FT, FRONT, piers[0][0] - .04, piers[0][1] + .04, GF - .1, GF - .02, -.12, 0, stone, bake); boxL(FT, FRONT, piers[1][0] - .04, piers[1][1] + .04, GF - .1, GF - .02, -.12, 0, stone, bake);      /* their capitals */
+      { const Q = FRONT.P, [s0, s1] = SHOP, top = GH + .12;
+        quadTo(FT, Q(s0, 0, 0), Q(s0, 0, GLW), Q(s0, top, GLW), Q(s0, top, 0), [0, 0, 1], brickR, bake); quadTo(FT, Q(s1, 0, 0), Q(s1, 0, GLW), Q(s1, top, GLW), Q(s1, top, 0), [0, 0, -1], brickR, bake);
+        quadTo(FT, Q(s0, top, 0), Q(s1, top, 0), Q(s1, top, GLW), Q(s0, top, GLW), [0, -1, 0], brickR, bake);
+        boxL(FT, FRONT, s0, s1, 0, RISE, .03, GLW + .02, [.03, .018, .035], bake);                  /* the stall riser */
+        boxL(FT, FRONT, s0 - .03, s1 + .03, RISE, RISE + .05, -.04, GLW + .02, stone, bake);           /* and its sill */
+        const fz0 = GLW - .05, fz1 = GLW + .03;
+        boxL(FT, FRONT, s0, s1, GH, top, fz0, fz1, frameC, bake); boxL(FT, FRONT, s0, s0 + .07, RISE, GH, fz0, fz1, frameC, bake); boxL(FT, FRONT, s1 - .07, s1, RISE, GH, fz0, fz1, frameC, bake);
+        boxL(FT, FRONT, s0, s1, 2.5, 2.55, fz0, fz1, frameC, bake);                                     /* the transom */
+        for (let i = 1; i < nB - 1; i++){ const m = PIER + BAY * (i + 1); boxL(FT, FRONT, m - .04, m + .04, RISE, GH, fz0, fz1, frameC, bake); } }      /* mullions, under the upstairs piers */
+      { const Q = FRONT.P, [s0, s1] = DOOR, top = 2.62, dz = GLW + .1;
+        quadTo(FT, Q(s0, 0, 0), Q(s0, 0, dz), Q(s0, top, dz), Q(s0, top, 0), [0, 0, 1], brickR, bake); quadTo(FT, Q(s1, 0, 0), Q(s1, 0, dz), Q(s1, top, dz), Q(s1, top, 0), [0, 0, -1], brickR, bake);
+        quadTo(FT, Q(s0, top, 0), Q(s1, top, 0), Q(s1, top, dz), Q(s0, top, dz), [0, -1, 0], brickR, bake);
+        boxL(FT, FRONT, s0, s1, 2.42, top, dz - .05, dz + .02, frameC, bake);                        /* the door's frame and the door: its stiles, a kick plate, a bar */
+        boxL(FT, FRONT, s0, s0 + .1, 0, 2.42, dz - .05, dz + .02, frameC, bake); boxL(FT, FRONT, s1 - .1, s1, 0, 2.42, dz - .05, dz + .02, frameC, bake);
+        boxL(FT, FRONT, s0, s1, 0, .32, dz - .05, dz + .02, frameC, bake); boxL(FT, FRONT, s0 + .16, s1 - .16, 1.02, 1.06, dz - .09, dz - .05, [.12, .1, .13], bake); }
+      const trimM = std({ roughness:.8, side:T.DoubleSide }); trimM.userData.envK = [.08, .08];
+      trimM.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec3 aE; varying vec3 vTC; varying vec3 vTE;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vTC = aC; vTE = aE;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTC; varying vec3 vTE;').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= vTC;')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vTE;'); };
+      trimM.customProgramCacheKey = () => 'sy-trim';
+      mesh(FT, trimM);
+
+      /* ── the rooms behind the upstairs windows: interior mapping (ROOM_F). One mesh for every window; the television's light is a
+         uniform (flick.tv: changed at the foot of this scene) ── */
+      const roomU = { uTV:{ value:new T.Color(.3, .4, .8) }, uLamp:{ value:V(0, 7, 10) }, uLo:{ value:new T.Color(1, .2, .62) }, uHi:{ value:new T.Color(.045, .02, .13) }, uNeon:{ value:new T.Color(1, .03, .4) }, uK:{ value:1 } };
+      flick.tv = roomU.uTV; SHOPX.lamp = roomU.uLamp;
+      mesh(RG, keep(new T.ShaderMaterial({ uniforms:roomU, vertexShader:ROOM_V, fragmentShader:ROOM_F, fog:false })), { aO:[WIN.aO, 3], aU:[WIN.aU, 3], aR:[WIN.aR, 4], aK:[WIN.aK, 4], aWin:[WIN.aWin, 3] });
+
+      /* ── the shop inside: a real room behind the glass, s along the front (from the far end), w back from it ── */
+      const RD = Math.min(5.2, SD - .25), CH = 3.0, rs0 = .25, rs1 = BW - .25, w0 = GLW + .02, Q = FRONT.P;
+      const IN = bag(), CV = bag(), SP = bag();      /* plain (colours), tapes face out (covers), tapes spine out (spines) */
+      const wallIn = [.1, .08, .13], dark = [.04, .03, .05], self = k => [k, 0, 0];
+      quadTo(IN, Q(rs0, 0, w0), Q(rs1, 0, w0), Q(rs1, 0, RD), Q(rs0, 0, RD), [0, 1, 0], [.11, .09, .13], [0, 1, 0]);      /* the floor (checked: aE.y) */
+      quadTo(IN, Q(rs0, CH, w0), Q(rs1, CH, w0), Q(rs1, CH, RD), Q(rs0, CH, RD), [0, -1, 0], [.045, .038, .055], null);       /* the ceiling */
+      quadTo(IN, Q(rs0, 0, RD), Q(rs1, 0, RD), Q(rs1, CH, RD), Q(rs0, CH, RD), [-1, 0, 0], wallIn, null);                  /* the back wall, and the far and near ends */
+      quadTo(IN, Q(rs0, 0, w0), Q(rs0, 0, RD), Q(rs0, CH, RD), Q(rs0, CH, w0), [0, 0, 1], wallIn, null);
+      quadTo(IN, Q(rs1, 0, w0), Q(rs1, 0, RD), Q(rs1, CH, RD), Q(rs1, CH, w0), [0, 0, -1], wallIn, null);
+      /* shelves of tapes along a wall: its face (covers, facing out) and real shelf edges, uprights, a plinth and a top */
+      const shelfRun = (a0, a1, along, at, n, top) => {      /* along: 's' (the back wall: a0..a1 along the front, at = its depth) or 'w' (the far end wall: a0..a1 deep, at = s) */
+        const L4 = along === 's' ? (a, y, d) => Q(a, y, at - d) : (a, y, d) => Q(at + d, y, a), nrm = along === 's' ? [-1, 0, 0] : [0, 0, 1];
+        const face = (a, y) => L4(a, y, .36);
+        quadTo(CV, face(a0, .12), face(a1, .12), face(a1, top), face(a0, top), nrm, [1, 1, 1], null, along === 's' ? [[a0, .12], [a1, .12], [a1, top], [a0, top]] : [[a0, .12], [a1, .12], [a1, top], [a0, top]]);
+        const bx = (a, b, y0, y1, d0, d1, col, em) => { const p = L4(a, y0, d0), q = L4(b, y1, d1); boxTo(IN, [Math.min(p[0], q[0]), y0, Math.min(p[2], q[2])], [Math.max(p[0], q[0]), y1, Math.max(p[2], q[2])], col, em); };
+        for (let y = .12 + .36; y < top - .05; y += .36) bx(a0, a1, y - .015, y + .015, .36, .4, [.16, .13, .18]);      /* shelf edges */
+        bx(a0, a1, 0, .12, .34, .4, dark); bx(a0, a1, top, top + .05, 0, .42, dark);
+        for (let a = a0; a <= a1 + .01; a += (a1 - a0) / Math.max(1, Math.round((a1 - a0) / 1.0))) bx(a - .02, a + .02, 0, top, .36, .42, dark); };
+      shelfRun(rs0 + .1, rs1 - .1, 's', RD, 6, 2.28);
+      shelfRun(.55, RD - .45, 'w', rs0, 6, 2.28);
+      /* lit boards over the back shelves, a colour each */
+      { const BC = [[.28, .025, .13], [.02, .16, .25], [.26, .16, .02], [.12, .045, .28], [.28, .08, .02]], nb = Math.max(3, Math.round((rs1 - rs0 - .4) / 1.4)), bw = (rs1 - rs0 - .4) / nb;
+        for (let i = 0; i < nb; i++){ const a = rs0 + .2 + i * bw + .08, b = a + bw - .16, p = Q(a, 2.42, RD - .06), q = Q(b, 2.8, RD - .02); boxTo(IN, [Math.min(p[0], q[0]), 2.42, Math.min(p[2], q[2])], [Math.max(p[0], q[0]), 2.8, Math.max(p[2], q[2])], BC[i % BC.length], self(1)); } }
+      /* racks of tapes running back from the window, one behind each pane of the shop's window: spines along their sides, covers on
+         their ends, a lit card on top */
+      for (let i = 1; i < nB; i++){ const c = bayC(i) + (i === nB - 1 ? -.2 : 0), a = c - .27, b = c + .27, r0 = 1.35, r1 = RD - 1.2, top = 1.5;
+        const p = Q(a, 0, r0), q = Q(b, top, r1);
+        boxTo(SP, [Math.min(p[0], q[0]), .1, Math.min(p[2], q[2])], [Math.max(p[0], q[0]), top - .02, Math.max(p[2], q[2])], [1, 1, 1], null, 'Zz');
+        boxTo(CV, [Math.min(p[0], q[0]), .1, Math.min(p[2], q[2])], [Math.max(p[0], q[0]), top - .02, Math.max(p[2], q[2])], [.85, .85, .85], null, 'Xx');
+        boxTo(IN, [Math.min(p[0], q[0]) - .02, 0, Math.min(p[2], q[2]) - .02], [Math.max(p[0], q[0]) + .02, .1, Math.max(p[2], q[2]) + .02], dark);
+        boxTo(IN, [Math.min(p[0], q[0]) - .02, top - .02, Math.min(p[2], q[2]) - .02], [Math.max(p[0], q[0]) + .02, top + .03, Math.max(p[2], q[2]) + .02], dark);
+        for (let y = .1 + .35; y < top - .1; y += .35) boxTo(IN, [Math.min(p[0], q[0]) - .03, y - .012, Math.min(p[2], q[2])], [Math.max(p[0], q[0]) + .03, y + .012, Math.max(p[2], q[2])], [.14, .11, .16], null, 'YZz');
+        const cc = Q(c, 0, r0 + .3); boxTo(IN, [cc[0] - .02, top + .03, cc[2] - .25], [cc[0] + .02, top + .13, cc[2] + .25], [[.2, .02, .1], [.015, .12, .18], [.18, .11, .015]][i % 3], self(1)); }
+      /* the counter, by the door: a dark front, a lighter top, a till; the strip lights hanging from the ceiling */
+      { const p = Q(.95, 0, 1.55), q = Q(2.25, 1.0, 2.15); boxTo(IN, [Math.min(p[0], q[0]), 0, Math.min(p[2], q[2])], [Math.max(p[0], q[0]), 1.0, Math.max(p[2], q[2])], [.07, .04, .09]);
+        boxTo(IN, [Math.min(p[0], q[0]) - .03, 1.0, Math.min(p[2], q[2]) - .03], [Math.max(p[0], q[0]) + .03, 1.05, Math.max(p[2], q[2]) + .03], [.2, .15, .2]);
+        const t = Q(1.5, 1.05, 1.85); boxTo(IN, [t[0] - .18, 1.05, t[2] - .2], [t[0] + .18, 1.3, t[2] + .2], [.05, .045, .06]); }
+      const LITES = [];
+      for (const w of [1.25, 3.1]){ const p = Q(rs0 + .5, 2.72, w - .07), q = Q(rs1 - .5, 2.78, w + .07); boxTo(IN, [Math.min(p[0], q[0]), 2.72, Math.min(p[2], q[2])], [Math.max(p[0], q[0]), 2.78, Math.max(p[2], q[2])], [.36, .27, .44], self(1));
+        for (const s of [.2, .5, .8]){ const z = Q(rs0 + (rs1 - rs0) * s, 2.66, w); LITES.push(V(z[0], z[1], z[2])); } }
+      /* two film posters on easels, facing the street from just inside the window */
+      const PO = bag();
+      [[SHOP[0] + .75, 0], [SHOP[1] - .75, .5]].forEach(([s, v]) => { const a = Q(s - .34, .62, .55), b = Q(s + .34, .62, .55), c = Q(s + .34, 1.6, .55), d = Q(s - .34, 1.6, .55);
+        quadTo(PO, a, b, c, d, [-1, 0, 0], [1, 1, 1], null, [[v, 0], [v + .5, 0], [v + .5, 1], [v, 1]]); const e = Q(s, 0, .62); boxTo(IN, [e[0] - .02, 0, e[2] - .02], [e[0] + .02, .7, e[2] + .02], dark); });
+      const shopU = (tx, tile) => ({ uL:{ value:LITES }, uLC:{ value:new T.Color(1, .78, 1).multiplyScalar(.95) }, uAmb:{ value:new T.Color(.05, .035, .07) }, uK:{ value:1 }, uTile:{ value:new T.Vector2(tile || 1, tile || 1) }, tMap:{ value:tx } });
+      const shopM = (tx, tile) => keep(new T.ShaderMaterial({ uniforms:shopU(tx, tile), vertexShader:SHOP_V, fragmentShader:SHOP_F, defines:Object.assign({ NL:LITES.length }, tx ? { TEX:1 } : {}), fog:false }));
+      /* the tapes: covers facing out (a picture 1.2 m across and four shelves high), and spines; a poster pair */
+      const tapes = (face) => { const K = 400, w = 1.2, h = 1.44, c = canvas(Math.round(w * K), Math.round(h * K)), x = c.getContext('2d'), r = rnd(face ? 13 : 17);
+        const COL = ['#7a1f4a', '#1f4f6e', '#8a6a1c', '#3c2470', '#8c2c22', '#1a1a2a', '#245a4c', '#5a2a6e', '#a43a6a', '#2a6a9a', '#6a1428', '#2c2c44'];
+        x.fillStyle = '#120e18'; x.fillRect(0, 0, c.width, c.height);
+        for (let row = 0; row < 4; row++){ const y1 = c.height - row * .36 * K, base = y1 - .02 * K;
+          if (face){ for (let px = .03 * K; px < c.width - .14 * K;){ const cw = .13 * K, ch = .19 * K; if (r() < .9){ const c0 = COL[(r() * COL.length) | 0], c1 = COL[(r() * COL.length) | 0];
+                x.fillStyle = c0; x.fillRect(px, base - ch, cw, ch); x.fillStyle = c1; x.fillRect(px + cw * .1, base - ch * (.35 + r() * .4), cw * .8, ch * (.12 + r() * .2));
+                if (r() < .5){ x.fillStyle = 'rgba(255,230,240,.28)'; x.fillRect(px + cw * .15, base - ch * .88, cw * .7, ch * .07); } }
+              px += cw + .02 * K; } }
+          else for (let px = .01 * K; px < c.width - .03 * K;){ const sw = (.022 + r() * .012) * K, sh = (.19 + r() * .02) * K; if (r() < .93){ x.fillStyle = COL[(r() * COL.length) | 0]; x.fillRect(px, base - sh, sw - 1, sh);
+                x.fillStyle = 'rgba(255,230,240,' + (.1 + r() * .2).toFixed(2) + ')'; x.fillRect(px + 1, base - sh * (.6 + r() * .2), sw - 3, sh * .08); } px += sw; }
+          x.fillStyle = '#2a2232'; x.fillRect(0, y1 - .02 * K, c.width, .02 * K); }
+        const t = tex(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+      const poster = () => { const c = canvas(256, 192), x = c.getContext('2d');
+        let g = x.createLinearGradient(0, 0, 0, 192); g.addColorStop(0, '#1a0a3a'); g.addColorStop(.62, '#9a2a6a'); g.addColorStop(.63, '#140a20'); g.addColorStop(1, '#2a0a2a'); x.fillStyle = g; x.fillRect(0, 0, 128, 192);
+        x.fillStyle = '#e0a040'; x.beginPath(); x.arc(64, 118, 30, Math.PI, 0); x.fill(); x.strokeStyle = '#ff4fa0'; x.lineWidth = 2; for (let i = 0; i < 6; i++){ x.beginPath(); x.moveTo(0, 122 + i * 12); x.lineTo(128, 122 + i * 12); x.stroke(); }
+        g = x.createLinearGradient(128, 0, 256, 192); g.addColorStop(0, '#062a3a'); g.addColorStop(1, '#3a0a2a'); x.fillStyle = g; x.fillRect(128, 0, 128, 192);
+        x.fillStyle = '#20e0ff'; x.globalAlpha = .7; x.beginPath(); x.moveTo(192, 40); x.lineTo(226, 130); x.lineTo(158, 130); x.closePath(); x.fill(); x.globalAlpha = 1;
+        x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(140, 150, 104, 6); x.fillRect(10, 20, 108, 8); return tex(c); };
+      mesh(IN, shopM(null)); mesh(CV, shopM(tapes(true), 1.2)).material.uniforms.uTile.value.set(1.2, 1.44); mesh(SP, shopM(tapes(false), 1.2)).material.uniforms.uTile.value.set(1.2, 1.44);
+      mesh(PO, shopM(poster(), 1));
+      /* ── the glass of the shop's window and of its door: what it gives back (GLASS_F), over what is behind it ── */
+      { const gl = { uN:{ value:V(-1, 0, 0) }, uLo:{ value:new T.Color(1, .2, .62) }, uHi:{ value:new T.Color(.16, .03, .32) }, uCin:{ value:rings.length ? V(rings[0].c[0], rings[0].c[1], rings[0].c[2]) : V(x0 - 2, 3.5, zA - 8) }, uCinC:{ value:new T.Color(1, .05, .5) }, uK:{ value:1 } };
+        const GG = bag(); for (const [a, b, y0, y1, w] of [[SHOP[0], SHOP[1], RISE + .05, GH, GLW], [DOOR[0] + .1, DOOR[1] - .1, .32, 2.42, GLW + .085]]) quadTo(GG, Q(a, y0, w), Q(b, y0, w), Q(b, y1, w), Q(a, y1, w), [-1, 0, 0], [0, 0, 0], null);
+        const m = mesh(GG, keep(new T.ShaderMaterial({ uniforms:gl, vertexShader:GLASS_V, fragmentShader:GLASS_F, transparent:true, depthWrite:false, fog:false, blending:T.CustomBlending, blendSrc:T.OneFactor, blendDst:T.OneMinusSrcAlphaFactor })));
+        m.renderOrder = 1.4; }
+      /* its name in blue script over the window (our wording), centred on it; OPEN in red, hung inside the glass */
+      faceSt(sign(Math.min(5.4, SHOP[1] - SHOP[0]), 1.7, [{ t:'Video', size:.98, y:.14, x:-.3, font:SCRIPT, style:'italic 700', fill:true }, { t:'rental', size:.44, y:-.5, x:1.15, font:SCRIPT, style:'italic 700', fill:true }], { color:'#1f72ff', k:1.25 })).position.set(x0 - .2, signY, zA + shopC);      /* (k: 2.2, then 1.45; now 1.25, as this side was "too washed out") */
+      flick.open = faceSt(sign(1.0, .86, [{ t:'OPEN', size:.32, y:.15, lw:.09 }, { t:'late', size:.27, y:-.2, lw:.09 }], { color:'#ff4058', k:2.0 })); flick.open.position.set(x0 + GLW + .12, 2.05, zA + SHOP[0] + .62);
+      /* its light on the pavement: lavender, smaller and fainter than it was, and one real light, low (it reaches the car's flank) */
+      pool(x0 - 1.9, .012, zA + shopC, 4.2, (SHOP[1] - SHOP[0]) * 1.05, [.62, .55, 1], .22); lightAt('#b8a6ff', 11, V(x0 - 1.2, 1.4, zA + shopC), 10);
       /* a plain dark block beyond it, towards us: only there to close the right-hand edge of a wide screen */
-      { const nb = sheet(16, 7.5, 24); nb.R(0, 0, 16, 7.5, '#1b1230'); for (let i = 0; i < 5; i++) for (const y of [1.2, 4.3]) nb.R(1 + i * 3.1, y, 1.5, 2, rb() < .3 ? '#6a5a3a' : '#0c0916', rb() < .3 ? '#3a2a14' : '');
-        boxAt(SD, 7.5, 16, x0 + SD / 2 + .6, 3.75, zA + BW + 8.4, [plain, nb.mat(), roofM, roofM, plain, plain]); tube(V(x0 + .46, 7.2, zA + BW + .5), V(x0 + .46, 7.2, zA + BW + 16.3), BLUE, 2.2, .06); }
+      { const nb = sheet(16, 7.5, 24); nb.R(0, 0, 16, 7.5, '#160f26'); for (let i = 0; i < 5; i++) for (const y of [1.2, 4.3]){ const on = (i * 3 + y) % 7 < 2; nb.R(1 + i * 3.1, y, 1.5, 2, on ? '#3a2a30' : '#0b0814', on ? '#20140e' : ''); }
+        boxAt(SD, 7.5, 16, x0 + SD / 2 + .6, 3.75, zA + BW + 8.4, [plain, nb.mat(), roofM, roofM, plain, plain]); tube(V(x0 + .46, 7.2, zA + BW + .5), V(x0 + .46, 7.2, zA + BW + 16.3), BLUE, 1.8, .05); }
     }
 
     /* ── the pavements are the model's (run on past its edges). The left-hand one is an L: a strip along the street, an arm along
@@ -1373,7 +1613,7 @@ async function build(canvas, kind, dark){
       const lz = CAR.z + CAR.len / 2 + .4;                        // by the tail of the car in the model's place for it, its arm over the roadway (as the picture's is): from where we stand it is then between the cinema and the shop's sign, not across either. (It stays there. The car itself is parked further towards us on a wide window: look.place)
       g.position.set(kerbR, 0, lz); scene.add(g);
       g.add(lightAt('#ffb070', 55, V(-2.6, 6.8, 0), 26)); pool(kerbR - 2.6, .012, lz, 8, 8, [1, .5, .26], .34); poleLit(metal, -2.6, 7.18);
-      LAMP1.glare = streetLamp(kerbR - 2.6, 7.2, lz, 1, { kerb:[kerbR - .45, 1] }); LAMP1.head = V(kerbR - 2.6, 7.08, lz); }      // (the nearest: the largest glare. A broad pale halo here was once "a patch of fog in the sky": this one is a small bright middle and a faint skirt)
+      LAMP1.glare = streetLamp(kerbR - 2.6, 7.2, lz, 1, { kerb:[kerbR - .45, 1] }); LAMP1.head = V(kerbR - 2.6, 7.08, lz); if (SHOPX.lamp) SHOPX.lamp.value.copy(LAMP1.head); }      // (the nearest: the largest glare. A broad pale halo here was once "a patch of fog in the sky": this one is a small bright middle and a faint skirt)
     { const g = lamp(); poleLit(lampParts.metal, -1.62, 6.16); g.position.set(kerbR, 0, GR.z0 + 8.2); scene.add(g); streetLamp(kerbR - 1.62, 6.14, GR.z0 + 8.2, .62, { streak:1.5, kerb:[kerbR - .45, 1] }); pool(kerbR - 1.62, .012, GR.z0 + 8.2, 7, 7, [1, .46, .24], .36); }
     { const z = GR.z0 + 11; const g = lamp(); g.position.set(walkX - .5, 0, z); g.rotation.y = Math.PI; scene.add(g); streetLamp(walkX - .5 + 1.62, 6.14, z, .66, { streak:1.5, kerb:[walkX, -1] }); pool(walkX + 1.1, .012, z, 7, 7, [1, .46, .24], .36); }      // (well up the street: near us it stood in the middle of the picture)
     for (const x of [-74, -50, -26, -3, 20, 44, 68]){ const g = lamp(); g.position.set(x, 0, GR.z0 + .5); g.rotation.y = Math.PI / 2; scene.add(g); streetLamp(x, 6.14, GR.z0 + .5 + 1.62, .4, { streak:1.7 }); pool(x, .012, GR.z0 + .5 + 1.62, 6.5, 6.5, [1, .46, .24], .26); }      // (the far ones: small and dim, so the distance reads)
@@ -1421,7 +1661,7 @@ async function build(canvas, kind, dark){
     if (M.car && M.car.parts.body && carTex){
       const car = new T.Group(); car.position.set(CAR.x, 0, CAR.z); car.rotation.y = CAR.along === 'x' ? Math.PI / 2 : Math.PI; scene.add(car);
       const c0 = rings.length ? rings[0].c : [CAR.x + 8.5, 3.5, CAR.z - 10];
-      const carU = { uCin:{ value:V(c0[0], c0[1], c0[2]) }, uShop:{ value:ST ? V(ST.x0 - .2, Math.min(4.4, ST.y1 * .46) - .5, (ST.z0 + ST.z1) / 2) : V(CAR.x + 8, 3.5, CAR.z) }, uShopK:{ value:ST ? 1 : 0 },
+      const carU = { uCin:{ value:V(c0[0], c0[1], c0[2]) }, uShop:{ value:SHOPX.sign || V(CAR.x + 8, 3.5, CAR.z) }, uShopK:{ value:ST ? 1 : 0 },
         uMag:{ value:new T.Color(1, .012, .45) }, uCy:{ value:new T.Color(.02, .6, 1) }, uHaze:{ value:new T.Color(1, .2, .62) },
         uLamp:{ value:V(kerbR - 2.6, 6.8, CAR.z + CAR.len / 2 + .4) }, uWarm:{ value:new T.Color(1, .46, .18) } };      // (uLamp: the street lamp's head, above)
       /* ── the car's cabin, seen through its glass (CABIN; the owner: "make the windows read more as glass, currently they are matte
@@ -1641,11 +1881,11 @@ async function build(canvas, kind, dark){
         for (let i = 0; i < 64; i++){ segs.push([t0, P[(r() * P.length) | 0], .4 + .6 * r()]); t0 += .3 + 2.7 * r() * r(); } return { segs, len:t0 }; })();
       const tvAt = t => { const u = ((t % TV.len) + TV.len) % TV.len, S = TV.segs; let lo = 0, hi = S.length - 1; while (lo < hi){ const m = (lo + hi + 1) >> 1; if (S[m][0] <= u) lo = m; else hi = m - 1; } return S[lo]; };
       const tvC = new T.Color(), tvT = new T.Color(), g0 = LAMP1.glare ? LAMP1.glare.material.opacity : 0; let lt = null, ob = 1;
-      if (flick.tv){ const q = tvAt(40); tvC.setRGB(q[1][0], q[1][1], q[1][2]).multiplyScalar(q[2] * TVK); flick.tv.material.color.copy(tvC); }
+      if (flick.tv){ const q = tvAt(40); tvC.setRGB(q[1][0], q[1][1], q[1][2]).multiplyScalar(q[2] * TVK); flick.tv.value.copy(tvC); }
       ticks.push(t => { if (STILL) return; const dt = lt == null ? 1 : clamp(t - lt, 0, .5); lt = t;
         flick.chase.forEach((e, i) => { const v = chaseAt(t, i); if (Math.abs(v - e.lv) < 1e-3) return; e.lv = v; e.mat.color.copy(e.c0).multiplyScalar(v); if (e.ri >= 0) glowU.uRingC.value[e.ri].copy(e.g0).multiplyScalar(v); });
         if (flick.open){ ob += (dip(t, 29, 5.3) - ob) * (1 - Math.exp(-dt / .05)); flick.open.material.color.setScalar(2.3 * ob); }
-        if (flick.tv){ const q = tvAt(t); tvT.setRGB(q[1][0], q[1][1], q[1][2]).multiplyScalar(q[2] * TVK); tvC.lerp(tvT, 1 - Math.exp(-dt / .07)); flick.tv.material.color.copy(tvC); }
+        if (flick.tv){ const q = tvAt(t); tvT.setRGB(q[1][0], q[1][1], q[1][2]).multiplyScalar(q[2] * TVK); tvC.lerp(tvT, 1 - Math.exp(-dt / .07)); flick.tv.value.copy(tvC); }
         if (LAMP1.glare) LAMP1.glare.material.opacity = g0 * (1 + .05 * Math.sin(t * 2 * Math.PI / 5.3) + .02 * Math.sin(t * 2 * Math.PI / 2.1 + 1.3)); });
       update = t => { for (const f of ticks) f(t); }; }
   }

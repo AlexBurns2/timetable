@@ -2289,7 +2289,7 @@ let roomsLoad = null;
 function loadRooms(){
   if (window.Rooms) return Promise.resolve(window.Rooms);
   return roomsLoad || (roomsLoad = new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = 'rooms.js?v=20261127e';
+    const s = document.createElement('script'); s.src = 'rooms.js?v=20261127f';
     s.onload = () => window.Rooms ? res(window.Rooms) : rej(new Error('Couldn’t load the online rooms.'));
     s.onerror = () => { roomsLoad = null; rej(new Error('Couldn’t load the online rooms.')); };
     document.head.appendChild(s);
@@ -5425,10 +5425,17 @@ BUILD.admin = host => {
       'Bars are the active people; someone who never picked a theme counts as Plain.';
     const max = Math.max(1, ...(d.skins || []).map(s => s.active));
     const flag = (label, c) => '<div class="thflag"><b>' + pct(c.active, act) + '</b><span>' + label + '</span><em>' + c.active + ' active · ' + c.all + ' in all</em></div>';
+    /* each theme opens to show who's on it (the owner, 29 November 2026): active in the last 30 days first, the rest dimmed
+       with when they were last seen */
+    const who = d.who || {};
+    const people = id => { const L = who[id] || []; if (!L.length) return '<p class="how">Nobody.</p>';
+      return '<ul class="thwho">' + L.map(p => '<li' + (p.active ? '' : ' class="off"') + '>' + esc(p.name) +
+        (p.active ? '' : '<em> · ' + esc(seenAgo(p.at)) + '</em>') + '</li>').join('') + '</ul>'; };
     $('admbody').innerHTML = !(d.skins || []).length ? '<p class="how">No synced settings yet.</p>' :
-      '<div class="thlist">' + d.skins.map(s => '<div class="threw"><span class="thsw" style="background:' + swatch(s.id) + '"></span>' +
+      '<div class="thlist">' + d.skins.map(s => '<details class="thdet"><summary class="threw"><span class="thsw" style="background:' + swatch(s.id) + '"></span>' +
         '<span class="thname">' + esc(nameOf(s.id)) + '</span><span class="thbar"><i style="width:' + (s.active / max * 100) + '%"></i></span>' +
-        '<span class="thn">' + s.active + '<em> · ' + pct(s.active, act) + '</em></span><span class="thall">' + s.all + ' in all</span></div>').join('') + '</div>' +
+        '<span class="thn">' + s.active + '<em> · ' + pct(s.active, act) + '</em></span><span class="thall">' + s.all + ' in all</span></summary>' +
+        people(s.id) + '</details>').join('') + '</div>' +
       '<div class="thflags">' + flag('Dark mode', d.dark || {}) + flag('Glass, animated', d.glassAnim || {}) + flag('Emoji icons, chosen', d.emoji || {}) +
         flag('One-colour icons, chosen', d.accentIcons || {}) + flag('Custom with clouds', d.clouds || {}) + flag('Transparent background', d.zen || {}) + '</div>' +
       votesHtml(d.votes || {}, nameOf, swatch);
