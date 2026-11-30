@@ -571,18 +571,42 @@ html[data-gameicons="emoji"] .qtile .ico .ph{display:none}
 .fnotet{font-size:.78125rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .fnotemore{margin:0;font-size:.75rem;color:var(--muted)}
 .fpost.fjump{outline:2px solid var(--accent);outline-offset:2px;transition:outline-color .6s}
-/* the vote on hiding a post: Vote by: NAME / Hide post? / YES n  NO n */
-.fvbox{margin-top:8px;font-size:.8125rem;color:var(--muted)}
+/* the vote on hiding a post: a small window of its own (Hide post? / Vote by: NAME, then YES n  NO n), hanging off the post's
+   bottom right corner, past its edges (the owner, 30 November 2026). The post leaves room under itself for it. --fvout: how
+   far it hangs out to the right */
+.fpost.fvoting{--fvout:14px;position:relative;margin-bottom:24px}
+.fvbox{position:relative;z-index:2;width:fit-content;max-width:100%;min-width:min(250px,100%);margin:12px calc(var(--fvout,0px) * -1 - 14px) -34px auto;
+  overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 10px 28px rgba(0,0,0,.24),0 2px 6px rgba(0,0,0,.16);
+  font-size:.8125rem;color:var(--text)}
+.fvhd{display:flex;align-items:baseline;gap:4px 16px;flex-wrap:wrap;justify-content:space-between;padding:6px 12px;border-bottom:1px solid var(--line);
+  background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.fvby{font-size:.75rem;color:var(--muted)}
 .fvby b{color:var(--text);font-weight:600}
-.fvq{margin-top:2px;color:var(--text);font-weight:600}
-.fvbtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:6px}
+.fvq{color:var(--text);font-weight:700}
+.fvbody{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:9px 12px 10px}
+.fvbtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+/* a post that's been hidden: SHOW POST, then HIDE POST under it, and no vote */
+.fshow{display:inline-flex;align-items:center;margin-top:6px;padding:4px 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel-2);
+  color:var(--text);font:inherit;font-size:.75rem;font-weight:700;letter-spacing:.04em;cursor:pointer}
+.fshow:hover{border-color:var(--accent)}
+.fshow:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fvbody .flink{margin:0}
+/* on a wide screen it comes up beside the post's links (Reply is on the left), so the post isn't left with an empty strip;
+   with the reply box open it goes under that */
+@media (min-width:561px){ .fpost.fvoting>.fvbox{margin-top:-26px} .fpost.fvoting>.freplybox:not([hidden])+.fvbox{margin-top:12px} }
+/* posts with no padding of their own at the side */
+:is([data-skin="terminal"],[data-skin="skeuo"],[data-skin="editorial"],[data-skin="maximal"],[data-skin="swiss"]) .fpost.fvoting{--fvout:0px}
+/* lists whose posts touch or whose edges clip: the window floats inside the post's corner instead */
+:is([data-skin="apple"],[data-skin="studio"],[data-skin="xp"],[data-skin="destijl"]) .fpost.fvoting{margin-bottom:0}
+:is([data-skin="apple"],[data-skin="studio"],[data-skin="xp"],[data-skin="destijl"]) .fpost.fvoting>.fvbox{margin:8px 2px 4px auto}
+@media (max-width:560px){ .fpost.fvoting{--fvout:-8px} }
 .fvbtn{display:inline-flex;align-items:center;gap:7px;padding:3px 12px;border:1px solid var(--line);border-radius:999px;
   background:var(--panel-2);color:var(--text);font:inherit;font-size:.75rem;font-weight:700;letter-spacing:.04em;cursor:pointer}
 .fvbtn b{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
 .fvbtn:hover:not(:disabled){border-color:var(--accent)}
 .fvbtn:disabled{cursor:default}
 /* how many more YESes a vote takes, and the cards at the top of the forum for the votes you can still answer */
-.fvneed{margin-top:5px;font-size:.75rem;color:var(--muted)}
+.fvneed{font-size:.75rem;color:var(--muted)}
 .fvotes .fnotew b{margin-right:4px}
 .fvrow{display:flex;align-items:flex-start;gap:4px}
 .fvrow .fvcard{flex:1;min-width:0}
@@ -593,9 +617,23 @@ html[data-gameicons="emoji"] .qtile .ico .ph{display:none}
 .fvbtn:disabled:not([aria-pressed="true"]){opacity:.6}          /* the vote's over, or you've answered (yours stays marked) */
 .fvbtn[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
 .fvbtn[aria-pressed="true"] b{color:var(--accent)}
-.fvbtns .flink{margin:0 0 0 4px}
-.fvend{margin-top:5px;font-size:.75rem}
-.fpost.ffolded{border-style:dashed;background:none}
+.fvend{font-size:.75rem;color:var(--muted)}
+/* hidden by a vote: no card, just the button's own height (the doubled class is to win over the themes' post cards) */
+.fposts>.fpost.ffolded.ffolded{display:flex;align-items:center;gap:0 8px;min-height:0;padding:0;border:0;background:none;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+.fposts>.fpost.ffolded:has(>.freplybox:not([hidden])){flex-wrap:wrap}
+.fposts>.fpost.ffolded>.fshow{margin:0;min-width:7rem;white-space:nowrap}
+@media (max-width:560px){ .fposts>.fpost.ffolded .fcorner{display:none} }          /* (no room on a phone: Clear the votes is there once the post is shown) */
+.fposts>.fpost.ffolded>.factions{flex:1 0 auto;flex-wrap:nowrap;align-items:center;margin:0}
+.fposts>.fpost.ffolded>.freplybox{flex:1 0 100%}
+/* the links on the row are small buttons too, so they read over a scene; same height, so the row doesn't grow */
+.fposts>.fpost.ffolded>.factions .flink{margin:0;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel-2);font-size:.75rem;line-height:inherit;white-space:nowrap}
+.fshowby{margin-left:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;letter-spacing:0;color:var(--muted)}
+/* grouped lists keep the list's own background and its side padding */
+:is([data-skin="apple"],[data-skin="studio"],[data-skin="xp"],[data-skin="destijl"]) .fposts>.fpost.ffolded.ffolded{padding:2px 14px}
+[data-skin="destijl"] .fposts>.fpost.ffolded.ffolded{padding:2px 18px;background:var(--panel)}
+[data-skin="xp"] .fposts>.fpost.ffolded.ffolded{border-bottom:1px solid var(--line)}
+[data-skin="decon"] .fposts>.fpost.ffolded.ffolded:is(*)::before,[data-skin="decon"] .fposts>.fpost.ffolded.ffolded:is(*)::after{content:none}
 .fpost.fofficial{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 .fpost.fofficial .fmeta b{color:var(--accent)}
 .fas{display:none;flex:none;align-items:center;gap:6px;font-size:.78125rem;color:var(--muted);cursor:pointer;white-space:nowrap;align-self:center}

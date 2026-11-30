@@ -628,3 +628,7 @@ html.vw-next[data-skin="vapor"][data-pg="themes"] .tforig summary:focus-visible{
   html.vw-next[data-skin="vapor"] .forum{padding:3px 8px 10px}
   html.vw-next[data-skin="vapor"] .forum .fhead{margin:0 -5px 10px}
 }
+/* the forum's vote window: a bevelled window with its title bar */
+[data-skin="vapor"] .fvbox{border:2px solid;border-color:var(--v-hi) var(--v-lo) var(--v-lo) var(--v-hi);border-radius:0}
+[data-skin="vapor"] .fvhd{border:0;background:var(--v-bar)}
+[data-skin="vapor"] .fvhd :is(.fvq,.fvby,.fvby b){color:#fff;text-shadow:1px 1px 0 rgba(80,30,120,.72)}

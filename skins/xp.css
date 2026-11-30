@@ -1001,3 +1001,7 @@ html:not([data-gameicons="emoji"]) #xptb .xptask .xpti .ie{display:none}
 @media (max-width:700px){ :root.xpframed[data-skin="xp"]:not([data-pg="timetable"]) .wrap{padding:12px 12px 20px} :root.xpframed[data-skin="xp"] .pagehead{margin:-6px -4px 4px 0} }
 /* minimised (xp.js): the page's CSS animations wait */
 :root.xpasleep *,:root.xpasleep *::before,:root.xpasleep *::after{animation-play-state:paused!important}
+/* the forum's vote window: XP's title bar and frame */
+[data-skin="xp"] .fvbox{background:var(--xp-face);border:0;border-radius:7px 7px 0 0;box-shadow:var(--xp-frame),var(--xp-drop)}
+[data-skin="xp"] .fvhd{padding:6px 10px;border:0;background:var(--xp-title)}
+[data-skin="xp"] .fvhd :is(.fvq,.fvby,.fvby b){color:var(--xp-ink);text-shadow:var(--xp-ink-shadow)}

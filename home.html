@@ -7,18 +7,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;700&family=Patrick+Hand&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=20261127g">
-<script src="theme.js?v=20261127g"></script>
-<script src="icons.js?v=20261127g"></script>
+<link rel="stylesheet" href="theme.css?v=20261127h">
+<script src="theme.js?v=20261127h"></script>
+<script src="icons.js?v=20261127h"></script>
 <script src="study.js"></script>
 <script src="tour.js"></script>
 <script src="suggest.js"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-<link rel="stylesheet" href="site.css?v=20261127g">
-<link rel="stylesheet" href="settings.css?v=20261127g">
-<link rel="stylesheet" href="poll.css?v=20261127g">
+<link rel="stylesheet" href="site.css?v=20261127h">
+<link rel="stylesheet" href="settings.css?v=20261127h">
+<link rel="stylesheet" href="poll.css?v=20261127h">
 </head>
 <body>
 <div class="wrap hub">
@@ -404,27 +404,32 @@ const fmsg = m => { $('fmsg').textContent = m || ''; };
 /* Since 25 November 2026 (api/forum.js):
    - replies are folded under "Show N replies" until you open them (remembered while the page is open);
    - anyone can start a vote to hide someone else's post ("Vote by: NAME / Hide post?", then YES and NO with their
-     counts; votes can't be taken back). hideAt yeses fold it away behind "Show content"; keepAt noes and it stays.
+     counts; votes can't be taken back). hideAt yeses fold it away behind SHOW POST; keepAt noes and it stays.
      The person who started the vote is named on it, so it can't be used to pick on someone anonymously;
    - moderators can post and reply as MSC Unofficial (the "As MSC Unofficial" box). Which moderator wrote one isn't
      kept anywhere, so it can't be traced back to anyone. */
 const openReplies = new Set(), shownHidden = new Set();
 let forumMod = false, hideAt = 8;          // the server says (HIDE_AT, and KEEP_AT for the noes, in api/forum.js)
 /* the vote on hiding a post: who started it, the question, and YES / NO with how many chose each. You can vote once, on
-   someone else's post, while the vote is still on; your answer stays marked. `extra`: Show content / Fold it away again */
-function voteBox(p, h, extra){
+   someone else's post, while the vote is still on; your answer stays marked. It's a small window of its own hanging off
+   the post's bottom right corner (the owner, 30 November 2026: "so it reads like a popup rather than an extension"). A post
+   already hidden has no vote on it, only SHOW POST, then HIDE POST (the same message). */
+const clearBtn = p => '<button class="flink fhideclear" type="button" data-id="' + esc(p.id) + '" title="Moderators: clear the votes so it shows again">Clear the votes</button>';
+function voteBox(p, h){
   const can = signedIn && p.canHide && !h.mine && !h.hidden && !h.kept;
   const btn = (v, label, n) => '<button type="button" class="fvbtn" data-id="' + esc(p.id) + '" data-v="' + v + '" aria-pressed="' + (h.mine === v) + '"' +
     (can ? '' : ' disabled') + '>' + label + ' <b>' + n + '</b></button>';
-  return '<div class="fvbox">' +
-    '<div class="fvby">Vote by: <b>' + esc(h.by) + '</b></div>' +
-    '<div class="fvq">Hide post?</div>' +
-    '<div class="fvbtns">' + btn('yes', 'YES', h.yes) + btn('no', 'NO', h.no) + (extra || '') + '</div>' +
+  return '<div class="fvbox" role="group" aria-label="Vote to hide this post">' +
+    '<div class="fvhd"><span class="fvq">Hide post?</span><span class="fvby">Vote by: <b>' + esc(h.by) + '</b></span></div>' +
+    '<div class="fvbody"><div class="fvbtns">' + btn('yes', 'YES', h.yes) + btn('no', 'NO', h.no) + '</div>' +
     /* while it's on: how many more YESes it takes (the owner, 29 November 2026) */
-    (!h.hidden && !h.kept ? '<div class="fvneed">' + votesNeeded(h) + '</div>' : '') +
-    (h.kept ? '<div class="fvend">The vote didn’t go through.</div>' : '') +
-  '</div>';
+    (h.kept ? '<div class="fvend">The vote didn’t go through.</div>' : '<div class="fvneed">' + votesNeeded(h) + '</div>') +
+    (forumMod ? clearBtn(p) : '') +
+  '</div></div>';
 }
+/* the vote windows, and SHOW POST where it stands straight on the page, are opaque whatever the theme's panels are */
+const solidVotes = () => { if (window.TT && TT.solidBg) document.querySelectorAll('.fvbox,.ffolded>.fshow,.ffolded>.factions .flink').forEach(TT.solidBg); };
+addEventListener('tt:look', solidVotes);
 const votesNeeded = h => { const n = Math.max(1, hideAt - (h.yes || 0)); return n + ' more vote' + (n === 1 ? '' : 's') + ' required'; };
 /* ── votes to hide, at the top of the forum (the owner, 29 November 2026): a small card for each post with a vote on that
    you can still answer (not yours, not one you've voted on), which goes to the post, opening its thread, where YES and NO
@@ -483,9 +488,20 @@ function bodyHtml(p){
 }
 const foldedReplies = p => (p.replies || []).filter((r, i) => i > 0 && !r.official);
 function postCard(p, isReply, thread){
-  const h = p.hide, folded = !!(h && h.hidden && !shownHidden.has(p.id));
+  const h = p.hide, folded = !!(h && h.hidden && !shownHidden.has(p.id)), voting = !!(h && !h.hidden);
+  const showBtn = label => '<button class="fshow" type="button" data-id="' + esc(p.id) + '">' + label + '</button>';
+  const replBtn = () => hiddenReplies ? '<button class="flink frepl" type="button" data-id="' + esc(p.id) + '" aria-expanded="' + open + '">' +
+             (open ? 'Hide replies' : 'Show ' + plural(hiddenReplies, 'more reply', 'more replies')) + '</button>' : '';
   const hiddenReplies = isReply ? 0 : foldedReplies(p).length, open = openReplies.has(p.id);
-  return '<div class="fpost' + (isReply ? ' freply' : '') + (p.official ? ' fofficial' : '') + (folded ? ' ffolded' : '') + '" data-id="' + esc(p.id) + '">' +
+  const replyBox = isReply ? '' : '<div class="freplybox" id="rb-' + esc(p.id) + '" hidden>' +
+        '<textarea rows="2" maxlength="1000" placeholder="Write a reply…"></textarea>' + asBox() +
+        '<button class="btn" type="button" data-id="' + esc(p.id) + '">Send</button></div>';
+  /* hidden by a vote: one row, as tall as its SHOW POST button, with who and when inside it (the owner, 30 November 2026: "even
+     lower profile so they are literally just a show post button tall"). The reply box stays, for the thread's replies */
+  if (folded) return '<div class="fpost ffolded' + (isReply ? ' freply' : '') + '" data-id="' + esc(p.id) + '">' +
+    showBtn('SHOW POST <span class="fshowby">' + esc(p.name) + ' · ' + esc(ago(p.at)) + '</span>') +
+    '<div class="factions">' + replBtn() + '<span class="fcorner">' + (forumMod ? clearBtn(p) : '') + '</span></div>' + replyBox + '</div>';
+  return '<div class="fpost' + (isReply ? ' freply' : '') + (p.official ? ' fofficial' : '') + (voting ? ' fvoting' : '') + '" data-id="' + esc(p.id) + '">' +
     '<div class="fmeta"><b>' + esc(p.name) + '</b>' +
       (p.yr ? '<span class="fyr" title="Year ' + esc(p.yr) + '">' + esc(p.yr) + '</span>' : '') +     // their year (the owner, 25 November 2026)
       '<span>' + esc(ago(p.at)) + '</span>' +
@@ -493,24 +509,20 @@ function postCard(p, isReply, thread){
       (p.mine || p.canDelete ? '<button class="flink fdel' + (p.mine ? '' : ' fmod') + '" type="button" data-id="' + esc(p.id) + '"' +
         (p.mine ? '' : ' title="Delete (moderator)"') + '>delete</button>' : '') +
     '</div>' +
-    (folded
-      ? voteBox(p, h, '<button class="flink fshow" type="button" data-id="' + esc(p.id) + '">Show content</button>')
-      : bodyHtml(p) +
-        '<div class="frx" data-id="' + esc(p.id) + '">' + rxBar(p) + '</div>' +
-        (h ? voteBox(p, h, h.hidden ? '<button class="flink fshow" type="button" data-id="' + esc(p.id) + '">Fold it away again</button>' : '') : '')) +
+    bodyHtml(p) +
+    '<div class="frx" data-id="' + esc(p.id) + '">' + rxBar(p) + '</div>' +
+    (h && h.hidden ? showBtn('HIDE POST') : '') +
     '<div class="factions">' +
       (signedIn ? '<button class="flink freplybtn" type="button" data-thread="' + esc(thread || p.id) + '" data-handle="' + esc(p.handle || '') + '">Reply</button>' : '') +
-      (hiddenReplies ? '<button class="flink frepl" type="button" data-id="' + esc(p.id) + '" aria-expanded="' + open + '">' +
-             (open ? 'Hide replies' : 'Show ' + plural(hiddenReplies, 'more reply', 'more replies')) + '</button>' : '') +
+      replBtn() +
       /* bottom right, and only while the pointer is on this post (the owner: it was cramped) */
       '<span class="fcorner">' +
         (p.canHide && signedIn && !h ? '<button class="flink fhidevote" type="button" data-id="' + esc(p.id) + '">Vote to hide</button>' : '') +
-        (forumMod && h ? '<button class="flink fhideclear" type="button" data-id="' + esc(p.id) + '" title="Moderators: clear the votes so it shows again">Clear the votes</button>' : '') +
+        (forumMod && h && !voting ? clearBtn(p) : '') +      // (while there's a vote on, it's in the vote's own window)
       '</span>' +
     '</div>' +
-    (isReply ? '' : '<div class="freplybox" id="rb-' + esc(p.id) + '" hidden>' +
-        '<textarea rows="2" maxlength="1000" placeholder="Write a reply…"></textarea>' + asBox() +
-        '<button class="btn" type="button" data-id="' + esc(p.id) + '">Send</button></div>') +
+    replyBox +
+    (voting ? voteBox(p, h) : '') +
     '</div>';
 }
 
@@ -622,6 +634,7 @@ function renderForum(posts){
   $('fmore').classList.remove('ldinline');
   $('fmore').disabled = false;
   renderVotes(posts);
+  solidVotes();
   wireForum();
 }
 
@@ -846,8 +859,8 @@ if (!signedIn){
 }
 loadForum();
 </script>
-<script src="settings.js?v=20261127g"></script>
-<script src="poll.js?v=20261127g"></script>
+<script src="settings.js?v=20261127h"></script>
+<script src="poll.js?v=20261127h"></script>
 <script>
 /* ── Today: the daily games, and where you are with them ─────────────
    From what the games remember (games.js markDay, synced with your account),

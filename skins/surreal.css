@@ -123,7 +123,6 @@ html.zen[data-skin="surreal"] body{background:transparent}
 [data-skin="surreal"] .forum .fposts{margin-top:14px;gap:14px}
 [data-skin="surreal"] .forum .fpost{padding:16px 18px}
 [data-skin="surreal"] .forum .fpost.freply{margin-left:28px}
-[data-skin="surreal"] .forum .fvbox{margin-top:12px}
 [data-skin="surreal"] .forum .factions{margin-top:6px}
 [data-skin="surreal"] .forum .fmore{margin-top:18px}
 /* the forum's "Show more posts" sits low on the pane, often over the darkest ground: a small chip of glass of its own */

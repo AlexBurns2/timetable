@@ -5730,4 +5730,25 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
   is darkest deep under the middle and eases out over about 80 cm to nothing just past the sills, tucked in under the
   overhangs, with corners rounded by 55 cm; the tyre patches still anchor it. Stills remade. Checked at 1920 x 1080 and
   3440 x 1440; no page errors on the four pages.
-- Next free stamp: `20261127h` / v139.
+- Next free stamp: `20261127h` / v139 (taken by 8.219).
+
+## 8.219 Forum: votes to hide are windows, hidden posts are just SHOW POST (version `20261127h`, `CACHE_VERSION` v139)
+
+- The owner, 30 November 2026: "The vote shouldn't show under posts already hidden, so it literally just shows SHOW POST and
+  then HIDE POST. Also, the votes should look like a different widget/window, it can be offset from the post itself possibly
+  so it reads like a popup rather than an extension".
+- **Hidden posts** (home.html `postCard`): one row, as tall as the SHOW POST button (`.fshow`, 28 px), with who and when inside
+  the button; no card, no Reply (the owner, the same day: "literally just a show post button tall, currently they take about as
+  much space as a one line message"). "Show N more replies" and a moderator's "Clear the votes" (on hover; not on phones) are
+  small buttons on the same row. Measured in 21 themes: 28 px, 32 in De Stijl and Studio and 33 in XP (lists), 34 in Saul.
+  Opened, it's the whole post with HIDE POST. No vote box, no counts.
+- **A vote that's on, or ended as kept** (`voteBox`, `.fvbox` in `.fpost.fvoting`): a small opaque window (`TT.solidBg`, again
+  on `tt:look`) with a title bar (Hide post? / Vote by: NAME), hanging about 13 px past the post's right edge and 21 px below
+  it; the post keeps 24 px under itself for it. On a wide screen it comes up beside Reply; with the reply box open it goes
+  under that. "Clear the votes" is in the window while there is one. XP and Vaporwave give it their own title bar and frame.
+  Apple, Studio, XP and De Stijl (posts that touch, or lists that clip) keep it floating inside the post's corner; `--fvout`
+  is how far it hangs out.
+- De Stijl's hidden post was dark text on black, and Synthwave's name had nothing behind it: the button is opaque now.
+- Checked in the local preview in 15 themes at 1300 px (Plain and Swiss at 400 px too; Swiss only there), and Studio’s forum page: no sideways scroll, clear of the
+  next post, buttons reachable, YES still sends the same request. Apple is hidden, so not seen. No server change.
+- Next free stamp: `20261127i` / v140.
