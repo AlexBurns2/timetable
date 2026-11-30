@@ -5751,4 +5751,12 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
 - De Stijl's hidden post was dark text on black, and Synthwave's name had nothing behind it: the button is opaque now.
 - Checked in the local preview in 15 themes at 1300 px (Plain and Swiss at 400 px too; Swiss only there), and Studio’s forum page: no sideways scroll, clear of the
   next post, buttons reachable, YES still sends the same request. Apple is hidden, so not seen. No server change.
-- Next free stamp: `20261127i` / v140.
+- Next free stamp: `20261127i` / v140 (taken by 8.220).
+
+## 8.220 Forum: failed votes go away (version `20261127i`, `CACHE_VERSION` v140)
+
+- The owner pushed 8.219 (`hide`) before this. **A vote that failed** (home.html `voting`, KEEP_AT noes) shows nothing any more (the owner: "votes should go away if they failed, no need to keep them there"):
+  the post looks like any other. The server still has it, so a second vote on that post still can't be started (as before), and
+  a moderator's "Clear the votes" is in the post's corner on hover.
+- Checked in the local preview in Plain and XP: failed, live, hidden and never-voted posts. No server change.
+- Next free stamp: `20261127j` / v141.

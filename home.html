@@ -7,18 +7,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;700&family=Patrick+Hand&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=20261127h">
-<script src="theme.js?v=20261127h"></script>
-<script src="icons.js?v=20261127h"></script>
+<link rel="stylesheet" href="theme.css?v=20261127i">
+<script src="theme.js?v=20261127i"></script>
+<script src="icons.js?v=20261127i"></script>
 <script src="study.js"></script>
 <script src="tour.js"></script>
 <script src="suggest.js"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-<link rel="stylesheet" href="site.css?v=20261127h">
-<link rel="stylesheet" href="settings.css?v=20261127h">
-<link rel="stylesheet" href="poll.css?v=20261127h">
+<link rel="stylesheet" href="site.css?v=20261127i">
+<link rel="stylesheet" href="settings.css?v=20261127i">
+<link rel="stylesheet" href="poll.css?v=20261127i">
 </head>
 <body>
 <div class="wrap hub">
@@ -416,14 +416,14 @@ let forumMod = false, hideAt = 8;          // the server says (HIDE_AT, and KEEP
    already hidden has no vote on it, only SHOW POST, then HIDE POST (the same message). */
 const clearBtn = p => '<button class="flink fhideclear" type="button" data-id="' + esc(p.id) + '" title="Moderators: clear the votes so it shows again">Clear the votes</button>';
 function voteBox(p, h){
-  const can = signedIn && p.canHide && !h.mine && !h.hidden && !h.kept;
+  const can = signedIn && p.canHide && !h.mine;
   const btn = (v, label, n) => '<button type="button" class="fvbtn" data-id="' + esc(p.id) + '" data-v="' + v + '" aria-pressed="' + (h.mine === v) + '"' +
     (can ? '' : ' disabled') + '>' + label + ' <b>' + n + '</b></button>';
   return '<div class="fvbox" role="group" aria-label="Vote to hide this post">' +
     '<div class="fvhd"><span class="fvq">Hide post?</span><span class="fvby">Vote by: <b>' + esc(h.by) + '</b></span></div>' +
     '<div class="fvbody"><div class="fvbtns">' + btn('yes', 'YES', h.yes) + btn('no', 'NO', h.no) + '</div>' +
     /* while it's on: how many more YESes it takes (the owner, 29 November 2026) */
-    (h.kept ? '<div class="fvend">The vote didn’t go through.</div>' : '<div class="fvneed">' + votesNeeded(h) + '</div>') +
+    '<div class="fvneed">' + votesNeeded(h) + '</div>' +
     (forumMod ? clearBtn(p) : '') +
   '</div></div>';
 }
@@ -488,7 +488,7 @@ function bodyHtml(p){
 }
 const foldedReplies = p => (p.replies || []).filter((r, i) => i > 0 && !r.official);
 function postCard(p, isReply, thread){
-  const h = p.hide, folded = !!(h && h.hidden && !shownHidden.has(p.id)), voting = !!(h && !h.hidden);
+  const h = p.hide, folded = !!(h && h.hidden && !shownHidden.has(p.id)), voting = !!(h && !h.hidden && !h.kept);      // (a vote that failed goes away: the owner, 30 November 2026)
   const showBtn = label => '<button class="fshow" type="button" data-id="' + esc(p.id) + '">' + label + '</button>';
   const replBtn = () => hiddenReplies ? '<button class="flink frepl" type="button" data-id="' + esc(p.id) + '" aria-expanded="' + open + '">' +
              (open ? 'Hide replies' : 'Show ' + plural(hiddenReplies, 'more reply', 'more replies')) + '</button>' : '';
@@ -859,8 +859,8 @@ if (!signedIn){
 }
 loadForum();
 </script>
-<script src="settings.js?v=20261127h"></script>
-<script src="poll.js?v=20261127h"></script>
+<script src="settings.js?v=20261127i"></script>
+<script src="poll.js?v=20261127i"></script>
 <script>
 /* ── Today: the daily games, and where you are with them ─────────────
    From what the games remember (games.js markDay, synced with your account),

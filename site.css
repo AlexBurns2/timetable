@@ -617,7 +617,6 @@ html[data-gameicons="emoji"] .qtile .ico .ph{display:none}
 .fvbtn:disabled:not([aria-pressed="true"]){opacity:.6}          /* the vote's over, or you've answered (yours stays marked) */
 .fvbtn[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
 .fvbtn[aria-pressed="true"] b{color:var(--accent)}
-.fvend{font-size:.75rem;color:var(--muted)}
 /* hidden by a vote: no card, just the button's own height (the doubled class is to win over the themes' post cards) */
 .fposts>.fpost.ffolded.ffolded{display:flex;align-items:center;gap:0 8px;min-height:0;padding:0;border:0;background:none;box-shadow:none;
   -webkit-backdrop-filter:none;backdrop-filter:none}
