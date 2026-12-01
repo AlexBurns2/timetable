@@ -243,11 +243,30 @@ const HINT_MARK = 0;                    // a log entry of all zeros: Triplets' h
    pick reads "one away"). Not the group's name: the owner took that out. Earlier days keep the button and the hint as they were. */
 export const AUTO_HINT_FROM = "2026-11-25";
 const autoHint = (K, date) => K === 3 && String(date) >= AUTO_HINT_FROM;
+/* Triplets from 2 December 2026 (the owner, 1 December: "show the first hint after 2 mistakes, second hint on your last mistake
+   and it only shows it if you already got one group, if you have no groups it just only shows the first group hint"). Earlier
+   days keep the hint they had. */
+export const TWO_HINTS_FROM = "2026-12-02";
+const twoHints = (K, date) => K === 3 && String(date) >= TWO_HINTS_FROM;
 /* The hints, from the guesses so far. Triplets: the one asked for, two people from the easiest
    group still unsolved. Quartets (earlier days): two in a row wrong lights up two from the easiest
    unsolved group, a third wrong in a row a third; with one mistake left, two from another group. */
 function hintsFor(groups, result, date, CH) {
   const K = groups.length, found = result.found || [], log = (result.log || []).filter(g => !g.every(l => l === HINT_MARK));
+  if (K === 3 && twoHints(K, date)) {
+    const left = groups.filter(x => !found.includes(x.lv)), none = { gold: [], blue: [] };
+    if (result.done || left.length < 2) return none;
+    /* the first: two from the easiest group unsolved when the second mistake was made, until that group's found */
+    let wrong = 0, first = null; const got = [];
+    for (const g of log) {
+      if (g.every(l => l === g[0])) { got.push(g[0]); continue; }
+      if (++wrong === 2) first = groups.find(x => !got.includes(x.lv)) || null;
+    }
+    if (!first) return none;
+    /* the second: on the last mistake, with a group found, two from another group still unsolved */
+    const second = wrong >= CH - 1 && found.length ? left.find(x => x !== first) : null;
+    return { gold: found.includes(first.lv) ? [] : seeded(first.names, date + ":hint").slice(0, 2),
+             blue: second ? seeded(second.names, date + ":last").slice(0, 2) : [] }; }
   if (K === 3 && autoHint(K, date)) {
     const left = groups.filter(x => !found.includes(x.lv)), hg = left[0];
     if (result.done || left.length < 2 || (result.mistakes || 0) < CH - 1) return { gold: [], blue: [] };
@@ -271,7 +290,7 @@ function hintsFor(groups, result, date, CH) {
 function boardView(groups, result, date, CH) {
   const sorted = groups.slice().sort((a, b) => a.lv - b.lv), found = result.found || [];
   const shown = result.done ? sorted : found.map(lv => sorted.find(g => g.lv === lv)).filter(Boolean);
-  return { size: sorted.length, chances: CH, autoHint: autoHint(sorted.length, date),
+  return { size: sorted.length, chances: CH, autoHint: autoHint(sorted.length, date), twoHints: twoHints(sorted.length, date),
     tiles: seeded(sorted.flatMap(g => g.names), date).filter(n => !shown.some(g => g.names.includes(n))),
     groups: shown.map(g => ({ lv: g.lv, label: g.label, names: g.names, how: g.how, found: found.includes(g.lv) })),
     result: { found, log: result.log || [], mistakes: result.mistakes || 0, solved: !!result.solved, done: !!result.done, hinted: !!result.hinted },

@@ -2049,9 +2049,12 @@ const connGame = (host, Q) => {
       });
       $('qtgo').disabled = sel.size !== K || busy;
       const hb = $('qthint'); if (hb){ hb.disabled = hinted || done || busy; hb.textContent = hinted ? 'Hint used' : 'Hint'; }
-      /* Triplets' last-chance hint (from 25 November): stays on screen while it's there */
-      const hn = $('qthintnote'), hl = !done && s.autoHint && (hint.gold || []).length;
-      hn.hidden = !hl; hn.textContent = hl ? 'Last chance hint: the two outlined people are in the same group.' : '';
+      /* Triplets' hint, which comes by itself (from 25 November, on the last mistake; from 2 December, one after two mistakes and
+         a second on the last, api/_connroute.js): stays on screen while it's there */
+      const ng = (hint.gold || []).length, nb = (hint.blue || []).length, hn = $('qthintnote'), hl = !done && s.autoHint && (ng || nb);
+      hn.hidden = !hl;
+      hn.textContent = !hl ? '' : ng && nb ? 'Hints: two people outlined in the same colour are in the same group.'
+        : (s.twoHints && ng ? 'Hint' : 'Last chance hint') + ': the two outlined people are in the same group.';
     };
     const paintLives = () => {
       $('qtlives').innerHTML = done ? '' : 'Mistakes left <span>' + Array.from({ length:CH }, (_, i) => '<i class="' + (i < CH - mistakes ? 'on' : '') + '"></i>').join('') + '</span>';
@@ -2289,7 +2292,7 @@ let roomsLoad = null;
 function loadRooms(){
   if (window.Rooms) return Promise.resolve(window.Rooms);
   return roomsLoad || (roomsLoad = new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = 'rooms.js?v=20261127i';
+    const s = document.createElement('script'); s.src = 'rooms.js?v=20261127j';
     s.onload = () => window.Rooms ? res(window.Rooms) : rej(new Error('Couldn’t load the online rooms.'));
     s.onerror = () => { roomsLoad = null; rej(new Error('Couldn’t load the online rooms.')); };
     document.head.appendChild(s);

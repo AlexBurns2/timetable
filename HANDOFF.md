@@ -5759,4 +5759,18 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
   the post looks like any other. The server still has it, so a second vote on that post still can't be started (as before), and
   a moderator's "Clear the votes" is in the post's corner on hover.
 - Checked in the local preview in Plain and XP: failed, live, hidden and never-voted posts. No server change.
-- Next free stamp: `20261127j` / v141.
+- Next free stamp: `20261127j` / v141 (taken by 8.221).
+
+## 8.221 Triplets: a hint after two mistakes, a second on the last (version `20261127j`, `CACHE_VERSION` v141)
+
+- The owner, 1 December 2026: "maybe show the first hint after 2 mistakes, second hint on your last mistake and it only shows it
+  if you already got one group, if you have no groups it just only shows the first group hint". (A few minutes before, they asked
+  for the hints to go with six people left, then said to ignore that; the one-away wording at six is as it was.)
+- **Days from 2 December** (`TWO_HINTS_FROM`, `hintsFor` in `api/_connroute.js`, worked out from the guesses, nothing stored):
+  - after two mistakes, two people outlined (gold) from the easiest group unsolved at that moment, until that group's found;
+  - with one mistake left and at least one group found, two more (blue) from another unsolved group. If the first group turns up
+    after the last mistake, the second hint comes then. With no group found, only the first.
+  - with one group left, none. The board sends `twoHints`; the note under the lives names one or both.
+- Earlier days keep their hints (25 November to 1 December: one on the last mistake; before: the button). Quartets is unchanged.
+- Checked: `hintsFor` run over every order of guesses in the scratchpad `twohint.mjs`, and played in the local preview.
+- Next free stamp: `20261127k` / v142.
