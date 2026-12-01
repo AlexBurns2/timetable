@@ -97,6 +97,11 @@
  *   alter table poll drop constraint if exists poll_pkey;
  *   alter table poll add primary key (week, audience);
  *
+ *   -- A fake question first (1 December 2026): shown on Monday, greyed out, and rubbed out for the real one.
+ *   -- Adds two empty columns (the second: the years that see it, "11,12", or empty for everyone the poll is for); nothing
+ *   -- else changes. Until it's run, the moderator page's box stays off.
+ *   alter table poll add column if not exists tease text, add column if not exists tease_years text;
+ *
  *   -- Optional: a second lock in the database itself (the server already refuses all of
  *   -- this). A question anyone has voted on can't be changed or deleted, and a count can
  *   -- only go up. Adds rules only; no data is changed. Safe to run more than once.
@@ -343,6 +348,19 @@ export async function hasAudience() {
   return audCol.ok;
 }
 const cols = async list => (await hasAudience()) ? list + ", audience" : list;
+/* the fake question's columns, once the database has both */
+let teaseCol = { at: 0, ok: null };
+async function hasTease() {
+  if (teaseCol.ok !== null && Date.now() - teaseCol.at < 10 * 60e3) return teaseCol.ok;
+  const { error } = await db.from("poll").select("tease, tease_years").limit(1);
+  teaseCol = { at: Date.now(), ok: !error };
+  return teaseCol.ok;
+}
+const teased = async list => (await hasTease()) ? list + ", tease, tease_years" : list;
+/* the years a fake question is for: [] is everyone the poll is for. Someone whose year isn't known never gets one that's for some */
+const teaseYears = p => String(p.tease_years || "").split(",").map(Number).filter(y => y >= 7 && y <= 12);
+const teaseFor = (p, me) => { if (!p.tease) return ""; if (!p.tease_years) return p.tease; return teaseYears(p).includes(Number(me && me.year)) ? p.tease : ""; };
+
 /* the newest week's question for this person, out of rows newest first (several to a week) */
 const byWeek = rows => { const m = new Map(); for (const r of rows || []) (m.get(r.week) || m.set(r.week, []).get(r.week)).push(r); return m; };
 
@@ -413,9 +431,9 @@ export async function pollGet(req, res, me, NAMES) {
     }
     if (what === "admin") {
       if (!isAdmin(me.email)) return res.status(403).json({ error: "Moderators only." });
-      const audiences = await hasAudience();
+      const audiences = await hasAudience(), fakes = await hasTease();
       const [{ data: polls }, { data: sugg }, { data: voters }] = await Promise.all([
-        db.from("poll").select(await cols("week, question, kind, choices, pick, pickexact, anim, celebrate, reveal, created_by")).order("week", { ascending: false }).limit(200),
+        db.from("poll").select(await cols(await teased("week, question, kind, choices, pick, pickexact, anim, celebrate, reveal, created_by"))).order("week", { ascending: false }).limit(200),
         db.from("poll_suggestion").select("id, email, question, kind, created_at").order("created_at", { ascending: false }).limit(300),
         db.from("poll_tally").select("week, scope, votes").eq("choice", VOTERS).gte("week", addDays(clock.week, -7 * 60)).limit(3000)
       ]);
@@ -426,9 +444,9 @@ export async function pollGet(req, res, me, NAMES) {
       /* every school week from this one to Year 12's last term (the planner's list) */
       const plan = schoolWeeks(clock.week), weeks = plan.map(w => w.week);
       return res.status(200).json({
-        clock, weeks, schoolWeeks: plan, planEnd: PLAN_END, audiences,
+        clock, weeks, schoolWeeks: plan, planEnd: PLAN_END, audiences, fakes,
         polls: (polls || []).map(p => ({ week: p.week, audience: audOf(p), question: p.question, kind: p.kind, anim: p.anim || "surprise",
-          celebrate: p.celebrate || "surprise", reveal: p.reveal || "",
+          celebrate: p.celebrate || "surprise", reveal: p.reveal || "", tease: p.tease || "", teaseYears: teaseYears(p),
           choices: Array.isArray(p.choices) ? p.choices : [], pick: p.pick || 1, exact: !!p.pickexact, voters: count.get(p.week + "|" + audOf(p)) || 0,
           subjectsDone: p.kind === "class" && p.choices && Array.isArray(p.choices.done) ? p.choices.done : undefined,
           by: withName(NAMES, p.created_by, userOf(p.created_by)) })),
@@ -444,7 +462,7 @@ export async function pollGet(req, res, me, NAMES) {
     }
 
     /* this week's poll, as this person sees it */
-    const { data: rowsNow, error } = await db.from("poll").select(await cols("week, question, kind, choices, pick, pickexact, anim, celebrate, reveal")).eq("week", clock.week);
+    const { data: rowsNow, error } = await db.from("poll").select(await cols(await teased("week, question, kind, choices, pick, pickexact, anim, celebrate, reveal"))).eq("week", clock.week);
     if (error) throw new Error(error.message);
     const poll = pickFor(rowsNow, me);
     if (!poll) {
@@ -482,6 +500,8 @@ export async function pollGet(req, res, me, NAMES) {
     const out = { week: poll.week, audience: audOf(poll), question: poll.question, kind: poll.kind, anim: poll.anim || "surprise",
                   celebrate: poll.celebrate || "surprise", reveal: poll.reveal || "", pick: poll.pick || 1, exact: !!poll.pickexact, voted, phase: clock.phase,
                   canVote: !!scope, total: scope ? totalR.v || 0 : 0, minShow: MIN_SHOW };
+    const fake = open && !voted ? teaseFor(poll, me) : "";         // the fake question, for Monday's reveal only, and only to its years
+    if (fake) out.tease = fake;
     if (!voted && scope && open) {
       if (optsR.e) { console.error("poll options:", optsR.e.message); out.options = []; out.optionsError = true; }
       else out.options = optsR.v || [];
@@ -721,6 +741,19 @@ async function pollSetOne(body, me, clock) {
   if (!A && aud !== "all") return { status: 409, error: "Separate questions need the database's new column first (SETUP.md)." };
   const row = { week, question, kind, choices, pick, pickexact, anim, celebrate, reveal, created_by: me.email };
   if (A) row.audience = aud;
+  /* (a page from before the box existed doesn't send it, and leaves what's saved alone) */
+  if (body.tease !== undefined) {
+    const tease = String(body.tease || "").replace(/\s+/g, " ").trim().slice(0, MAX_Q);
+    /* the years it's for: none sent is everyone; something sent that isn't a year is refused, not shown to everyone */
+    const asked = Array.isArray(body.teaseYears) ? body.teaseYears : body.teaseYears === undefined ? [] : null;
+    const years = asked && [...new Set(asked.map(Number))].sort((a, b) => a - b);
+    if (tease && (!years || years.some(y => !Number.isInteger(y) || y < 7 || y > 12))) return { status: 400, error: "Pick years from 7 to 12 for the fake question." };
+    if (await hasTease()) {
+      row.tease = tease && tease.toLowerCase() !== question.toLowerCase() ? tease : null;
+      row.tease_years = row.tease && years.length ? years.join(",") : null;
+    }
+    else if (tease) return { status: 409, error: "A fake question needs the database's new columns first (SETUP.md)." };
+  }
   /* this week, only if it has no question yet: added as a new row, which fails if one exists */
   if (week === clock.week) {
     if (await votedOn(week)) return { status: 409, error: "This week's question is live, so it can't be changed." };

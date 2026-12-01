@@ -2773,6 +2773,16 @@ alter table poll add primary key (week, audience);
 
 Until it's run, the moderator page's "Who it's for" stays hidden and every question is for everyone.
 
+A fake question first (1 December 2026; Monday shows it greyed out, then rubs it out for the real one). Adds two
+empty columns (the question, and the years that see it), safe to run at any time and more than once; no question, vote or
+result changes:
+
+```sql
+alter table poll add column if not exists tease text, add column if not exists tease_years text;
+```
+
+Until it's run (and for up to ten minutes after), the moderator page's "Fake question first" box stays off.
+
 ## Quartets (`api/_conn.js`, `api/_connroute.js`, served by `/api/daily?conn=1`)
 
 A daily puzzle for each year: sixteen people, and four groups of four to find.

@@ -1152,6 +1152,8 @@ html[data-motion="reduced"] .jimflash,html[data-motion="reduced"] .jimlive i{ani
 .pfrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pfhint{margin:0;font-size:0.78125rem;color:var(--muted);font-weight:400}
 .pfhint:empty{display:none}
+.pffy{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:0.8125rem;font-weight:600;color:var(--muted)}
+.pffy>span{margin-right:4px}
 .pfmsg{font-size:0.8125rem;color:var(--muted)}
 .pollrow{align-items:flex-start}
 .pollrow .nm{white-space:normal;display:flex;flex-direction:column;gap:2px}

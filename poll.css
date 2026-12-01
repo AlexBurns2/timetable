@@ -167,6 +167,11 @@ html[data-motion="reduced"] .pchip::before{animation:none}
 .pcomeback{margin:0;padding:11px 14px;border-radius:12px;font-size:0.9375rem;font-weight:600;color:var(--text);
   background:var(--panel-2);border:1px dashed color-mix(in srgb,var(--accent) 40%,var(--line))}
 .pfake{color:var(--muted)}
+/* a fake question on Monday (poll.js, dressFake): the vote under it is greyed out until it's been rubbed away */
+.pcard .pvote{transition:opacity .25s,filter .25s}
+.pfaking .pvote{opacity:.38;filter:grayscale(1);cursor:not-allowed}
+.pfaking .pvote *{pointer-events:none}
+.psmudge{position:absolute;margin:0;pointer-events:none;opacity:0;filter:blur(5px);z-index:0}
 .pblank{height:120px}
 
 /* ═══ the show (poll.js) ═══════════════════════════════════════════════ */

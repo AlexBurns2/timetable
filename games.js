@@ -2292,7 +2292,7 @@ let roomsLoad = null;
 function loadRooms(){
   if (window.Rooms) return Promise.resolve(window.Rooms);
   return roomsLoad || (roomsLoad = new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = 'rooms.js?v=20261127j';
+    const s = document.createElement('script'); s.src = 'rooms.js?v=20261127k';
     s.onload = () => window.Rooms ? res(window.Rooms) : rej(new Error('Couldn’t load the online rooms.'));
     s.onerror = () => { roomsLoad = null; rej(new Error('Couldn’t load the online rooms.')); };
     document.head.appendChild(s);
@@ -2309,7 +2309,7 @@ BUILD.tetris = (host, o) => {
   /* a round of a lobby (mp.js): this build then plays Versus only, on the board and rules the host set */
   const LB = o && o.lobby, VO = LB ? LB.opts || {} : {};
   const COLS = LB ? Math.max(4, Math.min(40, Math.round(+VO.w) || 10)) : 10, ROWS = LB ? Math.max(8, Math.min(60, Math.round(+VO.h) || 20)) : 20;
-  const CELL = Math.max(6, Math.min(24, Math.floor(480 / ROWS), Math.floor(520 / COLS))), TARGET = 40, LOCK_DELAY = 500, MAX_RESETS = 15, ROT_DAS = 250, ROT_ARR = 130;
+  const CELL = Math.max(6, Math.min(24, Math.floor(480 / ROWS), Math.floor(520 / COLS))), TARGET = 40, LOCK_DELAY = 500, MAX_RESETS = 15, LOCK_MAX = 4000, ROT_DAS = 250, ROT_ARR = 130;
   const wk = tetrisWeek();
 
   /* ── config: keybinds + handling, persisted (syncs with other settings) ── */
@@ -2445,6 +2445,8 @@ BUILD.tetris = (host, o) => {
   let moveDir = 0, dasStart = 0, arrLast = 0, dasCharged = false, softHeld = false;
   let rotHeld = false, rotStart = 0, rotLast = 0, rotCharged = false;
   let grounded = false, lockStart = 0, lockResets = 0;
+  let lowest = -1, touchAt = 0;                                  // the lowest row this piece has reached, and when it first landed there
+  function freshLock(){ grounded=false; lockStart=0; lockResets=0; lowest=-1; touchAt=0; dropAcc=0; }
   let rebinding = null, savedState = null, saveFlashTimer = null;
   let vs = null, lastRot = false, spawnedAt = 0, pausePerf = 0;  // versus: the round; whether the piece's last move was a rotation (T-spins)
 
@@ -2458,10 +2460,17 @@ BUILD.tetris = (host, o) => {
     }
     return false;
   }
+  /* A landed piece sets LOCK_DELAY after it was last moved or turned, MAX_RESETS times at most, and LOCK_MAX after it first landed
+     whatever is done to it. Only falling to a new lowest row starts that again: a turn that kicks the piece up off the floor used to,
+     so holding rotate kept one spinning for ever (the owner, 1 December 2026). */
   function updateGround(now, isAction){
-    if (!collides(piece.cells, piece.x, piece.y+1)){ grounded=false; if (isAction) lockResets=0; }
-    else { if (!grounded){ grounded=true; lockStart=now; }
-           else if (isAction && lockResets<MAX_RESETS){ lockStart=now; lockResets++; } }
+    let low = -1; piece.cells.forEach((row,r)=>{ if (row.some(Boolean)) low = piece.y+r; });
+    if (low > lowest){ lowest=low; if (!isAction){ lockResets=0; touchAt=0; } }
+    if (!collides(piece.cells, piece.x, piece.y+1)){ grounded=false; return; }
+    const again = touchAt > 0;                                   // landed here before, and kicked or slid off since
+    if (!again) touchAt = now;
+    if (!grounded){ grounded=true; if (!again) lockStart=now; else if (lockResets<MAX_RESETS){ lockStart=now; lockResets++; } }
+    else if (isAction && lockResets<MAX_RESETS){ lockStart=now; lockResets++; }
   }
   /* DAS cut delay: after a rotate/hold while a direction is held, cut the DAS
      charge down to at most cfg.dcd so the piece doesn't slam into the wall. */
@@ -2483,7 +2492,7 @@ BUILD.tetris = (host, o) => {
   function spawnFrom(type, now){
     const cells = SPAWN[type].map(r=>r.slice());
     piece = { type, cells, rot:0, x:(COLS-cells[0].length)>>1, y:0 }; lastRot=false; spawnedAt=performance.now();
-    grounded=false; lockStart=0; lockResets=0; dropAcc=0;
+    freshLock();
     if (collides(piece.cells, piece.x, piece.y)) end(false);   // block out
   }
   function spawnNext(now){ fillQueue(); const type=queue.shift(); fillQueue(); spawnFrom(type, now); }
@@ -2572,6 +2581,12 @@ BUILD.tetris = (host, o) => {
       if (phase!=='playing') return;
     }
     if (dropAcc > interval) dropAcc = interval;   // discard backlog after a lag spike
+    /* out of time: down it goes, and it sets, unless that takes it somewhere lower than it's been (which starts its time again) */
+    if (touchAt && now-touchAt>=LOCK_MAX){
+      while (!collides(piece.cells, piece.x, piece.y+1)) piece.y++;
+      updateGround(now, false);
+      if (now-touchAt>=LOCK_MAX) lockStart = now-LOCK_DELAY;
+    }
     if (grounded && now-lockStart>=LOCK_DELAY){ commitLock(now); if (phase!=='playing') return; }
     updateStats(); draw();
   }
@@ -2658,7 +2673,7 @@ BUILD.tetris = (host, o) => {
     if (saveable()) clearState();              // starting fresh discards any saved game
     emptyBoard(); newRng(); plog = []; tHeld = null;
     holdUsed=false; moveDir=0; dasCharged=false; softHeld=false; rotHeld=false; rotCharged=false;
-    grounded=false; lockStart=0; lockResets=0; dropAcc=0;
+    freshLock();
     spawnNext(performance.now());
     undoStack.length=0; redoStack.length=0; if (mode==='practice') pushHistory();   // initial snapshot
     phase='playing'; baseTime=Date.now(); lastTick=performance.now(); hideOver();
@@ -2681,7 +2696,7 @@ BUILD.tetris = (host, o) => {
     hold = s.hold||null; holdUsed = !!s.holdUsed; cleared = s.cleared||0; score = s.score||0; elapsedMs = s.elapsedMs||0;
     rnd = mulberry32((Math.random()*4294967296)>>>0); bag = Array.isArray(s.bag) ? s.bag.slice() : [];
     moveDir=0; dasCharged=false; softHeld=false; rotHeld=false; rotCharged=false;
-    grounded=false; lockStart=0; lockResets=0; dropAcc=0;
+    freshLock();
     fillQueue();
     if (!piece) spawnNext(performance.now());
   }
@@ -2714,7 +2729,7 @@ BUILD.tetris = (host, o) => {
   }
   function togglePause(){
     if (phase==='playing'){ phase='paused'; pauseAt=Date.now(); $$('tpause').textContent='Resume'; showOver('Paused', tap('Press '+keyLabel(cfg.keys.pause)+' to resume', 'Tap to resume')); }
-    else if (phase==='paused'){ phase='playing'; baseTime += Date.now()-pauseAt; lastTick=performance.now(); $$('tpause').textContent='Pause'; hideOver(); }
+    else if (phase==='paused'){ phase='playing'; const gap = Date.now()-pauseAt; baseTime += gap; lockStart += gap; if (touchAt) touchAt += gap; lastTick=performance.now(); $$('tpause').textContent='Pause'; hideOver(); }
   }
   function end(won){
     phase='over'; clearInterval(loopId);
@@ -2912,7 +2927,7 @@ BUILD.tetris = (host, o) => {
     /* the lobby's pause: everything stops where it is, the lock delay and key repeat included */
     LB.pauseFn = on => {
       if (on){ if (phase === 'playing'){ phase = 'paused'; pauseAt = Date.now(); pausePerf = performance.now(); moveDir = 0; softHeld = false; rotHeld = false; } }
-      else if (phase === 'paused'){ const gap = performance.now() - pausePerf; phase = 'playing'; baseTime += Date.now() - pauseAt; lastTick = performance.now(); lockStart += gap; spawnedAt += gap; }
+      else if (phase === 'paused'){ const gap = performance.now() - pausePerf; phase = 'playing'; baseTime += Date.now() - pauseAt; lastTick = performance.now(); lockStart += gap; if (touchAt) touchAt += gap; spawnedAt += gap; }
       draw();
     };
     const cur = d => vs && (d || {}).k === vs.k;
@@ -5654,14 +5669,18 @@ BUILD.admin = host => {
     const lockWhy = k => { const n = (saved.get(k) || {}).voters || 0;
       return n ? n + (n === 1 ? ' person has' : ' people have') + ' voted on this one, so it can’t be changed.' : 'This week’s question is live, so it can’t be changed.'; };
     const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
-    const BLANK = { question:'', kind:'student', pick:1, exact:false, anim:'surprise', celebrate:'surprise', reveal:'', choices:[] };
+    const BLANK = { question:'', kind:'student', pick:1, exact:false, anim:'surprise', celebrate:'surprise', reveal:'', tease:'', teaseYears:[], choices:[] };
     const asVals = p => ({ week:p.week, audience:AUDS[p.audience] ? p.audience : 'all', question:clean(p.question), kind:p.kind, pick:p.pick || 1, exact:!!(p.exact && p.pick > 1),
-      anim:SHOWS[p.anim] ? p.anim : 'surprise', celebrate:CELEBS[p.celebrate] ? p.celebrate : 'surprise', reveal:clean(p.reveal),
+      anim:SHOWS[p.anim] ? p.anim : 'surprise', celebrate:CELEBS[p.celebrate] ? p.celebrate : 'surprise', reveal:clean(p.reveal), tease:clean(p.tease), teaseYears:clean(p.tease) ? (p.teaseYears || []).map(Number).sort((a, b) => a - b) : [],
       choices:p.kind === 'custom' ? (p.choices || []).map(clean).filter(Boolean) : [] });
+    /* the years the fake question is for: none pressed is everyone the poll is for */
+    const fakeYears = () => [...$('pffy').querySelectorAll('[data-y][aria-pressed="true"]')].map(b => +b.dataset.y);
+    const paintFakeYears = (ys, lock) => { $('pffy').querySelectorAll('button').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.y ? ys.includes(+b.dataset.y) : !ys.length)); b.disabled = lock || !data.fakes; }); };
     const formVals = () => {
       const pv = $('pfpick').value, kind = $('pfkind').value;
       return { week:wOf(pollAt), audience:aOf(pollAt), question:clean($('pfq').value), kind, pick:parseInt(pv, 10) || 1, exact:/x$/.test(pv),
-        anim:$('pfanim').value, celebrate:$('pfcel').value, reveal:clean($('pfline').value),
+        anim:$('pfanim').value, celebrate:$('pfcel').value, reveal:clean($('pfline').value), tease:clean($('pffake').value), teaseYears:clean($('pffake').value) ? fakeYears() : [],
         choices:kind === 'custom' ? $('pfchoices').value.split('\n').map(clean).filter(Boolean) : [] };
     };
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);       // (both built in the same key order)
@@ -5671,7 +5690,7 @@ BUILD.admin = host => {
     const termOf = w => { const s = info.get(w); return s ? 'Term ' + s.term + ', ' + s.year : 'Outside term'; };
     const wkOf = w => { const s = info.get(w); return s ? 'Week ' + s.n : 'Holidays'; };
     const detail = v => (KINDS[v.kind] || v.kind) + (v.pick > 1 ? (v.exact ? ' · exactly ' : ' · up to ') + v.pick : '') +
-      (v.kind === 'custom' ? ': ' + v.choices.join(', ') : '') + ' · ' + (SHOWS[v.anim] || v.anim) + ' / ' + (CELEBS[v.celebrate] || v.celebrate);
+      (v.kind === 'custom' ? ': ' + v.choices.join(', ') : '') + ' · ' + (SHOWS[v.anim] || v.anim) + ' / ' + (CELEBS[v.celebrate] || v.celebrate) + (v.tease ? ' · fake question first' + (v.teaseYears.length ? ' (Year ' + v.teaseYears.join(', ') + ' only)' : '') : '');
     const firstFree = () => { const w = plan.find(w => keysFor(w).every(k => !locked(k) && !current(k))) || plan.find(w => !locked(keyOf(w, 'all'))) || plan[0]; return keyOf(w, 'all'); };
     if (!pollAt || !plan.includes(wOf(pollAt)) || !String(pollAt).includes('|')) pollAt = firstFree();
     if (!data.audiences && aOf(pollAt) !== 'all') pollAt = keyOf(wOf(pollAt), 'all');
@@ -5694,6 +5713,11 @@ BUILD.admin = host => {
         '<label>Monday reveal<select id="pfanim">' + opts(SHOWS, 'surprise') + '</select></label>' +
         '<label>Friday celebration<select id="pfcel">' + opts(CELEBS, 'surprise') + '</select></label>' +
         '<label class="wide">Friday’s line, before the winner<input id="pfline" maxlength="140" autocomplete="off"></label>' +
+        '<label class="wide">Fake question first (optional)<input id="pffake" maxlength="120" autocomplete="off" placeholder="Shown greyed out on Monday for a couple of seconds, then rubbed out"></label>' +
+        '<div class="pffy wide" id="pffy" role="group" aria-label="Who sees the fake question"><span>Who sees it</span><button type="button" class="diffpill">Everyone the poll is for</button>' +
+          [7, 8, 9, 10, 11, 12].map(y => '<button type="button" class="diffpill" data-y="' + y + '">Year ' + y + '</button>').join('') + '</div>' +
+        '<p class="pfhint wide">' + (data.fakes ? 'It can’t be voted on, and the other years are never sent it. Keep it an obvious joke: nobody’s name unless they’ve said yes, and nothing that could hurt someone.'
+          : 'A fake question needs one change to the database first (SETUP.md, the weekly poll).') + '</p>' +
         '<div class="pfrow wide"><button class="btn" type="button" id="pfprev">Preview Monday</button>' +
           '<button class="btn" type="button" id="pfprevr">Preview Friday</button>' +
           '<span class="pfhint">Opens Home in a new tab and plays it. A preview doesn’t count as seeing it.</span></div>' +
@@ -5708,7 +5732,7 @@ BUILD.admin = host => {
       '<div class="pollbar" id="pollbar" hidden><span id="pbmsg" aria-live="polite"></span>' +
         '<button class="btn" type="button" id="pbdiscard">Discard</button><button class="btn primary" type="button" id="pbsave">Save</button></div>';
 
-    const FIELDS = ['pfq', 'pfkind', 'pfpick', 'pfchoices', 'pfanim', 'pfcel', 'pfline'];
+    const FIELDS = ['pfq', 'pfkind', 'pfpick', 'pfchoices', 'pfanim', 'pfcel', 'pfline', 'pffake'];
     const kindHint = () => {
       const k = $('pfkind').value;
       $('pfcwrap').hidden = k !== 'custom';
@@ -5747,8 +5771,9 @@ BUILD.admin = host => {
       const k = pollAt, v = current(k) || BLANK, lock = locked(k);
       $('pfq').value = v.question; $('pfkind').value = KINDS[v.kind] ? v.kind : 'student';
       $('pfpick').value = String(v.pick || 1) + (v.exact && v.pick > 1 ? 'x' : '');
-      $('pfanim').value = v.anim; $('pfcel').value = v.celebrate; $('pfline').value = v.reveal || ''; $('pfchoices').value = (v.choices || []).join('\n');
-      FIELDS.forEach(id => { $(id).disabled = lock; });
+      $('pfanim').value = v.anim; $('pfcel').value = v.celebrate; $('pfline').value = v.reveal || ''; $('pffake').value = v.tease || ''; $('pfchoices').value = (v.choices || []).join('\n');
+      FIELDS.forEach(id => { $(id).disabled = lock || (id === 'pffake' && !data.fakes); });
+      paintFakeYears(v.teaseYears || [], lock);
       kindHint(); lineHint(); paintState();
     };
     /* keep what the form says as this question's change (or drop the change, if it's back to what's saved) */
@@ -5909,9 +5934,13 @@ BUILD.admin = host => {
     $('pfq').addEventListener('input', () => { lineHint(); stage(); });
     $('pfkind').addEventListener('change', () => { kindHint(); lineHint(); stage(); });
     ['pfpick', 'pfanim', 'pfcel'].forEach(id => $(id).addEventListener('change', stage));
-    ['pfchoices', 'pfline'].forEach(id => $(id).addEventListener('input', stage));
+    ['pfchoices', 'pfline', 'pffake'].forEach(id => $(id).addEventListener('input', stage));
+    $('pffy').querySelectorAll('button').forEach(b => b.onclick = () => { const y = +b.dataset.y, now = fakeYears();
+      paintFakeYears(!y ? [] : now.includes(y) ? now.filter(x => x !== y) : now.concat(y), locked(pollAt)); stage(); });
     const pick = (sel, all) => sel.value === 'surprise' ? Object.keys(all)[1 + Math.floor(Math.random() * (Object.keys(all).length - 1))] : sel.value;
-    $('pfprev').onclick = () => window.open('home.html?pollpreview=intro&from=final&anim=' + encodeURIComponent(pick($('pfanim'), SHOWS)), '_blank');
+    /* (the words go to the preview through this device's storage, not the address) */
+    $('pfprev').onclick = () => { try { localStorage.setItem('msc.pollpv', JSON.stringify({ q:clean($('pfq').value), fake:clean($('pffake').value), at:Date.now() })); } catch {}
+      window.open('home.html?pollpreview=intro&from=final&anim=' + encodeURIComponent(pick($('pfanim'), SHOWS)), '_blank'); };
     $('pfprevr').onclick = () => window.open('home.html?pollpreview=reveal&anim=' + encodeURIComponent(pick($('pfcel'), CELEBS)) +
       '&kind=' + encodeURIComponent($('pfkind').value) + '&q=' + encodeURIComponent($('pfq').value) + '&line=' + encodeURIComponent($('pfline').value), '_blank');
     paintWeeks(); fill(); paintPlan(); paintPast(); paintSugg(); paintBar();

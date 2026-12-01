@@ -319,8 +319,9 @@ function afterDraw(first, startAt){
   TT.set(SEEN, p.week);
   if (state === 'closed' || state === 'final') return;   // missed it, or too few votes to show: no show
   const from = prevView && prevView.week !== p.week ? prevView : null;
-  if (!from && !seenBefore) intro('first', null, startAt);    // the very first poll this person sees
-  else intro(introOf(p), from || { state:'blank', question:'' }, startAt);
+  const fake = state === 'vote' ? p.tease : '';                  // (a fake question first, rubbed out for the real one)
+  if (!from && !seenBefore) intro('first', null, startAt, fake);    // the very first poll this person sees
+  else intro(introOf(p), from || { state:'blank', question:'' }, startAt, fake);
 }
 function whenText(){
   const w = document.getElementById('pwhen'); if (!w || !data) return;
@@ -814,9 +815,10 @@ function oldHtml(v){
   else body = resultsHtml(p.results, p.total, 0, null, p.pick, false) + (v.state === 'closed' ? comeBack() : '');
   return frame(body, v.question ? { question:v.question } : null, { chip:chipFor(v.state) || 'This week’s poll · anonymous' }).replace(/ id="[^"]*"/g, '');
 }
-function intro(show, from, startAt){
+function intro(show, from, startAt, fake){
   if (reduced()) return;
   const card = el.querySelector('.pcard'); if (!card || !card.animate) return;
+  const F = fake ? dressFake(card, fake) : null;         // whatever the show, it brings in the fake question, greyed out
   /* set the scene straight away (the old card in front, the new one hidden), then wait for the page */
   let old = null;
   if (from){ old = document.createElement('div'); old.className = 'pold'; old.innerHTML = oldHtml(from); el.appendChild(old); }
@@ -843,7 +845,9 @@ function intro(show, from, startAt){
     await (INTROS[show] || INTROS.drop)(card, old ? old.firstElementChild : null);
     if (old && oldH - newH > 2 && el.dataset.grown !== '1')            // a shorter new card: close the gap after
       await done(play(el, [{ height:oldH + 'px' }, { height:newH + 'px' }], { duration:skipping ? 1 : 450, easing:'cubic-bezier(.3,.7,.2,1)', keep:true }));
+    if (F) await rubOut(card, F);
   })().catch(e => console.error(e)).finally(() => {
+    if (F) F.undress();                                  // skipped, finished or failed: the real question, ready to answer
     stop(); lock(false);
     if (old) old.remove();
     ['visibility', 'zIndex', 'transformOrigin', 'opacity', 'filter', 'overflow'].forEach(k => card.style[k] = '');
@@ -853,6 +857,90 @@ function intro(show, from, startAt){
     pushed.forEach(a => { try { a.cancel(); } catch {} }); pushed.length = 0;
     el.querySelectorAll('.pchain,.pshard,.preelwin').forEach(x => x.remove());
   });
+}
+/* ── a fake question first (the owner, 1 December 2026: a ridiculous suggestion appears, "and then it gets rubbed off or wiped
+   away to show the actual question"). "Make sure the text entry is greyed out ... and make sure its only up for maybe 1 to 3
+   seconds. The animation can start slow so they have time to read it before it gets fully erased". A moderator types it; it
+   can't be voted on, and it's never shown with reduced motion. The question's own text is swapped, so every show carries it
+   in; a screen reader is only ever told the real one. ── */
+function dressFake(card, fake){
+  const q = card.querySelector('.pq'); if (!q) return null;
+  const real = q.textContent, h0 = q.offsetHeight;
+  q.style.boxSizing = 'border-box'; q.textContent = fake;
+  const h = Math.max(h0, q.offsetHeight);                 // room for the taller of the two, so nothing jumps as they swap
+  q.style.minHeight = h + 'px'; q.setAttribute('aria-label', real);
+  card.classList.add('pfaking');
+  const off = [...card.querySelectorAll('.pvote input,.pvote button')].filter(b => !b.disabled);
+  off.forEach(b => { b.disabled = true; });
+  const bare = () => ['maskImage', 'webkitMaskImage', 'maskSize', 'webkitMaskSize', 'maskPosition', 'webkitMaskPosition', 'maskRepeat', 'webkitMaskRepeat'].forEach(k => { q.style[k] = ''; });
+  let over = false;
+  const undress = () => { if (over) return; over = true;
+    q.textContent = real; bare(); q.style.minHeight = q.style.boxSizing = ''; q.removeAttribute('aria-label');
+    card.classList.remove('pfaking'); off.forEach(b => { b.disabled = false; });
+    card.querySelectorAll('.psmudge').forEach(x => x.remove()); };
+  return { q, real, fake, h0, h, bare, undress };
+}
+/* the lines of text in q, as boxes: { top, bottom, left, right } from q's own corner */
+function textLines(q){
+  const b = q.getBoundingClientRect(), g = document.createRange(), out = [];
+  g.selectNodeContents(q);
+  for (const r of g.getClientRects()){
+    if (r.width < 1) continue;
+    const l = out.find(x => Math.abs(x.top + b.top - r.top) < r.height * .5);
+    if (l){ l.left = Math.min(l.left, r.left - b.left); l.right = Math.max(l.right, r.right - b.left); }
+    else out.push({ top:r.top - b.top, bottom:r.bottom - b.top, left:r.left - b.left, right:r.right - b.left });
+  }
+  return out;
+}
+/* show q with each line wiped (or, written: only shown) up to a distance along all the lines, left to right */
+function maskTo(F, lines, dist, soft, written){
+  const q = F.q, img = [], size = [], pos = [], H = q.offsetHeight;
+  let d = dist;
+  lines.forEach((l, i) => {
+    const w = l.right - l.left, x = l.left + Math.max(0, Math.min(w + soft, d)); d -= w;
+    const top = i ? l.top : 0, bot = i < lines.length - 1 ? lines[i + 1].top : H;
+    img.push(written ? 'linear-gradient(90deg,#000 ' + (x - soft) + 'px,transparent ' + x + 'px)'
+      : 'linear-gradient(90deg,#000 ' + l.left + 'px,transparent ' + l.left + 'px,transparent ' + (x - soft) + 'px,#000 ' + x + 'px)');
+    size.push('100% ' + (bot - top) + 'px'); pos.push('0 ' + top + 'px');
+  });
+  const set = (k, v) => { q.style[k] = v; q.style['webkit' + k[0].toUpperCase() + k.slice(1)] = v; };
+  set('maskImage', img.join(',')); set('maskSize', size.join(',')); set('maskPosition', pos.join(',')); set('maskRepeat', 'no-repeat');
+}
+const frames = (ms, f) => new Promise(r => { const t0 = performance.now(); (function step(){
+  const k = skipping ? 1 : Math.min(1, (performance.now() - t0) / ms); f(k); if (k < 1) requestAnimationFrame(step); else r(); })(); });
+async function rubOut(card, F){
+  const q = F.q;
+  await beat(Math.max(300, Math.min(700, 150 + F.fake.length * 9)));        // a moment to read it, longer for a longer one (the show has half a second of its own)
+  if (skipping || !q.isConnected) return;
+  const lines = textLines(q), total = lines.reduce((a, l) => a + l.right - l.left, 0); if (!total) return;
+  /* what's left behind as it's rubbed: a faint blur of the words, under the real question until that's written */
+  const cb = card.getBoundingClientRect(), b = q.getBoundingClientRect(), smudge = q.cloneNode(true);
+  smudge.removeAttribute('id'); smudge.removeAttribute('aria-label'); smudge.setAttribute('aria-hidden', 'true'); smudge.className = 'pq psmudge';
+  smudge.style.cssText += ';left:' + (b.left - cb.left - card.clientLeft) + 'px;top:' + (b.top - cb.top - card.clientTop) + 'px;width:' + b.width + 'px';
+  card.appendChild(smudge);
+  /* slow at first and then quick, in short rubs rather than one smooth sweep; crumbs fall as it goes */
+  const MS = 1300, ease = k => Math.pow(k, 1.75), ink = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#888';
+  particles(() => Array.from({ length:26 }, () => { const k = rand(.12, 1); let d = ease(k) * total, l = lines[0];
+    for (const x of lines){ l = x; if (d <= x.right - x.left) break; d -= x.right - x.left; }
+    return { x:b.left + l.left + Math.min(d, l.right - l.left) + rand(-6, 6), y:b.top + (l.top + l.bottom) / 2 + rand(-4, 8), vx:rand(-.7, .9), vy:rand(-.4, .3), g:.11, drag:.985,
+      rot:rand(0, 6), vr:rand(-.12, .12), w:rand(2.5, 6), h:rand(1.5, 3), c:ink, alpha:.75, life:520, at:k * MS }; }), MS + 600);
+  let far = 0;
+  await frames(MS, k => {
+    far = Math.max(far, Math.min(total + 30, ease(k) * (total + 30) + Math.sin(k * 46) * 9 * Math.sin(Math.PI * k)));
+    maskTo(F, lines, k >= 1 ? total + 30 : far, 26, false); smudge.style.opacity = String(.2 * Math.min(1, k * 1.4));
+  });
+  if (!q.isConnected) return;
+  /* the real one, written over the top */
+  q.textContent = F.real;
+  const L2 = textLines(q), t2 = L2.reduce((a, l) => a + l.right - l.left, 0);
+  if (!skipping) play(smudge, [{ opacity:.2 }, { opacity:0 }], { duration:700, easing:'ease-out', keep:true });
+  await frames(430, k => maskTo(F, L2, (1 - (1 - k) * (1 - k)) * (t2 + 30), 26, true));
+  F.bare();
+  if (F.h - F.h0 > 2 && !skipping){                        // a shorter real question: close the gap gently
+    const h = el.offsetHeight;
+    play(q, [{ minHeight:F.h + 'px' }, { minHeight:F.h0 + 'px' }], { duration:300, easing:'cubic-bezier(.3,.7,.2,1)', keep:true });
+    await done(play(el, [{ height:h + 'px' }, { height:h - (F.h - F.h0) + 'px' }], { duration:300, easing:'cubic-bezier(.3,.7,.2,1)', keep:true }));
+  }
 }
 const front = (card, z) => { card.style.zIndex = String(z); };
 const pushed = [];                                     // animations on the widgets below, undone when a show ends
@@ -1375,14 +1463,17 @@ async function preview(kind, q){
   /* the new card is what Monday really brings: a fresh, unanswered question */
   const fresh = Object.assign({}, data.poll || {}, { voted:false, phase:'open', results:null, canVote:true, week:'preview' });
   if (q.get('q')) fresh.question = q.get('q');
+  let pv = {}; try { pv = JSON.parse(localStorage.getItem('msc.pollpv') || '{}') || {}; localStorage.removeItem('msc.pollpv'); } catch {}
+  const fake = Date.now() - (pv.at || 0) < 60e3 ? String(pv.fake || '') : '';      // what the editor has typed (just now)
+  if (fake && pv.q) fresh.question = String(pv.q);
   if (!fresh.question) fresh.question = 'Most likely to become state rank?';
   if (!fresh.options || !fresh.options.length) fresh.options = ['Ava One', 'Ben Two', 'Cy Three', 'Dee Four', 'Eli Five', 'Fay Six', 'Gus Seven', 'Hana Eight', 'Ivy Nine', 'Jai Ten', 'Kai Eleven', 'Lou Twelve', 'Mia Thirteen'].map((l, i) => ({ id:'d' + i, label:l }));
   el.innerHTML = frame(bodyFor('vote', fresh, null), fresh, {});
-  if (from === 'first') return intro('first', null);
+  if (from === 'first') return intro('first', null, 0, fake);
   const demo = { week:'demo', question:(prevView && prevView.question) || 'Worst subject?', kind:'class', total:214, pick:1, state:from,
     results:(prevView && prevView.results && prevView.results.length) ? prevView.results
       : [{ label:'Mathematics Advanced', pct:33, votes:71 }, { label:'Chemistry', pct:24, votes:51 }, { label:'English Advanced', pct:18, votes:39 }, { label:'Physics', pct:14, votes:30 }] };
-  intro(INTRO_SHOWS.includes(anim) ? anim : 'drop', demo);
+  intro(INTRO_SHOWS.includes(anim) ? anim : 'drop', demo, 0, fake);
 }
 
 /* While it loads, an empty card the height the poll was last time, so the

@@ -5773,4 +5773,35 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
   - with one group left, none. The board sends `twoHints`; the note under the lives names one or both.
 - Earlier days keep their hints (25 November to 1 December: one on the last mistake; before: the button). Quartets is unchanged.
 - Checked: `hintsFor` run over every order of guesses in the scratchpad `twohint.mjs`, and played in the local preview.
-- Next free stamp: `20261127k` / v142.
+- Next free stamp: `20261127k` / v142 (taken by 8.222).
+
+## 8.222 Polls: a fake question first. Tetris: no endless spinning (version `20261127k`, `CACHE_VERSION` v142)
+
+- **A fake question first** (the owner, 1 December 2026: a ridiculous suggestion appears on Monday "and then it gets rubbed off or
+  wiped away to show the actual question"; "Make sure the text entry is greyed out ... only up for maybe 1 to 3 seconds. The
+  animaiton can start slow so they have time to read it before it gets fully erased").
+  - **The owner has to run one line of SQL first** (SETUP.md, the weekly poll): `alter table poll add column if not exists tease
+    text, add column if not exists tease_years text;`. Until then (`hasTease` in `api/_poll.js`, looked at every ten minutes) the box is off and everything is as it was.
+  - Moderator page, Polls: "Fake question first (optional)" (`#pffake`), saved as `poll.tease` (120 letters; the same as the real
+    question or empty saves nothing; a page that doesn't send it leaves what's saved). Locked with the rest of a live question.
+    "Preview Monday" plays it, with the words passed through `msc.pollpv` on the device, not the address.
+  - **Years** (the owner, the same day: "make it so I can set which year groups they are visible to"): "Who sees it" under the box,
+    everyone the poll is for or any of Years 7 to 12, saved as `tease_years` ("11,12"; empty is everyone). `teaseFor` in
+    `api/_poll.js` decides, so the other years are never sent the words; someone whose year isn't known (staff) never gets one
+    that's for some years. Years are the school directory's: those who start Year 12 work in Term 4 are still Year 11 there.
+  - Sent only to someone who hasn't voted, while the poll's open. Never in the share preview, past polls or results.
+  - poll.js `dressFake` swaps the question's text before the week's show, whatever it is, and greys out and disables the vote;
+    `rubOut` then holds it for 0.3 to 0.7 s, rubs it out in 1.3 s (slow first; a mask over the question, a blurred smudge, crumbs),
+    and writes the real one in 0.43 s. A screen reader is told the real one throughout. Reduced motion never sees it; a click or
+    Escape goes straight to the real question; `undress` always puts everything back.
+  - Never put an actual fake question in the code: the repo is public and some name people.
+- **Tetris** (the owner, the same day: "you can just hold a key and it will keep spinning forever, needs a time limit after which it
+  sets"): a turn that kicked the piece off the floor cleared its 15 resets, and landing again restarted the half second.
+  Now (`updateGround`, `freshLock`, `LOCK_MAX` in games.js) only falling to a new lowest row starts them again, and a piece sets 4 s
+  after it first lands on a row whatever is done to it. If it's in the air then, it drops and sets, unless that takes it lower than
+  it's been (then its time starts again there). All modes, lobbies included; pausing no longer uses up the time. The TAS engine
+  (`tasengine.js`) has its own rules and is unchanged, as are all saved scores.
+- Checked: the reveal recorded frame by frame in the local preview (all six shows, the first-ever one, long questions both ways, a
+  phone, Terminal, Synthwave, skipped, reduced motion, the live path); `pollSetOne` on a stub database; Tetris' old and new lock
+  code side by side on a made-up clock (scratchpad `tetlock.mjs`): holding rotate never set in 74 of 105 set-ups before, 0 now.
+- Next free stamp: `20261127l` / v143.
