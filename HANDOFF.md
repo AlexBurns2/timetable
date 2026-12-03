@@ -5841,4 +5841,25 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
 - Keep About true when adding anything that stores data or shows moderators something by name.
 - **MSC Unofficial's posts always show in full** (the owner: "it shouldn't have the show more button"): home.html `bodyHtml` skips
   the "Show full message" fold for `p.official`. Everyone else's long posts fold as before.
-- Next free stamp: `20261127n` / v145.
+- Next free stamp: `20261127n` / v145 (taken by 8.225).
+
+## 8.225 Calendar: birthdays gone, class events only for their class, shared events can be removed (version `20261127n`, `CACHE_VERSION` v145)
+
+The owner, 3 December 2026, after asking how secure the calendar is: "remove birthdays entirely and resolve the problems".
+- **Birthdays removed.** `api/_birthdays.js` is deleted; `/api/calendar?birthdays=1` answers 410 "The birthday register has been
+  removed." (its page is on `/andre/`, which is left alone: its button now gets that message). The moderator Overview no longer
+  counts them, and About no longer lists them. **The `birthday` table and its rows are still in Supabase**: SETUP.md has
+  `drop table if exists birthday;` for the owner to run if they want the data gone too (not run by us; it can't be undone). The
+  real student address the register used to find its year (`ANCHOR`) went with the file.
+- **Subject (class) events** (`api/_subjectcal.js`): only someone whose school timetable has the course can add, change, move or
+  remove its events (`coursesOf`, read as the server account, kept 6 hours; moderators can do any). If the school can't be
+  reached, the change is refused with "Try again soon", never let through. Removals are kept (`deleted_at`, `deleted_by`) once
+  the owner runs `alter table subject_event add column if not exists deleted_at timestamptz, add column if not exists deleted_by
+  text;` (SETUP.md); until then a removal deletes the row as before. Reading is unchanged.
+- **Shared events** (`api/calendar.js`, calendar.html): someone an event is shared with can take it off their calendar (tap it:
+  the details, then "Remove this from your calendar?"; `action: "leave"`). They're kept in its list as "!" + their address,
+  never shown or counted, so its owner can't add them back to that event. (A new event could still be shared with them: a
+  per-person block would be the next step if that's abused.)
+- Checked: the real `_subjectcal.js` and `calendar.js` against a stand-in database (scratchpad `caltest/`), and the calendar page's
+  new prompt in the local preview (the mock now answers `/api/calendar` with two made-up events).
+- Next free stamp: `20261127o` / v146.

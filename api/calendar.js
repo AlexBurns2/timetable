@@ -7,7 +7,8 @@
  * POST /api/calendar {action:'import', url}   → pull events from a Google Calendar
  *                                               secret iCal address (see below)
  * …?subject=1                                 → subject events instead (_subjectcal.js)
- * …?birthdays=1                               → the birthday register (_birthdays.js)
+ * …?birthdays=1                               → 410: the birthday register was removed (3 December 2026)
+ * POST /api/calendar {action:'leave', id}     → take an event someone shared with you off your calendar
  *
  * Identity is the same verified school email as everywhere else — whoami()
  * re-checks the credentials already being sent, and raw emails are only ever
@@ -50,7 +51,6 @@ import { db, whoami } from "./_supabase.js";
 import { limited, slowDown, ipOf, crossSite } from "./_limit.js";
 import { displayNames, withName } from "./_names.js";
 import { subjectHandler } from "./_subjectcal.js";
-import { birthdayHandler } from "./_birthdays.js";
 
 /* display-name overrides, loaded per request (see _names.js) */
 let NAMES = new Map();
@@ -87,6 +87,9 @@ const weekdays = v => [...new Set((Array.isArray(v) ? v : [])
   .filter(n => typeof n === "number" || (typeof n === "string" && n.trim() !== ""))
   .map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))].sort();
 
+/* who an event is shared with: the list, without the people who took it off their calendar ("!" + their address) */
+const live = v => (Array.isArray(v) ? v : []).filter(x => typeof x === "string" && !x.startsWith("!"));
+const gone = v => new Set((Array.isArray(v) ? v : []).filter(x => typeof x === "string" && x.startsWith("!")).map(x => x.slice(1)));
 function shapeEvent(r, me) {
   const mine = r.owner === me;
   return {
@@ -95,9 +98,10 @@ function shapeEvent(r, me) {
     byDay: Array.isArray(r.by_day) ? r.by_day : [],
     colour: r.colour || "blue", notes: r.notes || "", source: r.source || "user",
     mine, owner: mine ? "You" : withName(NAMES, r.owner, nameFromEmail(r.owner)),
-    /* the raw list is the owner's business; everyone else just sees the count */
-    sharedWith: mine ? (Array.isArray(r.shared_with) ? r.shared_with : []) : undefined,
-    sharedCount: Array.isArray(r.shared_with) ? r.shared_with.length : 0
+    /* the raw list is the owner's business; everyone else just sees the count. ("!" marks someone who took it off their
+       calendar: never shown, never counted) */
+    sharedWith: mine ? live(r.shared_with) : undefined,
+    sharedCount: live(r.shared_with).length
   };
 }
 
@@ -298,7 +302,8 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.query && req.query.ical) return importIcal(req, res);
   if (req.query && req.query.subject) return subjectHandler(req, res);
-  if (req.query && req.query.birthdays) return birthdayHandler(req, res);
+  /* the birthday register was removed (the owner, 3 December 2026); /andre/'s old button gets a plain answer */
+  if (req.query && req.query.birthdays) return res.status(410).json({ error: "The birthday register has been removed." });
 
   if (!db) return res.status(503).json({ error: "The calendar is not configured on the server." });
   const me = await whoami(req);
@@ -331,6 +336,17 @@ export default async function handler(req, res) {
     if (row.owner !== email) return res.status(403).json({ error: "You can only delete your own events." });
     const { error } = await db.from("calendar_event").delete().eq("id", id);
     if (error) return res.status(502).json({ error: "Couldn't delete that." });
+    return res.status(200).json({ ok: true });
+  }
+
+  /* ---- take an event someone shared with you off your calendar (3 December 2026). Its owner can't add you to it again ---- */
+  if (body.action === "leave") {
+    const id = clean(body.id, 60);
+    const { data: row } = await db.from("calendar_event").select("owner, shared_with").eq("id", id).maybeSingle();
+    if (!row || !live(row.shared_with).includes(email)) return res.status(404).json({ error: "That event isn't on your calendar." });
+    const list = live(row.shared_with).filter(x => x !== email).concat([...gone(row.shared_with)].map(x => "!" + x), "!" + email);
+    const { error } = await db.from("calendar_event").update({ shared_with: list }).eq("id", id);
+    if (error) { console.error("calendar leave:", error.message); return res.status(502).json({ error: "Couldn't remove that." }); }
     return res.status(200).json({ ok: true });
   }
 
@@ -382,9 +398,12 @@ export default async function handler(req, res) {
   };
 
   if (ev.id) {
-    const { data: existing } = await db.from("calendar_event").select("owner").eq("id", String(ev.id)).maybeSingle();
+    const { data: existing } = await db.from("calendar_event").select("owner, shared_with").eq("id", String(ev.id)).maybeSingle();
     if (!existing) return res.status(404).json({ error: "That event no longer exists." });
     if (existing.owner !== email) return res.status(403).json({ error: "You can only edit your own events." });
+    /* anyone who took it off their calendar stays off it */
+    const left = gone(existing.shared_with);
+    row.shared_with = row.shared_with.filter(x => !left.has(x)).concat([...left].map(x => "!" + x));
     const { error } = await db.from("calendar_event").update(row).eq("id", String(ev.id));
     if (error) { console.error("calendar update:", error.message); return res.status(502).json({ error: "Couldn't save that." }); }
     return res.status(200).json({ id: String(ev.id) });

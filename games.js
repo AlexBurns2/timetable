@@ -2292,7 +2292,7 @@ let roomsLoad = null;
 function loadRooms(){
   if (window.Rooms) return Promise.resolve(window.Rooms);
   return roomsLoad || (roomsLoad = new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = 'rooms.js?v=20261127m';
+    const s = document.createElement('script'); s.src = 'rooms.js?v=20261127n';
     s.onload = () => window.Rooms ? res(window.Rooms) : rej(new Error('Couldn’t load the online rooms.'));
     s.onerror = () => { roomsLoad = null; rej(new Error('Couldn’t load the online rooms.')); };
     document.head.appendChild(s);
@@ -5360,7 +5360,7 @@ BUILD.admin = host => {
       card('🟦', 'Tetris', n(t.scores) + ' games', [n(t.sprintPlayers) + ' Sprint players', n(t.zenPlayers) + ' Zen players']) +
       card('🀄', 'Mahjong club', n(mj.games) + ' games', [n(mj.players) + ' players', saved.hkmj != null ? n(saved.hkmj) + ' Hong Kong Mahjong games saved' : '']) +
       card('🗂️', 'Shared decks', n((d.decks || {}).shared), [d.revision ? n(d.revision.students) + ' students tracking revision' : '']) +
-      card('🗓️', 'Calendar', n(c.events) + ' events', [n(c.subjectEvents) + ' subject events', d.birthdays != null ? n(d.birthdays) + ' birthdays' : '']) +
+      card('🗓️', 'Calendar', n(c.events) + ' events', [n(c.subjectEvents) + ' subject events']) +
       (d.jim ? card('🟡', 'The Jim Button', n(d.jim.presses) + ' presses', [n(d.jim.names) + ' names', (siteCfg.hiddenGames || []).includes('jim') ? 'Hidden from the games page' : '']) : '') +
       '</div>' +
       (games.length ? '<h4 class="admsub">Players per leaderboard (all-time)</h4><div class="admstats small">' +

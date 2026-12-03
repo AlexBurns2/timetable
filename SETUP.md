@@ -2669,20 +2669,26 @@ verified this app": press **Continue**). Letting anyone connect would mean
 publishing the app and going through Google's verification for the calendar
 scopes.
 
-## Birthday register
+## Birthday register (removed 3 December 2026)
 
-Calendar settings on `/andre/` → **Birthday register** opens a grid of everyone
-in Year 12, the class of 2027 (and a name search for anyone else). Anyone signed in can
-fill in a day and month; they show at the top of the week and month views.
-Served by `/api/calendar?birthdays=1` (`api/_birthdays.js`). New table:
+The register (`/andre/` → Birthday register, `api/_birthdays.js`) was taken off the site: `/api/calendar?birthdays=1` now
+answers "The birthday register has been removed." The `birthday` table and what's in it are still in Supabase. To get rid of
+them too (this can't be undone):
 
 ```sql
-create table birthday (
-  email text primary key, day text not null,   -- MM-DD
-  updated_by text not null,
-  updated_at timestamptz not null default now()
-);
+drop table if exists birthday;
 ```
+
+## Subject events: only people who take the subject (3 December 2026)
+
+Adding, changing or removing a subject event now needs the subject on your own timetable (moderators can do any). Removals are
+kept, with who and when, once this is run (until then a removal deletes the row, as before):
+
+```sql
+alter table subject_event add column if not exists deleted_at timestamptz, add column if not exists deleted_by text;
+```
+
+To put a removed one back: `update subject_event set deleted_at = null, deleted_by = null where id = '<its id>';`
 
 ## Weekly anonymous poll (Home)
 

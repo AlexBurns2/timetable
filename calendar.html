@@ -7,15 +7,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;700&family=Patrick+Hand&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=20261127m">
-<script src="theme.js?v=20261127m"></script>
-<script src="icons.js?v=20261127m"></script>
+<link rel="stylesheet" href="theme.css?v=20261127n">
+<script src="theme.js?v=20261127n"></script>
+<script src="icons.js?v=20261127n"></script>
 <script src="study.js"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-<link rel="stylesheet" href="site.css?v=20261127m">
-<link rel="stylesheet" href="settings.css?v=20261127m">
+<link rel="stylesheet" href="site.css?v=20261127n">
+<link rel="stylesheet" href="settings.css?v=20261127n">
 <style>
 /* ── toolbar ── */
 .calbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:14px}
@@ -619,8 +619,10 @@ function openNew(dayISO, atTime){
 }
 function openEdit(ev){
   if (!ev.mine){
-    alert(ev.title + '\nShared with you by ' + ev.owner + '\n' + dayOf(ev.start).toDateString() +
-      (ev.allDay ? '' : ' · ' + fmtTime(timeOf(ev.start))) + (ev.notes ? '\n\n' + ev.notes : ''));
+    /* someone else's, shared with you: what it is, and you can take it off your calendar (they can't add you back to it) */
+    const about = ev.title + '\nShared with you by ' + ev.owner + '\n' + dayOf(ev.start).toDateString() +
+      (ev.allDay ? '' : ' · ' + fmtTime(timeOf(ev.start))) + (ev.notes ? '\n\n' + ev.notes : '');
+    if (confirm(about + '\n\nRemove this from your calendar? Press OK to remove it, or Cancel to keep it.')) leaveEvent(ev);
     return;
   }
   editing = ev;
@@ -684,6 +686,10 @@ async function load(){
   catch (e){ events = []; msg('gmsg', 'Could not load your events: ' + e.message, 'bad'); }
   render();
 }
+async function leaveEvent(ev){
+  try { await TT.api('/api/calendar', { method:'POST', body:{ action:'leave', id: ev.id } }); events = events.filter(x => x.id !== ev.id); render(); }
+  catch (e){ alert('Couldn’t remove that: ' + e.message); }
+}
 async function loadSubjects(){
   examPick = TT.get('tt.calexams', null);
   try {
@@ -742,6 +748,6 @@ paintSwatches(); paintDays();
 loadSubjects();
 load();
 </script>
-<script src="settings.js?v=20261127m"></script>
+<script src="settings.js?v=20261127n"></script>
 </body>
 </html>

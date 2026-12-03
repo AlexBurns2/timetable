@@ -264,7 +264,7 @@ async function siteStats() {
   const now = Date.now(), iso = t => new Date(t).toISOString();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(new Date());
   const [users, forum, forumWeek, decks, events, scores, daily, dailyToday, dailyWins, states, mj, jim,
-         sprint, tetris, zenBoard, onboard, prefs, revision, renamed, birthdays, subjectEvents] = await Promise.all([
+         sprint, tetris, zenBoard, onboard, prefs, revision, renamed, subjectEvents] = await Promise.all([
     siteUsers().catch(() => []),
     countOf("forum_post"),
     countOf("forum_post", q => q.gte("created_at", iso(now - 7 * 864e5))),
@@ -284,8 +284,7 @@ async function siteStats() {
     countOf("prefs"),
     rowsOf("revision_progress", "email", null, 20000),
     countOf("name_override"),
-    countOf("birthday"),
-    countOf("subject_event")
+    countOf("subject_event", q => q.is("deleted_at", null))
   ]);
   const seen = ms => users.filter(u => u.last && now - new Date(u.last).getTime() < ms).length;
   const perGame = {};
@@ -306,8 +305,7 @@ async function siteStats() {
     mahjongClub: { players: Array.isArray(mjState.players) ? mjState.players.length : 0,
                    games: Array.isArray(mjState.rounds) ? mjState.rounds.length : 0 },
     jim: jim ? { names: jim.length, presses: jim.reduce((a, r) => a + (+r.score || 0), 0) } : null,
-    revision: revision ? { students: new Set(revision.map(r => r.email)).size } : null,
-    birthdays
+    revision: revision ? { students: new Set(revision.map(r => r.email)).size } : null
   };
 }
 
