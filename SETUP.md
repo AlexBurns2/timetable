@@ -2955,6 +2955,13 @@ alter table forum_post add column if not exists scope      text not null default
 alter table forum_post add column if not exists scope_name text;                          -- "Year 12" or the class's subject
 ```
 
+Editing posts (3 December 2026: an edit button for the poster, and an "edited" tag on the post). Adds one empty column; nothing
+else changes. Until it's run, there's no edit button.
+
+```sql
+alter table forum_post add column if not exists edited_at timestamptz;
+```
+
 ## Security checklist
 
 What the code does is in HANDOFF.md ("Security and privacy pass"). These are the things only the owner can do.

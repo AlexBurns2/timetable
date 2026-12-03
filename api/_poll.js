@@ -129,6 +129,7 @@ import { db, isAdmin } from "./_supabase.js";
 import { withName, rosterList } from "./_names.js";
 import { fetchAsOwner, studentDirectory } from "./timetable.js";
 import { limited, slowDown } from "./_limit.js";
+import { isBanned, bannedFrom } from "./_settings.js";
 
 export const KINDS = ["period", "student", "teacher", "class", "custom"];
 const VOTERS = "__n";                   // the tally row that counts people, not answers
@@ -508,6 +509,10 @@ export async function pollGet(req, res, me, NAMES) {
       if (!out.options.length) out.canVote = false;
     }
     if (!open) out.canVote = false;
+    /* taken off the polls, or off suggesting questions, by a moderator (the Bans tab) */
+    const off = me.email ? await bannedFrom(me.email).catch(() => []) : [];
+    if (off.includes("poll")) { out.canVote = false; out.banned = true; delete out.options; }
+    if (off.includes("suggest")) out.noSuggest = true;
     /* results: live once you've voted; final, for everyone, from Friday noon */
     if (scope && (voted || !open)) {
       if (resR && resR.e) throw resR.e;
@@ -543,6 +548,7 @@ export async function pollPost(body, res, me, NAMES) {
     const poll = pickFor(rowsNow, me);
     if (!poll || String(body.week) !== poll.week) return res.status(409).json({ error: "That poll has closed. Reload for this week's." });
     if (clock.phase !== "open") return res.status(409).json({ error: "Voting has closed. The results are out." });
+    if (await isBanned(me.email, "poll")) return res.status(403).json({ error: "A moderator has taken you off the polls.", banned: true });
     const scope = scopeOf(poll.kind, me, audOf(poll));
     if (!scope) return res.status(403).json({ error: "This one is for students." });
     let options;
@@ -575,6 +581,7 @@ export async function pollPost(body, res, me, NAMES) {
     const question = String(body.question || "").replace(/\s+/g, " ").trim().slice(0, MAX_Q);
     const kind = KINDS.includes(body.kind) ? body.kind : "";
     if (question.length < 5) return res.status(400).json({ error: "Write a question first." });
+    if (await isBanned(me.email, "suggest")) return res.status(403).json({ error: "A moderator has stopped you sending suggestions.", banned: true });
     if (limited("pollsuggest:" + me.email, SUGGEST_PER_MIN, 60e3)) return slowDown(res);
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     const { error } = await db.from("poll_suggestion").insert({ id, email: me.email, question, kind: kind || null });

@@ -84,6 +84,14 @@ async function hasScope() {
   scopeCol = { at: Date.now(), ok: !error };
   return scopeCol.ok;
 }
+/* when a post was last edited (3 December 2026: an edit button for the poster, and an "edited" tag), once the column exists */
+let editCol = { at: 0, ok: null };
+async function hasEdited() {
+  if (editCol.ok !== null && Date.now() - editCol.at < 10 * 60e3) return editCol.ok;
+  const { error } = await db.from("forum_post").select("edited_at").limit(1);
+  editCol = { at: Date.now(), ok: !error };
+  return editCol.ok;
+}
 /* someone's classes, code → subject, from their timetable (read as the server account), kept 6 hours */
 const NOT_A_CLASS = /\b(sport|study|wellbeing|mentor|roll ?call|homeroom|pastoral|assembly|tutorial|recess|lunch|break)\b/i;
 const tidySubject = name => String(name || "").replace(/\s*\b(yr|year)\s*\.?\s*\d{1,2}\b\s*$/i, "")
@@ -293,9 +301,9 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     /* staff: no posts (the page hides the forum); the poll still comes along for Home */
     if (isStaff(me) && !isOwner) return res.status(200).json({ posts: [], staff: true, ...(pollAlong ? { poll: await pollAlong } : {}) });
-    const scoped = await hasScope();
+    const [scoped, editable] = await Promise.all([hasScope(), hasEdited()]);
     const { data: all, error } = await db.from("forum_post")
-      .select("id, email, body, parent, created_at" + (scoped ? ", scope, scope_name" : ""))
+      .select("id, email, body, parent, created_at" + (scoped ? ", scope, scope_name" : "") + (editable ? ", edited_at" : ""))
       .order("created_at", { ascending: false }).limit(600);
     if (error) { console.error("forum read:", error.message); return res.status(502).json({ error: "Couldn't load the forum." }); }
     /* only the threads for you: everyone's, your year's, your classes'. A moderator sees the forum the
@@ -375,6 +383,9 @@ export default async function handler(req, res) {
       /* mine: yours. canDelete: yours, or anyone's for a moderator (the page
          shows a moderator's delete on other people's posts only on hover) */
       mine: r.email === me.email, canDelete: r.email === me.email || isOwner, reactions: reactionsOf(r.id),
+      /* edit: the poster's own (and MSC Unofficial's, for a moderator); when it was last edited, if it was */
+      ...(editable && (r.email === me.email || (isSite(r.email) && isOwner)) ? { canEdit: true } : {}),
+      ...(r.edited_at ? { edited: r.edited_at } : {}),
       /* posted as the site (who wrote it isn't kept anywhere) */
       ...(isSite(r.email) ? { official: true } : {}),
       /* votes to hide it (who started them is shown), and whether you can vote: not on your own, not on the site's */
@@ -488,6 +499,21 @@ export default async function handler(req, res) {
       const { error: e2 } = e1 ? { error: null } : await db.from("forum_post").update({ scope, scope_name }).eq("parent", top);
       if (e1 || e2) { console.error("forum scope:", (e1 || e2).message); return res.status(502).json({ error: "Couldn't change that." }); }
       return res.status(200).json({ ok: true, scope });
+    }
+
+    /* edit a post: only its poster (MSC Unofficial's: a moderator). The words change, and the post says it was edited */
+    if (body.action === "edit") {
+      const id = String(body.id || ""), text = String(body.body || "").trim().slice(0, MAX_BODY);
+      if (!text) return res.status(400).json({ error: "Write something first." });
+      if (!(await hasEdited())) return res.status(409).json({ error: "Editing needs the forum's new column first (SETUP.md)." });
+      if (limited("post:" + me.email, 8, 60e3) || limited("posth:" + me.email, 60, 3600e3)) return slowDown(res);
+      const { data: row } = await db.from("forum_post").select("email, body").eq("id", id).maybeSingle();
+      if (!row) return res.status(404).json({ error: "That post is gone." });
+      if (row.email !== me.email && !(isSite(row.email) && isOwner)) return res.status(403).json({ error: "You can only edit your own posts." });
+      if (row.body === text) return res.status(200).json({ ok: true });
+      const { error } = await db.from("forum_post").update({ body: text, edited_at: new Date().toISOString() }).eq("id", id);
+      if (error) { console.error("forum edit:", error.message); return res.status(502).json({ error: "Couldn't save that." }); }
+      return res.status(200).json({ ok: true });
     }
 
     if (body.action === "delete") {

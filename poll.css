@@ -112,6 +112,7 @@
 .psug input:focus,.psug select:focus{border-color:var(--accent)}
 .psugmsg{flex:1 1 100%;font-size:0.8125rem;color:var(--muted)}
 .psugmsg:empty{display:none}
+.psugnote{flex:1 1 100%;font-size:0.75rem;color:var(--muted)}
 
 /* signed out */
 .psignp{margin:0;color:var(--muted);font-size:0.9375rem}

@@ -169,6 +169,13 @@ a.nowcard:hover{border-color:var(--accent)}
 }
 .flink:hover{text-decoration:underline}
 .fmeta .flink{margin:0 0 0 auto;color:var(--muted);font-weight:500}
+.fmeta .fedit + .fdel{margin-left:0}
+/* an edited post, and editing one (3 December 2026) */
+.fedited{font-size:0.71875rem;font-style:italic}
+.fedit-box{display:flex;flex-direction:column;gap:8px}
+.fedit-box textarea{font:inherit;font-size:0.90625rem;line-height:1.5;padding:9px 11px;border-radius:var(--radius);border:1px solid var(--line);background:var(--panel-2);color:var(--text);resize:vertical;min-height:4.5em}
+.fedit-box textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.fedit-act{display:flex;justify-content:flex-end;gap:8px}
 .freplybox{display:flex;gap:8px;align-items:flex-start;margin-top:9px}
 .freplybox[hidden]{display:none}   /* display:flex would otherwise beat [hidden] */
 /* reactions under a post */

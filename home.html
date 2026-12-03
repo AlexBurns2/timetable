@@ -7,18 +7,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;700&family=Patrick+Hand&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=20261127k">
-<script src="theme.js?v=20261127k"></script>
-<script src="icons.js?v=20261127k"></script>
+<link rel="stylesheet" href="theme.css?v=20261127l">
+<script src="theme.js?v=20261127l"></script>
+<script src="icons.js?v=20261127l"></script>
 <script src="study.js"></script>
 <script src="tour.js"></script>
 <script src="suggest.js"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-<link rel="stylesheet" href="site.css?v=20261127k">
-<link rel="stylesheet" href="settings.css?v=20261127k">
-<link rel="stylesheet" href="poll.css?v=20261127k">
+<link rel="stylesheet" href="site.css?v=20261127l">
+<link rel="stylesheet" href="settings.css?v=20261127l">
+<link rel="stylesheet" href="poll.css?v=20261127l">
 </head>
 <body>
 <div class="wrap hub">
@@ -107,14 +107,16 @@
     <div class="newshead"><h2 id="abouthd">About</h2>
       <button type="button" class="btn icon" id="aboutx" aria-label="Close"><span data-icon="x"></span></button></div>
     <div class="aboutbody">
-      <h3>What this is</h3>
-      <p>MSC Unofficial is a free upgrade to the school timetable, inspired by the work of OggyP. The website is strictly for utility and entertainment: there will never be any ads, payments or data collection.</p>
+      <h3>Overview</h3>
+      <p>MSC Unofficial is a free upgrade to the school timetable developed by two G27 students, inspired by the work of OggyP. The website is strictly for utility and entertainment: there will never be any ads, payments or tracking; nothing is sold or shared.</p>
       <h3>How it was made</h3>
-      <p>Put bluntly, the website was almost entirely coded by large language models with minimal human supervision. We guided the general functionality, look and details of the website; Claude Opus 5.5 wrote and implemented our ideas. Of course, we would much rather be able to proclaim the website as the hard work of humans alone, but with other commitments and the purpose of the website in mind, we felt that the extensive use of AI was justified. For this reason, we haven't included our names anywhere on the website or credits.</p>
+      <p>Put bluntly, the website was almost entirely coded by large language models with minimal human supervision. We guided the general functionality, look and details of the website; Claude Opus 5.5 wrote and implemented our ideas. Of course, we would much rather be able to proclaim the website as the hard work of humans alone, but with other commitments and the purpose of the website in mind, we felt that the extensive use of AI was justified.</p>
       <h3>What this means for you</h3>
-      <p>AI generated code is prone to mistakes and blindspots. If you catch any such issues, please report them through the "Suggest a feature" button on the homepage. Privacy and data management was supervised by us. All important data is encrypted and stored with row level security on a remote server. We can't access this private information either, only you can access it with your specific credentials.</p>
+      <p>AI generated code is prone to mistakes and blindspots. If you catch any such issues, please report them through the "Suggest a feature" button on the homepage. The site stores strictly what is recquired for it to function: your settings, game scores, forum posts, poll suggestions and the school's list of students and teachers. Any user can only access their own information or what's public, and poll votes are completely private to everyone including us. It goes without saying that your passwords and credentials are also completely private and only stored on your device.</p>
       <h3>AI and your data</h3>
-      <p>No AIs are involved in the actual function and access of the site, AI was ONLY used to code it. Your data is never sent to any kind of AI when you access the site. AI was strictly used for development alone.</p>
+      <p>No AIs are involved in the actual function and access of the site, AI was ONLY used to code it. Your data is never sent to any kind of AI when you access the site. AI was strictly used for development alone. We can see site statistics (theme popularity, total user count and game popularity), suggestions and bans, which we use to decide what areas need to be developed and what's working well.</p>
+      <h3>Technical</h3>
+      <p>Supabase (database), Vercel (hosting), Firebase (live games) and Cloudflare (DNS). All communication is encrypted.</p>
       <h3>Photographs</h3>
       <p>Some themes use real photographs from Wikimedia Commons and museum open-access collections, under their free licences. They were cropped, recoloured and combined; the edited versions are shared under the same licences.</p>
       <details class="aboutcred"><summary>Photo credits</summary><ul>
@@ -440,7 +442,7 @@ const voteDismissed = () => { const v = TT.get('tt.votedismiss', []); return Arr
 function renderVotes(posts){
   const el = $('fvotes'); if (!el) return;
   const open = [], gone = new Set(voteDismissed());
-  (posts || []).forEach(p => [p].concat(p.replies || []).forEach(x => {
+  (posts || []).forEach(p => [p].concat(folded(p) ? [] : p.replies || []).forEach(x => {     // (not in a thread that's hidden)
     const h = x.hide;
     if (h && !h.hidden && !h.kept && !h.mine && x.canHide && signedIn && !gone.has(x.id)) open.push({ x, thread:p.id });
   }));
@@ -487,6 +489,13 @@ function bodyHtml(p){
     (long ? '<button class="flink flong" type="button" data-id="' + esc(p.id) + '">Show full message</button>' : '');
 }
 const foldedReplies = p => (p.replies || []).filter((r, i) => i > 0 && !r.official);
+const folded = p => !!(p && p.hide && p.hide.hidden && !shownHidden.has(p.id));
+/* editing your own post (3 December 2026): the words in a box where they were, Save and Cancel; what's typed is kept if the
+   forum is drawn again meanwhile */
+const editing = new Map();
+const editBox = p => '<div class="fedit-box" data-id="' + esc(p.id) + '"><textarea maxlength="1000" rows="3" aria-label="Edit your post">' +
+  esc(editing.get(p.id)) + '</textarea><div class="fedit-act"><button class="btn" type="button" data-act="cancel">Cancel</button>' +
+  '<button class="btn primary" type="button" data-act="save">Save</button></div></div>';
 function postCard(p, isReply, thread){
   const h = p.hide, folded = !!(h && h.hidden && !shownHidden.has(p.id)), voting = !!(h && !h.hidden && !h.kept);      // (a vote that failed goes away: the owner, 30 November 2026)
   const showBtn = label => '<button class="fshow" type="button" data-id="' + esc(p.id) + '">' + label + '</button>';
@@ -497,19 +506,23 @@ function postCard(p, isReply, thread){
         '<textarea rows="2" maxlength="1000" placeholder="Write a reply…"></textarea>' + asBox() +
         '<button class="btn" type="button" data-id="' + esc(p.id) + '">Send</button></div>';
   /* hidden by a vote: one row, as tall as its SHOW POST button, with who and when inside it (the owner, 30 November 2026: "even
-     lower profile so they are literally just a show post button tall"). The reply box stays, for the thread's replies */
+     lower profile so they are literally just a show post button tall"). A hidden thread's replies wait until it's shown too
+     (3 December: "Hidden posts should hide the replies too until you show the post"), so the button says how many there are */
+  const nRep = isReply ? 0 : (p.replies || []).length;
   if (folded) return '<div class="fpost ffolded' + (isReply ? ' freply' : '') + '" data-id="' + esc(p.id) + '">' +
-    showBtn('SHOW POST <span class="fshowby">' + esc(p.name) + ' · ' + esc(ago(p.at)) + '</span>') +
-    '<div class="factions">' + replBtn() + '<span class="fcorner">' + (forumMod ? clearBtn(p) : '') + '</span></div>' + replyBox + '</div>';
+    showBtn('SHOW POST <span class="fshowby">' + esc(p.name) + ' · ' + esc(ago(p.at)) + (nRep ? ' · ' + plural(nRep, 'reply', 'replies') : '') + '</span>') +
+    '<div class="factions"><span class="fcorner">' + (forumMod ? clearBtn(p) : '') + '</span></div>' + replyBox + '</div>';
   return '<div class="fpost' + (isReply ? ' freply' : '') + (p.official ? ' fofficial' : '') + (voting ? ' fvoting' : '') + '" data-id="' + esc(p.id) + '">' +
     '<div class="fmeta"><b>' + esc(p.name) + '</b>' +
       (p.yr ? '<span class="fyr" title="Year ' + esc(p.yr) + '">' + esc(p.yr) + '</span>' : '') +     // their year (the owner, 25 November 2026)
       '<span>' + esc(ago(p.at)) + '</span>' +
+      (p.edited ? '<span class="fedited" title="Edited ' + esc(ago(p.edited)) + '">edited</span>' : '') +     // (3 December 2026)
       (p.for && !isReply ? '<span class="ffor" title="Only they can see it">' + esc(p.for) + '</span>' : '') +
+      (p.canEdit && !editing.has(p.id) ? '<button class="flink fedit" type="button" data-id="' + esc(p.id) + '">edit</button>' : '') +
       (p.mine || p.canDelete ? '<button class="flink fdel' + (p.mine ? '' : ' fmod') + '" type="button" data-id="' + esc(p.id) + '"' +
         (p.mine ? '' : ' title="Delete (moderator)"') + '>delete</button>' : '') +
     '</div>' +
-    bodyHtml(p) +
+    (editing.has(p.id) ? editBox(p) : bodyHtml(p)) +
     '<div class="frx" data-id="' + esc(p.id) + '">' + rxBar(p) + '</div>' +
     (h && h.hidden ? showBtn('HIDE POST') : '') +
     '<div class="factions">' +
@@ -625,6 +638,7 @@ function renderForum(posts){
   /* a thread's first reply and MSC Unofficial's always show; the rest wait for "Show N more replies" */
   $('fposts').innerHTML = posts.length
     ? shown.map(p => { const fold = new Set(foldedReplies(p));
+        if (folded(p)) return postCard(p, false);                     // a hidden thread: its replies come with it
         return postCard(p, false) + (p.replies || []).filter(r => openReplies.has(p.id) || !fold.has(r)).map(r => postCard(r, true, p.id)).join(''); }).join('')
     : forumFiltered ? '<p class="how">Nothing from Year ' + esc(forumYear) + ' yet. Say the first thing, or turn off “Only Year ' + esc(forumYear) + '” to see everyone’s.</p>'
     : '<p class="how">Nothing here yet. Say the first thing.</p>';
@@ -697,6 +711,24 @@ function wireForum(){
     b.disabled = true;
     try { await TT.api('/api/forum', { method:'POST', body:{ action:'hideclear', id:b.dataset.id } }); await loadForum(); }
     catch (e){ fmsg(e.message); b.disabled = false; }
+  });
+  document.querySelectorAll('.fedit').forEach(b => b.onclick = () => {
+    const p = POSTS.get(b.dataset.id); if (!p) return;
+    editing.set(p.id, p.body || ''); renderForum(lastPosts);
+    const ta = document.querySelector('.fedit-box[data-id="' + CSS.escape(p.id) + '"] textarea');
+    if (ta){ ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  });
+  document.querySelectorAll('.fedit-box').forEach(box => {
+    const id = box.dataset.id, ta = box.querySelector('textarea'), save = box.querySelector('[data-act="save"]');
+    ta.oninput = () => editing.set(id, ta.value);
+    box.querySelector('[data-act="cancel"]').onclick = () => { editing.delete(id); renderForum(lastPosts); };
+    save.onclick = async () => {
+      const text = ta.value.trim(); if (!text){ fmsg('Write something first, or delete the post.'); return; }
+      save.disabled = true;
+      try { await TT.api('/api/forum', { method:'POST', body:{ action:'edit', id, body:text } }); editing.delete(id); await loadForum(); }
+      catch (e){ fmsg(e.message); save.disabled = false; }
+    };
+    ta.onkeydown = e => { if (e.key === 'Escape'){ editing.delete(id); renderForum(lastPosts); } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save.click(); };
   });
   document.querySelectorAll('.fdel').forEach(b => b.onclick = async () => {
     b.disabled = true;
@@ -859,8 +891,8 @@ if (!signedIn){
 }
 loadForum();
 </script>
-<script src="settings.js?v=20261127k"></script>
-<script src="poll.js?v=20261127k"></script>
+<script src="settings.js?v=20261127l"></script>
+<script src="poll.js?v=20261127l"></script>
 <script>
 /* ── Today: the daily games, and where you are with them ─────────────
    From what the games remember (games.js markDay, synced with your account),

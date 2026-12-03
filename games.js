@@ -2292,7 +2292,7 @@ let roomsLoad = null;
 function loadRooms(){
   if (window.Rooms) return Promise.resolve(window.Rooms);
   return roomsLoad || (roomsLoad = new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = 'rooms.js?v=20261127k';
+    const s = document.createElement('script'); s.src = 'rooms.js?v=20261127l';
     s.onload = () => window.Rooms ? res(window.Rooms) : rej(new Error('Couldn’t load the online rooms.'));
     s.onerror = () => { roomsLoad = null; rej(new Error('Couldn’t load the online rooms.')); };
     document.head.appendChild(s);
@@ -5268,16 +5268,19 @@ BUILD.admin = host => {
   }
   /* ── Bans: take someone off some games (or every game), or put them back ── */
   function renderBans(){
-    const d = data || {}, ids = d.games || [], bans = d.bans || [];
-    const gname = id => id === '*' ? 'Every game' : ((GAMES.find(g => g.id === id) || {}).name || id);
+    const d = data || {}, ids = d.games || [], bans = d.bans || [], extras = d.extras || [];
+    const gname = id => id === '*' ? 'Every game' : ((extras.find(x => x.id === id) || GAMES.find(g => g.id === id) || {}).name || id);
+    const isExtra = id => extras.some(x => x.id === id);
     const mineOf = email => bans.find(b => b.email === String(email).trim().toLowerCase());
-    $('admnote').textContent = 'A banned person can’t save new results in those games. They stay on the boards, with a “!” by their name, until you remove their scores.';
+    $('admnote').textContent = 'A banned person can’t save new results in those games. They stay on the boards, with a “!” by their name, until you remove their scores. ' +
+      'Polls stops them voting; Poll suggestions stops them suggesting questions. Every game doesn’t include either.';
     const pill = id => '<button type="button" class="diffpill" data-g="' + id + '" aria-pressed="' + banForm.games.has(id) + '">' + esc(gname(id)) + '</button>';
     $('admbody').innerHTML =
       '<div class="banform">' +
         '<input id="banwho" type="email" list="banpeople" autocomplete="off" spellcheck="false" placeholder="Their school email" aria-label="Who to ban" value="' + esc(banForm.who) + '">' +
         '<datalist id="banpeople">' + (admPeople || []).filter(p => p.email).map(p => '<option value="' + esc(p.email) + '">' + esc(p.name) + '</option>').join('') + '</datalist>' +
         '<div class="diffbar bangames" id="bangames">' + pill('*') + ids.map(pill).join('') + '</div>' +
+        (extras.length ? '<div class="diffbar bangames">' + extras.map(x => pill(x.id)).join('') + '</div>' : '') +
         '<div class="banact"><button type="button" class="btn primary" id="bango">Ban</button><span class="banmsg" id="banmsg" role="status"></span></div>' +
       '</div>' +
       '<h4 class="admsub">Banned now</h4>' +
@@ -5295,7 +5298,7 @@ BUILD.admin = host => {
       const had = mineOf(who.value);
       go.textContent = !banForm.games.size ? (had ? 'Lift' : 'Ban') : had ? 'Save' : 'Ban';
       go.disabled = !who.value.trim() || (!banForm.games.size && !had);
-      $('bangames').querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', String(banForm.games.has(b.dataset.g))));
+      $('admbody').querySelectorAll('.bangames [data-g]').forEach(b => b.setAttribute('aria-pressed', String(banForm.games.has(b.dataset.g))));
     };
     who.oninput = () => {
       banForm.who = who.value;
@@ -5303,12 +5306,14 @@ BUILD.admin = host => {
       if (had) banForm.games = new Set(had.games);          // someone already banned: start from what they have
       sync();
     };
-    $('bangames').querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
-      const g = b.dataset.g;
+    const bangClick = e => {
+      const g = e.currentTarget.dataset.g;
       if (banForm.games.has(g)) banForm.games.delete(g);
-      else { banForm.games.add(g); if (g === '*') banForm.games = new Set(['*']); else banForm.games.delete('*'); }
+      else { banForm.games.add(g);                                  // Every game replaces the games picked, and leaves Polls and Poll suggestions
+        if (g === '*') banForm.games = new Set(['*', ...[...banForm.games].filter(isExtra)]); else if (!isExtra(g)) banForm.games.delete('*'); }
       sync();
-    });
+    };
+    $('admbody').querySelectorAll('.bangames [data-g]').forEach(b => b.onclick = bangClick);
     const save = async (email, games, btn) => {
       if (btn) btn.disabled = true;
       try {
@@ -5321,7 +5326,7 @@ BUILD.admin = host => {
       const email = who.value.trim().toLowerCase();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg.textContent = 'That doesn’t look like an email address.'; return; }
       const games = [...banForm.games], had = mineOf(email);
-      const what = games.includes('*') ? 'every game' : games.map(gname).join(', ');
+      const what = (games.includes('*') ? ['every game'].concat(games.filter(isExtra).map(gname)) : games.map(gname)).join(', ');
       if (games.length && !had && !confirm('Ban ' + email + ' from ' + what + '?')) return;
       if (await save(email, games, go)){ banForm.who = ''; banForm.games = new Set(); render(); }
     };

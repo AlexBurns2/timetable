@@ -5804,4 +5804,29 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
 - Checked: the reveal recorded frame by frame in the local preview (all six shows, the first-ever one, long questions both ways, a
   phone, Terminal, Synthwave, skipped, reduced motion, the live path); `pollSetOne` on a stub database; Tetris' old and new lock
   code side by side on a made-up clock (scratchpad `tetlock.mjs`): holding rotate never set in 74 of 105 set-ups before, 0 now.
-- Next free stamp: `20261127l` / v143.
+- Next free stamp: `20261127l` / v143 (taken by 8.223).
+
+## 8.223 Bans from polls and poll suggestions; "Suggestions are not anonymous" (version `20261127l`, `CACHE_VERSION` v143)
+
+- The owner, 3 December 2026, after a run of racist, homophobic, transphobic and sexual poll suggestions, posted a reminder that
+  suggestions aren't anonymous and that such suggestions will mean "a ban from participating in polls or sending suggestions".
+- **Bans tab:** a second row of choices, "Polls" and "Poll suggestions" (`BAN_EXTRA` in `api/_settings.js`), kept in the same
+  `game_bans` row. They're never part of "Every game" (`covers`), and picking Every game keeps them; existing bans are unchanged.
+- **Polls:** a banned person's vote is refused (`pollvote`), and the card says "A moderator has taken you off the polls." with no
+  answer box or "vote to see" bars. The final results on Friday still show, as they do for everyone.
+- **Poll suggestions:** refused (`pollsuggest`), and "Suggest next week's question" is hidden for them (`noSuggest`). Feature
+  ideas aren't affected.
+- **The form** says "Suggestions are not anonymous." under the box (`.psugnote`), the owner's words.
+- Checked: the ban rules on a stub database (scratchpad `bantest.mjs`), the Bans tab, and the poll card banned and not.
+- **A hidden thread's replies are hidden too** (the owner, the same day: "Hidden posts should hide the replies too until you show
+  the post"): home.html `renderForum` draws only the SHOW POST row, which says how many replies there are ("Gus Seven · 1h ago · 4
+  replies"); SHOW POST brings the post and its replies (the first, then "Show N more replies"), HIDE POST folds them away again.
+  Votes on replies inside a hidden thread get no card at the top of the forum until it's shown. A hidden reply in a shown thread
+  folds on its own, as before.
+- **Editing forum posts** (the owner, the same day: "Add an edit post button for the poster next to the delete button that shows a
+  tag on the message that its been edited"). **Needs one line of SQL** (SETUP.md, the forum): `alter table forum_post add column if
+  not exists edited_at timestamptz;`; until then there's no button (`hasEdited`). "edit" sits beside "delete" on your own posts (and
+  on MSC Unofficial's for a moderator); the words open in a box where they were, with Save and Cancel (Esc cancels, Ctrl+Enter
+  saves; what's typed survives a redraw, `editing`). The server (`action: "edit"`) checks it's yours, keeps the post length limit
+  and the posting rate limit, and sets `edited_at`; the post then shows "edited" in italics after its time, with when on hover.
+- Next free stamp: `20261127m` / v144.

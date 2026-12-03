@@ -181,7 +181,7 @@ function frame(body, p, extra){
     (extra.foot === false ? '' :
       '<div class="pfoot">' +
         '<button type="button" class="plink" data-act="history">Past polls</button>' +
-        (opts.signedIn ? '<button type="button" class="plink" data-act="suggest">' + esc(extra.suggest || 'Suggest next week’s question') + '</button>' : '') +
+        (opts.signedIn && !(data && data.poll && data.poll.noSuggest) ? '<button type="button" class="plink" data-act="suggest">' + esc(extra.suggest || 'Suggest next week’s question') + '</button>' : '') +
       '</div>' +
       '<form class="psug" id="psug" hidden>' +
         '<input id="psugq" maxlength="120" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore ' +
@@ -192,6 +192,7 @@ function frame(body, p, extra){
           '<option value="custom">My own answers</option></select>' +
         '<button type="submit" class="btn">Send</button>' +
         '<span class="psugmsg" id="psugmsg" role="status"></span>' +
+        '<span class="psugnote">Suggestions are not anonymous.</span>' +
       '</form>') +
   '</div>';
 }
@@ -203,9 +204,9 @@ function bodyFor(state, p, mine){
   if (state === 'voted') return doneHtml(mine) + resultsHtml(p.results, p.total, p.others, mine, p.pick, true) + shareHtml(p, false);
   if (state === 'last') return resultsHtml(p.results, p.total, p.others, null, p.pick, false);
   /* vote */
-  const body = p.canVote ? voteHtml(p) : '<p class="pnote">' + (p.optionsError ? 'Couldn’t load the answers. Try again soon.'
+  const body = p.canVote ? voteHtml(p) : '<p class="pnote">' + (p.banned ? 'A moderator has taken you off the polls.' : p.optionsError ? 'Couldn’t load the answers. Try again soon.'
     : p.kind === 'student' || p.kind === 'class' ? 'This one is for students.' : 'There’s nothing for you to pick from on this one.') + '</p>';
-  return body + teaseHtml();
+  return body + (p.banned ? '' : teaseHtml());           // (no "vote to see" for someone who can't)
 }
 const chipFor = state => state === 'final' || state === 'closed' ? 'Final results · anonymous' : state === 'last' ? 'Last week’s poll' : '';
 

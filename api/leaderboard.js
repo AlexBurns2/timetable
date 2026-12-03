@@ -59,7 +59,7 @@ export function boardScope(raw, me, years) {
   const mine = me.year || years.get(me.email);
   return mine ? String(mine) : null;
 }
-import { siteSettings, setSiteSetting, isBanned, bannedIn, bannedFrom, banList, setBans, BAN_GAMES } from "./_settings.js";
+import { siteSettings, setSiteSetting, isBanned, bannedIn, bannedFrom, banList, setBans, BAN_GAMES, BAN_EXTRA } from "./_settings.js";
 const BANNED = { error: "A moderator has stopped your scores counting in this game.", banned: true };
 
 const cap = s => s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : s;
@@ -243,7 +243,7 @@ function themeVotes(rows) {
 /* the ban list for the moderator page: each person by the name the site shows, newest ban first */
 async function bansOut() {
   const [list, names, tags] = await Promise.all([banList(), displayNames(), yearTags()]);
-  return { games: BAN_GAMES, bans: list.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")))
+  return { games: BAN_GAMES, extras: BAN_EXTRA, bans: list.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")))
     .map(b => ({ ...b, name: withYear(withName(names, b.email, nameFromEmail(b.email)), tags, b.email) })) };
 }
 

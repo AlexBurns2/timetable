@@ -20,6 +20,10 @@
  * to the pages: each person is only told the games they're banned from
  * (bannedFrom), and a board only marks the rows on it.
  *
+ * Polls and poll suggestions (3 December 2026: the owner, after a run of racist, homophobic, transphobic and sexual
+ * suggestions): two more things in the same list, "poll" (no voting) and "suggest" (no suggesting questions). They're
+ * never part of "*" (every game): each has to be picked on its own.
+ *
  * Table (Supabase → SQL editor):
  *   create table site_setting (
  *     key        text primary key,
@@ -39,7 +43,10 @@ let bans = new Map();         // email → Set of game ids (kept as it was if a 
 /* the games a moderator can ban someone from: the ones whose results the server records */
 export const BAN_GAMES = ["snake", "g2048", "typing", "react", "tetris", "hkmj", "chain", "oddone", "classroom",
   "dailyguess", "whose", "quartets", "fours", "jimall"];
-const BAN_OK = new Set([...BAN_GAMES, "*"]);
+export const BAN_EXTRA = [{ id: "poll", name: "Polls" }, { id: "suggest", name: "Poll suggestions" }];
+const EXTRA = new Set(BAN_EXTRA.map(x => x.id));
+const BAN_OK = new Set([...BAN_GAMES, ...EXTRA, "*"]);
+const covers = (b, what) => b.g.has(what) || (b.g.has("*") && !EXTRA.has(what));     // "*" is every game, not the polls
 const EMAIL = /^[^@\s,"]+@[^@\s,"]+\.[^@\s,"]+$/;
 function parseBans(raw) {
   const out = new Map();
@@ -81,7 +88,7 @@ const banOf = async email => { await siteSettings(); return bans.get(String(emai
 export async function isBanned(email, game) {
   if (!email) return false;
   const b = await banOf(email);
-  return !!b && (b.g.has("*") || b.g.has(game));
+  return !!b && covers(b, game);
 }
 /* the games this person is banned from (for their own pages) */
 export async function bannedFrom(email) {
@@ -92,7 +99,7 @@ export async function bannedFrom(email) {
 export async function bannedIn(game) {
   await siteSettings();
   const out = new Set();
-  for (const [e, b] of bans) if (b.g.has("*") || b.g.has(game)) out.add(e);
+  for (const [e, b] of bans) if (covers(b, game)) out.add(e);
   return out;
 }
 /* the whole list, for the moderator page */
@@ -112,7 +119,7 @@ export async function setBans(email, games) {
   if (error) return error.message;
   const all = parseBans(data && data.value);
   if (all.size >= 500 && !all.has(e) && g.length) return "That's too many bans.";
-  if (g.length) all.set(e, { g: new Set(g.includes("*") ? ["*"] : g), at: new Date().toISOString() });
+  if (g.length) all.set(e, { g: new Set(g.includes("*") ? ["*", ...g.filter(x => EXTRA.has(x))] : g), at: new Date().toISOString() });
   else all.delete(e);
   const out = {};
   for (const [k, v] of all) out[k] = { g: [...v.g], at: v.at };
