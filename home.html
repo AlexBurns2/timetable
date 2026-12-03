@@ -7,18 +7,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;700&family=Patrick+Hand&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=20261127l">
-<script src="theme.js?v=20261127l"></script>
-<script src="icons.js?v=20261127l"></script>
+<link rel="stylesheet" href="theme.css?v=20261127m">
+<script src="theme.js?v=20261127m"></script>
+<script src="icons.js?v=20261127m"></script>
 <script src="study.js"></script>
 <script src="tour.js"></script>
 <script src="suggest.js"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-<link rel="stylesheet" href="site.css?v=20261127l">
-<link rel="stylesheet" href="settings.css?v=20261127l">
-<link rel="stylesheet" href="poll.css?v=20261127l">
+<link rel="stylesheet" href="site.css?v=20261127m">
+<link rel="stylesheet" href="settings.css?v=20261127m">
+<link rel="stylesheet" href="poll.css?v=20261127m">
 </head>
 <body>
 <div class="wrap hub">
@@ -112,11 +112,11 @@
       <h3>How it was made</h3>
       <p>Put bluntly, the website was almost entirely coded by large language models with minimal human supervision. We guided the general functionality, look and details of the website; Claude Opus 5.5 wrote and implemented our ideas. Of course, we would much rather be able to proclaim the website as the hard work of humans alone, but with other commitments and the purpose of the website in mind, we felt that the extensive use of AI was justified.</p>
       <h3>What this means for you</h3>
-      <p>AI generated code is prone to mistakes and blindspots. If you catch any such issues, please report them through the "Suggest a feature" button on the homepage. The site stores strictly what is recquired for it to function: your settings, game scores, forum posts, poll suggestions and the school's list of students and teachers. Any user can only access their own information or what's public, and poll votes are completely private to everyone including us. It goes without saying that your passwords and credentials are also completely private and only stored on your device.</p>
+      <p>AI generated code is prone to mistakes and blind spots. If you catch any such issues, please report them through the "Suggest a feature" button on the homepage. The site stores strictly what is required for it to function, for example: your settings, game scores, forum posts and reactions, birthdays, poll suggestions, who has voted in each poll and the school's list of students and teachers. Any user can only access their own information or what's public, and what you vote for in polls is completely private to everyone including us. It goes without saying that your passwords and credentials are also completely private and only stored on your device.</p>
       <h3>AI and your data</h3>
-      <p>No AIs are involved in the actual function and access of the site, AI was ONLY used to code it. Your data is never sent to any kind of AI when you access the site. AI was strictly used for development alone. We can see site statistics (theme popularity, total user count and game popularity), suggestions and bans, which we use to decide what areas need to be developed and what's working well.</p>
+      <p>No AIs are involved in the actual function and access of the site; AI was ONLY used to code it. Your data is never sent to any kind of AI when you access the site. AI was strictly used for development alone. We can see site statistics (theme popularity, total user count and game popularity), suggestions and bans. Some of this we can see by name: who sent each suggestion, who uses which theme, who has signed in and when, and forum posts in every year and class. We use this to decide what areas need to be developed and what's working well, and to keep the site safe.</p>
       <h3>Technical</h3>
-      <p>Supabase (database), Vercel (hosting), Firebase (live games) and Cloudflare (DNS). All communication is encrypted.</p>
+      <p>Supabase (database), Vercel (hosting), Firebase (live games), Cloudflare (DNS) and Google Fonts (fonts). All communication is encrypted.</p>
       <h3>Photographs</h3>
       <p>Some themes use real photographs from Wikimedia Commons and museum open-access collections, under their free licences. They were cropped, recoloured and combined; the edited versions are shared under the same licences.</p>
       <details class="aboutcred"><summary>Photo credits</summary><ul>
@@ -481,7 +481,8 @@ const TAG_RE = /(^|[^a-z0-9._@-])@([a-z0-9](?:[a-z0-9._-]*[a-z0-9])?)/gi;
 const LONG_CHARS = 320, LONG_LINES = 6, openLong = new Set();
 function bodyHtml(p){
   const t = String(p.body || ''), lines = t.split('\n');
-  const long = (t.length > LONG_CHARS + 40 || lines.length > LONG_LINES + 1) && !openLong.has(p.id);
+  /* (MSC Unofficial's posts always show in full: the owner, 3 December 2026) */
+  const long = !p.official && (t.length > LONG_CHARS + 40 || lines.length > LONG_LINES + 1) && !openLong.has(p.id);
   let s = t;
   if (long){ s = lines.slice(0, LONG_LINES).join('\n'); if (s.length > LONG_CHARS) s = s.slice(0, LONG_CHARS).replace(/\s+\S*$/, ''); s = s.replace(/\s+$/, '') + '…'; }
   const html = esc(s).replace(TAG_RE, (m, pre, h) => pre + '<span class="ftag' + (h.toLowerCase() === myHandle ? ' fme' : '') + '">@' + h + '</span>');
@@ -891,8 +892,8 @@ if (!signedIn){
 }
 loadForum();
 </script>
-<script src="settings.js?v=20261127l"></script>
-<script src="poll.js?v=20261127l"></script>
+<script src="settings.js?v=20261127m"></script>
+<script src="poll.js?v=20261127m"></script>
 <script>
 /* ── Today: the daily games, and where you are with them ─────────────
    From what the games remember (games.js markDay, synced with your account),

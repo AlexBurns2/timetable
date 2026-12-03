@@ -5829,4 +5829,16 @@ in Singapore is about 110 ms. Committed by the owner as `multiplayer overhaul`.
   on MSC Unofficial's for a moderator); the words open in a box where they were, with Save and Cancel (Esc cancels, Ctrl+Enter
   saves; what's typed survives a redraw, `editing`). The server (`action: "edit"`) checks it's yours, keeps the post length limit
   and the posting rate limit, and sets `edited_at`; the post then shows "edited" in italics after its time, with when on hover.
-- Next free stamp: `20261127m` / v144.
+- Next free stamp: `20261127m` / v144 (taken by 8.224).
+
+## 8.224 About: what's kept and who can see it (version `20261127m`, `CACHE_VERSION` v144)
+
+- The owner rewrote About (committed as `update`) after someone asked about privacy, then asked for it to be checked and fixed in
+  their own wording. Changed, and nothing else: the list of what's kept ("for example", plus reactions, birthdays and who has
+  voted), "what you vote for in polls is completely private" (who has voted is recorded), what moderators can see by name (who
+  sent each suggestion, who uses which theme, who has signed in and when, forum posts in every year and class), Google Fonts in
+  Technical, and two typos. The staff note (theme.js) no longer says "nothing personal is allowed on the site".
+- Keep About true when adding anything that stores data or shows moderators something by name.
+- **MSC Unofficial's posts always show in full** (the owner: "it shouldn't have the show more button"): home.html `bodyHtml` skips
+  the "Show full message" fold for `p.official`. Everyone else's long posts fold as before.
+- Next free stamp: `20261127n` / v145.

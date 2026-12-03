@@ -30,7 +30,7 @@ const set = (k, v) => {
 
 /* the version on the shared files this script loads itself (each theme's
    stylesheet in /skins, fx.js and its scenes); the pages carry the same one */
-const ASSET_V = '20261127l';
+const ASSET_V = '20261127m';
 
 /* Every theme, in the picker's order; `custom` last so it lands bottom-right.
    css:  its stylesheet, /skins/<css>.css (Plain, Classic and Glass are in theme.css)
@@ -1610,7 +1610,7 @@ function staffNote(w){
     n.className = 'mscnote staffnote'; n.setAttribute('role', 'alertdialog'); n.setAttribute('aria-labelledby', 'staffnoteh');
     n.innerHTML = '<p class="mscnoteh" id="staffnoteh">A note for staff</p>' +
       '<div class="mscnoteb"><p>This site is educational first and foremost, and it isn’t meant to be anything more.</p>' +
-      '<p><b>Privacy.</b> Everyone’s data is kept hidden, and nothing personal is allowed on the site. The student forum isn’t shown to staff, for the students’ privacy.</p>' +
+      '<p><b>Privacy.</b> Everyone’s data is kept private, and students can only see their own information or what’s public. The student forum isn’t shown to staff, for the students’ privacy.</p>' +
       '<p><b>Games.</b> Years 7 to 9 only see the timetable games. The arcade and multiplayer games are hidden for them.</p></div>' +
       '<button type="button" class="btn primary">Got it</button>';
     document.body.appendChild(n);
