@@ -1782,6 +1782,8 @@ addEventListener('pagehide', () => {
 const NEWS = [
   { id:'surreal', date:'2026-11-29', title:'Surrealism', by:'mr burns',
     text:'A new  theme has been added with seven surreal animated backgrounds cropped from real images. Synthwave is also downscaled slightly for crispier edges and cleaner antialiasing.' },
+  { id: 'mahjong', date:'2026-11-27', title:'Mahjong overhaul', by:'pugmeowla',
+    text:'Full Mahjong overhaul inspired by Lets Mahjong'},
   { id:'multiplayer', date:'2026-11-26', title:'Multiplayer overhaul', by:'mr burns & pugmeowla',
     text:'Multiplayer games now support direct peer to peer connection on the same WiFi network, with a Sydney based fallback. This means that multiplayer games should be up to 100 times faster than previously.' },
   { id:'anticheat', date:'2026-11-25', title:'Anti-cheat update', by:'ryanfih',
