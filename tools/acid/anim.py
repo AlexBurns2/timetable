@@ -3,7 +3,8 @@
   python tools/acid/anim.py <renders folder> <out folder: images/acid> [heart chain star thorns]
 
 The renders folder holds render.py's moving scenes (heart-beat/, chain-swing/, star-spin/, thorns-twirl/: numbered PNGs and a
-meta.json each). Final settings used: render.py at 1600 px and 400 samples; heart 8 frames, chain 15, star 120, thorns 72.
+meta.json each). Final settings used: render.py at 1600 px and 400 samples; heart 8 frames, chain 15, star 90, thorns 36 (its defaults).
+The stills come from here now, not from pack.py: run pack.py's objects again and they no longer match the frames' first.
 
 writes, for each object
   <object>.webp       the still: frame 0, cut to its outline and resized premultiplied (no fringe), with a touch of grain, as

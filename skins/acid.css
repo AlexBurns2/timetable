@@ -35,8 +35,9 @@
      stickers; acid green marks what's chosen and what's on now. The line
      drawings are made by tools/acid/shapes.py.
    - Grain over the ground and, softly, over the paper.
-   - Nothing moves (the owner feels sick with motion): the objects are
-     still pictures. Changing page, the page only fades.
+   - With Animation on, the field flows and the object moves, slowly and
+     only a little (fx/acid.js; the animation block at the end); with it
+     off, all of it stands still. Changing page, the page only fades.
    ══════════════════════════════════════════════════════════════════ */
 :root[data-skin="acid"]{
   --ac-ink:#0e0b14; --ac-paper:#f8f6fd; --ac-lilac:#c4b3f7; --ac-acid:#c3f53c;

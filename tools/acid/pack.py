@@ -7,7 +7,9 @@
 
 writes
   heart.webp, chain.webp, star.webp, thorns.webp
-          the chrome objects, cut to their outline (alpha), resized premultiplied (no fringe), with a touch of grain
+          the chrome objects, cut to their outline (alpha), resized premultiplied (no fringe), with a touch of grain.
+          Superseded: tools/acid/anim.py writes these now, from the first frame of each moving scene, so they match the
+          frames fx/acid.js takes over with. Leave 'objects' out here unless the moving scenes are dropped
   field-<object>-l.webp, field-<object>-d.webp
           the field behind each: by day lilac with acid green smeared through it in streaks, as if dragged across a
           scanner, the green pooled where the page puts the object; after dark the same, sunk nearly to black

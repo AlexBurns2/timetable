@@ -195,9 +195,9 @@ function makeObject(){
     const w = parseFloat(cs.width), h = parseFloat(cs.height), top = parseFloat(cs.top);
     let left = parseFloat(cs.left); if (!isFinite(left)) left = vw - parseFloat(cs.right) - w;
     if (!(w > 0 && h > 0) || !isFinite(top) || !isFinite(left)) return false;
-    /* (as Chrome paints it: the box on whole pixels, and the picture's size within it) */
-    const ar = H.px ? H.px[0] / H.px[1] : H.still[2] / H.still[3], bx = Math.round(left), by = Math.round(top), bw = Math.round(left + w) - bx, bh = Math.round(top + h) - by;
-    const iw = Math.round(Math.min(bw, bh * ar)), ih = Math.round(Math.min(bh, bw / ar)), ix = bx + Math.floor((bw - iw) / 2), iy = by + Math.floor((bh - ih) / 2);
+    /* the picture contained in the box, then its edges put on whole pixels (as Chrome paints it) */
+    const ar = H.px ? H.px[0] / H.px[1] : H.still[2] / H.still[3], tw = Math.min(w, h * ar), th = tw / ar, tx = left + (w - tw) / 2, ty = top + (h - th) / 2;
+    const ix = Math.round(tx), iy = Math.round(ty), iw = Math.round(tx + tw) - ix, ih = Math.round(ty + th) - iy;
     const q = iw / H.still[2], qy = ih / H.still[3];                 // page pixels per frame pixel, across and down (a hair apart: whole pixels)
     let r;
     if (H.kind === 'twirl'){ const cx = ix + (H.centre[0] - H.still[0]) * q, cy = iy + (H.centre[1] - H.still[1]) * qy, R = H.radius * q; r = [cx - R, cy - R, 2 * R, 2 * R]; }
@@ -237,7 +237,7 @@ function makeObject(){
     const f = pack.head.frames[i], my = gen;
     const blob = new Blob([new Uint8Array(pack.buf, f[0], f[1])], { type:'image/webp' });
     const opt = kd < 1 ? { resizeWidth:Math.max(1, Math.round(f[4] * kd)), resizeHeight:Math.max(1, Math.round(f[5] * kd)), resizeQuality:'high' } : undefined;
-    const p = (opt ? createImageBitmap(blob, opt) : createImageBitmap(blob)).then(b => {
+    const p = (opt ? createImageBitmap(blob, opt).catch(() => createImageBitmap(blob)) : createImageBitmap(blob)).then(b => {      // (a browser that won't resize: whole)
       pending.delete(i);
       if (my !== gen){ b.close && b.close(); return; }
       close(cache.get(i)); cache.set(i, { bm:b, kd });

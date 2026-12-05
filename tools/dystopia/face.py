@@ -178,7 +178,7 @@ def absorb(name, mu):
     out = nt.nodes.new('ShaderNodeOutputMaterial')
     tr = nt.nodes.new('ShaderNodeBsdfTransparent'); tr.inputs['Color'].default_value = (1, 1, 1, 1)
     va = nt.nodes.new('ShaderNodeVolumeAbsorption'); va.inputs['Color'].default_value = (0, 0, 0, 1)
-    va.inputs['Density'].default_value = mu
+    va.inputs['Density'].default_value = mu * float(os.environ.get('DY_MU', 1.0))   # DY_MU: thinner, to keep detail
     nt.links.new(tr.outputs[0], out.inputs['Surface']); nt.links.new(va.outputs[0], out.inputs['Volume'])
     return m
 
@@ -188,8 +188,8 @@ if XRAY:
                                             glass=2.2, ceramic=2.8, blade=7.0, wire=4.5, bone=1.6).items()}
 else:
     M = dict(
-        plate=principled('plate', (0.62, 0.62, 0.63), metal=1.0, rough=0.34, cavity=True, rough_var=0.10),
-        floor=principled('floor', (0.06, 0.06, 0.06), metal=1.0, rough=0.55),
+        plate=principled('plate', (0.64, 0.63, 0.62), metal=1.0, rough=0.30, cavity=True, rough_var=0.10),
+        floor=principled('floor', (0.03, 0.03, 0.03), metal=1.0, rough=0.6),
         steel=principled('steel', (0.70, 0.70, 0.71), metal=1.0, rough=0.22, cavity=True),
         rod=principled('rod', (0.95, 0.95, 0.96), metal=1.0, rough=0.06, bump=False),
         body=principled('body', (0.05, 0.05, 0.055), metal=1.0, rough=0.34, bump=False),
@@ -529,7 +529,8 @@ def finger_bones():
 if MODE in ('clay', 'hw'):
     build_proxy()
 if MODE in ('hw', 'xray'):
-    panel()
+    if not (MODE == 'xray' and os.environ.get('DY_NOPANEL')):
+        panel()  # for the film, xray.py works the plates' density out from layout.machine_h (DY_NOPANEL=1)
     for (u, v) in L.BOLTS:
         bolt(u, v)
     mechanism()

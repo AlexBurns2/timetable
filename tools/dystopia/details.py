@@ -28,18 +28,18 @@ def P(pts):
 # scratches: short straight or slightly bent strokes, mostly along the cheek, more of them where the fingers rest
 bx = [p[0] for p in L.PANEL]; by = [p[1] for p in L.PANEL]
 n = 0
-while n < 900:
+while n < 380:
     x = rng.uniform(min(bx), min(max(bx), 2300)); y = rng.uniform(min(by), max(by))
     if not L.inside(L.PANEL, x, y):
         continue
     near = min(math.hypot(x - 1492, y - 2690), math.hypot(x - 2040, y - 2214))
     if rng.random() > 0.35 + 0.65 * math.exp(-near / 260):
         continue
-    ang = rng.normal(-12, 25); ln = rng.gamma(2.0, 22)
+    ang = rng.normal(-14, 9); ln = rng.gamma(2.0, 26)
     c, s = math.cos(math.radians(ang)), math.sin(math.radians(ang))
     bend = rng.normal(0, 0.15)
     pts = [(x + c * ln * t - s * bend * ln * t * t, y + s * ln * t + c * bend * ln * t * t) for t in np.linspace(-0.5, 0.5, 6)]
-    d.line(P(pts), fill=FLUSH - rng.uniform(0.08, 0.3), width=max(1, int(rng.uniform(0.6, 1.6) * SS)))
+    d.line(P(pts), fill=FLUSH - rng.uniform(0.03, 0.14), width=max(1, int(rng.uniform(0.5, 1.2) * SS)))
     n += 1
 # scuffs: soft dull patches
 a = np.asarray(img, np.float32).copy()

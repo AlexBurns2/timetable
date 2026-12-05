@@ -67,11 +67,12 @@ BROW_MID = [(x, (a + b) / 2) for (x, a), (_, b) in zip(BROW_UP, BROW_LO)]
 SCARF = [(1850, 1000), (1905, 1100), (1960, 1200), (2005, 1300), (2050, 1400), (2115, 1500), (2180, 1600), (2240, 1700),
          (2300, 1800)]
 # the fingers in front of the cheek (only their edges towards the face matter)
-FINGER_MID = [(2600, 2000), (2330, 2040), (2250, 2160), (2180, 2128), (2110, 2128), (2060, 2150), (2030, 2190),
-              (1990, 2250), (1972, 2300), (1968, 2400), (1990, 2500), (2020, 2600), (2055, 2700), (2072, 2800),
-              (2062, 2900), (2058, 3000), (2600, 3000)]
-FINGER_IDX = [(1362, 3000), (1355, 2850), (1365, 2750), (1395, 2690), (1440, 2656), (1490, 2645), (1540, 2655),
-              (1580, 2690), (1610, 2750), (1630, 2850), (1642, 3000)]
+FINGER_MID = [(2600, 2000), (2330, 2040), (2250, 2160), (2180, 2128), (2100, 2128), (2058, 2143), (2028, 2168),
+              (2000, 2208), (1982, 2250), (1972, 2300), (1968, 2380), (1978, 2450), (1998, 2520), (2023, 2600),
+              (2050, 2700), (2070, 2800), (2062, 2900), (2058, 3000), (2600, 3000)]
+FINGER_IDX = [(1347, 3000), (1347, 2980), (1350, 2880), (1354, 2805), (1362, 2755), (1375, 2720), (1392, 2687),
+              (1415, 2662), (1445, 2647), (1485, 2640), (1525, 2642), (1560, 2655), (1590, 2675), (1615, 2705),
+              (1632, 2745), (1645, 2805), (1652, 2880), (1655, 3000)]
 
 # ── the face proxy ──
 XM = 260.0         # the face's midline (px)
@@ -197,7 +198,7 @@ PANEL = [(690, 2242), (1100, 2405), (1700, 2335), (2072, 2188), (2330, 2260), (2
          (1560, 2668), (1385, 2688), (1352, 2800), (1342, 2950), (1340, 3200)] + NOSE_SEAM[:-1]
 MACHINE = PANEL
 SUB = -5.0          # the chassis under the plates, mm off the skin's old surface
-FLOOR = -8.5        # the floor of the cavity
+FLOOR = -9.5        # the floor of the cavity
 # the split along the cheekbone: its middle line, and its half-width (it is prised open towards the fingers)
 SPLIT = [(700, 2588), (900, 2575), (1100, 2560), (1300, 2545), (1500, 2528), (1700, 2508), (1900, 2482), (2400, 2430)]
 SPLIT_W = [3, 14, 24, 32, 40, 48, 54, 58]
@@ -292,7 +293,7 @@ def machine_h(x, y):
     dP = edge_dist(PANEL_UNDER, xi, yi)
     ds, w = split_dist(xi, yi)
     rib = np.abs(np.sin(xi / 11.0 + 0.7 * np.sin(xi / 53.0))) ** 5 * (np.sin(xi / 97.0) > -0.4)
-    hh = np.full(xi.shape, FLOOR) + 1.1 * rib; pp = np.full(xi.shape, 9)
+    hh = np.full(xi.shape, FLOOR) + 0.8 * rib; pp = np.full(xi.shape, 9)
     for k, (name, sel, dd) in enumerate((('cheek', ds < -w, np.minimum(dP, -ds - w)),
                                          ('jaw', ds > w, np.minimum(dP, ds - w)))):
         hh[sel] = np.minimum(facets(name, xi[sel], yi[sel]), edge_cap(dd[sel])); pp[sel] = k + 1

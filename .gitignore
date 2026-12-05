@@ -7,3 +7,7 @@ SETUP.md
 graphify-out/
 .graphifyignore
 tools/tas-*.txt
+
+# Python bytecode (tools/*)
+__pycache__/
+*.pyc

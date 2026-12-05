@@ -5873,4 +5873,624 @@ The owner, 3 December 2026, after asking how secure the calendar is: "remove bir
 - The preview now fits the window's height as well as its width (`fit()`: the page shrinks and centres when the dialog would be
   taller than the window), and refits when moving between themes, since lines differ in length. Before, at 900 px tall the
   footer's buttons were already cut off; checked at 1200x900, 1366x700, 1920x1080 and a phone with a sample line.
-- Next free stamp: `20261127p` / v147.
+- Next free stamp: `20261127p` / v147 (taken by 8.233; 8.227 to 8.232 went out under 8.226's `20261127o`).
+
+## 8.227 The owner's commits `acid` and `acid graphix` (5 December, under `20261127o` / v146)
+
+- The owner committed and pushed the work of 8.228 to 8.232 as it stood that evening, under 8.226's stamp, before these notes
+  were written up. The notes below are for what went out then. Two things were still moving and are finished in 8.233: the
+  Acid animation (that commit had an earlier `fx/acid.js` and a 120-frame star pack), and the Dystopia prototype's scripts.
+- Four agents worked in parallel that day; each section below is one of them (the doodle and bracket framework; the Synthwave
+  and Notebook transitions and the XP taskbar; Vectorheart; Acid Graphics), plus 8.232's small fixes.
+
+## 8.228 This week: a doodle or a bracket beside the poll (framework, off until the SQL is run)
+
+The owner's design (mockup of 2 December 2026, scratchpad `this-week-mockup.png`): Home keeps one "This week" card. A week
+with an extra gets a small tab switch where the poll's chip was, "Poll · Draw" or "Poll · Bracket", with a "New" pill on the
+extra until it's opened. Home always opens on the poll. Nothing changes until the owner runs the SQL (SETUP.md, "Weekly
+extras") and sets a week's extra in the planner; until then Home is exactly as before (checked: chip, no tabs, no pane).
+
+**Run the SQL first** (SETUP.md, new section "Weekly extras: a doodle or a bracket beside the poll", safe to run more than
+once, creates six tables and three functions, touches no existing table). Then Games → Moderator → Polls → pick next week →
+"This week's extra" → Doodle or Bracket → Save. It opens with the poll at 9:30 Monday and locks then.
+
+### Files
+- `api/_extra.js` (new): everything server-side. Constants at the top (times, limits). Served through `/api/forum`, so no
+  new function. Header comment has the design, anonymity model and table list.
+- `api/forum.js`: imports it; `extraAlong` hands the summary to the poll's answer (`?withpoll=1` and `?poll=1`, so Home's
+  one request carries it); `GET ?extra=doodle|bracket|gallery`; POST actions `doodledraw | doodlevote | doodlereport |
+  bracketvote | doodlemod | extrabatch`. Staff (`isStaff`) get no doodle at all (as the forum); the bracket is open to them
+  (as the poll).
+- `api/_poll.js`: `addDays`, `isMonday`, `lockedWeek` exported; new `weekAt(week, seconds)` (a Sydney wall-clock moment as
+  an instant, DST-safe); `pollGet(req, res, me, NAMES, more)` takes an optional `more(kind, clock)` and merges its fields
+  into the card's answers and the planner's (`plus`). Nothing else changed; polls, votes and locks untouched.
+- `api/_settings.js`: `BAN_EXTRA` gains `doodle` (no drawing, judging or reporting) and `bracket` (no voting). Like Polls,
+  never part of "Every game".
+- `extra.js` (new, loaded on Home after poll.js): the tab bodies (editor, pairs, podium, gallery sheet, bracket).
+- `poll.js`: `tabsHtml`, `xAttach`, `setTab`, `xOf` (the switch; the tab chosen is kept in sessionStorage `msc.xtab` for that
+  browser tab only, so a fresh visit, Monday's question and Friday's show are on the poll); the shows switch to the Poll tab
+  before playing; `whenText` fills `#pxwhen`; the saved copy (`msc.pollsnap`) carries `extra`; `rememberHeight` skips the
+  extra tab; `Poll.sheet` exported for the gallery. The old card a Monday show draws has no tabs (`notabs`).
+- `poll.css`: the switch and both tabs at the end (tokens only), phone tweaks, reduced motion.
+- `home.html`: one line, `<script src="extra.js?v=20261127o">` after poll.js. **Include extra.js in the version bump.**
+- `games.js`: the planner (`renderPolls`) gets "This week's extra" under the question (own drafts `extraDrafts`/`extraErr`,
+  same keys, same lock rule; Save sends `pollbatch` then `extrabatch`; the list shows "Extra: doodle, …" per week);
+  "Reported drawings" above Suggestions (Keep / Remove / Ban…, Ban opens Bans with Doodle picked, merged with what they
+  have, `banForm.merge`); `paintDoodle` (a small renderer for those thumbnails); the Bans note mentions Doodle and Bracket.
+- `SETUP.md`: the section above.
+- `.preview/extra-mock.mjs` (new) and three small hooks in `.preview/mock.mjs`. `/mock/extra?kind=doodle|bracket|none&phase=
+  draw|vote|reveal&limit=180&mine=1&day=0..5&size=8|16&banned=1&staff=1&reset=1`. **Defaults to `none`** so other Home
+  screenshots look as before.
+
+### The doodle
+- Times (Sydney, `api/_extra.js`): draw Mon 09:30 → Wed 15:15 (`DRAW_ENDS`); judge pairs → Fri 12:00 (`REVEAL_AT`, the
+  poll's results time); top three named Fri 12:00 → Mon 09:30. Votes stop a minute before noon (`STOP_AHEAD`), so no late
+  vote lands after the podium is out and every server agrees.
+- Per year, like student polls (`scope` = the year, or `senior:11` for a group's own prompt). Audiences as the poll's
+  (`pickFor`). No year (not staff) → "This one is for students."
+- Strokes, not pictures: `{ v:1, s:[[colour, width, x0, y0, dx, dy, …]] }` on a 400 × 300 grid, whole numbers, colour and
+  width as indexes (Sketch's 12 colours; 1 = paper white = the rubber). The server rebuilds and checks it (`cleanStrokes`:
+  ranges, ints, 1500 strokes / 14000 points / 40 KB, not rubber only); the page thins long strokes if it's over 40 KB.
+  Typical drawing ~1-6 KB. The draft is kept on the device (`msc.doodledraft`, not synced) so a reload doesn't lose it.
+- One drawing each a week, redrawn until voting opens. Others' drawings aren't shown during drawing (nobody can copy).
+- Time limit per week (seconds; the form takes minutes, "3 minutes" button, 0 = as long as they like, max 30). **Kept by
+  the page only**: the server doesn't time anyone. At 0 it sends what's there; nothing drawn → back to Start.
+- Judging: `PAIRS` (6) pairs a request, least-judged first, never your own, each with an HMAC token (signed with
+  `EXTRA_SECRET` or the service-role key; bound to the voter, 3 h, single use per warm instance). The page sends the six
+  votes in one request, which brings the next six. `VOTE_MAX` 120 a week each. Skip and Report on every pair.
+- Anonymity as the poll: `doodle_voter` (who, how many), `doodle.wins/games` (counts, no names); `doodle_count` then
+  `doodle_bump`, separate statements; a failed bump gives the count back; the choices are never logged.
+- Ranking: (wins + 1) / (games + 2), more wins first on a tie; a podium spot needs `MIN_GAMES` (2). Everyone else is never
+  named; you're told your own place ("Yours came 17th of 41. Only you can see that.").
+- Reports: anyone who can see it; hidden at once (`held`); the artist sees "Someone reported it…". Moderators: Keep (→ ok,
+  `cleared`, more reports don't hide it) / Remove (→ `removed`, never deleted; the artist sees "A moderator took your
+  drawing down", and can't redraw that week). Moderators see the artist's name; **who reported is stored (one each, flood
+  brake) but shown to nobody**, only the count. 6 reports an hour each.
+
+### The bracket
+- 8 or 16 entries, seeded in listed order (1 v 2, 3 v 4…). Matches a school day (`SCHEDULE`): 8 → 2, 2, 1, 1, 1;
+  16 → 4, 4, 4, 2, 1. Each day closes at 15:15 (`RESULTS_AT`); the next day's open then (Monday's at 09:30), so there's
+  always one open in the evening. Ties go to the higher seed. Open matches' counts are never sent.
+- One tap; `bracket_voter` (week, email, match) stops a second vote, `bracket_tally` counts. The device remembers your pick
+  (`bracket.mine.<week>.<aud>`, not synced). "See the bracket" opens the tree in the card.
+
+### CPU
+- Home: no new request (the summary rides on `?withpoll=1`; one small read cached a minute per instance; nothing per
+  person). Measured in the preview: on load `withpoll` + `notices` as before; opening the tab: one `?extra=doodle`;
+  closing and reopening: none (sessionStorage, 5 minutes, or until a phase/match changes). Judging: one request per six
+  pairs. Table check (`hasExtras`): six HEAD reads once per ten minutes per instance.
+
+### Tested
+- Server: the real `api/forum.js` + `_poll.js` + `_extra.js` on a stand-in database at made-up Sydney times
+  (scratchpad `agentA/xtest/`, `node --import ./register.mjs test.mjs`, 80+ checks, all pass): tables missing → Home as
+  before and saving refused; planner rules (past week, this week once only, locked, removal locked, 8/16 entries,
+  duplicates, students refused); draw validation (off-grid, non-integers, junk, rubber only, too big, extra fields
+  dropped), redraw, staff/no-year refused; pairs never your own, only your year, no emails sent; votes counted, token
+  replay / another voter's token / forged pair / winner not in pair all ignored; failed count rolled back; the 120 cap;
+  gallery order stable and anonymous; reports hide, not your own, not another year's, moderator view (name, count, no
+  reporter), keep/remove, report after keep; bans (card and tab say so, refused); 11:59:30 Friday closed; podium,
+  own place, gallery names only on the top three, nobody named without judgements; bracket days, double vote, later match,
+  a minute before results, results and ties, champion; plans for 8 and 16; `weekAt` on four weeks incl. both DST changes.
+- Page: headless Chrome against the mock (`agentA/audit.mjs`, port 9411): drawing with synthetic pointer events (mouse and
+  touch), undo/clear/undo, rubber, colours, sizes, send; the time limit; pairs, skip, a batch sent; gallery sheet; podium;
+  bracket vote and tree (8 and 16, done); minimised on the extra tab; Friday's show switches to the poll; the tab kept
+  within a browser tab; the planner (set, save via extrabatch, list lines), reported drawings, Ban hand-off. Looks: Plain,
+  Glass dark, Synthwave, XP, Vaporwave, Terminal, Aero (tablet); 390 px phone, 768 tablet, 1366×700 laptop, 1400 desktop.
+
+### Not verified
+- **The SQL has not been run against a real Postgres** (none here); checked by eye. If anything errors, it's most likely
+  `doodle_bump`'s `union all` of two `unnest`s (fine in PG 15).
+- No real Supabase, school login or deployed function was used. Real phones' touch drawing (only synthetic events).
+- The `pagehide` flush (votes waiting when the page closes, `fetch` keepalive) is untested.
+- The ten-minute table check means up to ten minutes after the SQL before anything shows.
+
+### Seen in passing (not mine)
+- Synthwave on the preview logged `ReferenceError: view is not defined` at `fx/synth.js:2364` (`bakeIt`) during one run
+  (agent B's work in progress; the finished synth.js defines `view()` and Synthwave's pages load with no errors).
+- Restarting the mock collided with someone else's restart (EADDRINUSE); the server that's running has my module.
+
+## 8.229 Synthwave's still-to-live swap, Notebook's page turn, the XP taskbar
+
+- The owner (5 December): Synthwave's scene "awkwardly rescales as the still is replaced by the actual image"; Notebook should
+  turn "like an actual physical piece of paper lifting up with the previous page on it", then, after a first version that
+  rolled up from the corner: "bend like a book page, not roll. Who on earth rolls up the page to turn it over"; XP's taskbar
+  should show which windows are open and which minimised, "find the actual equivalent".
+
+Copies of the files as they were before these changes: agentB/orig-synth/ (synth.js, synth.css, paper.css, fx.js, theme.js, xp.css, xp.js and the 11 old stills).
+Line endings: every edited file is LF, as the repo stores it (`git ls-files --eol`: i/lf w/lf). An earlier note here said CRLF; that was a misreading by grep.
+
+### 1. Synthwave: the still and the live scene now line up
+
+### Why it rescaled
+- The 16:9 and tall stills were laid in with `cover`, but the live camera changed its framing with the window's shape: on the ultrawide the live street was about 1.56x the still, desktops were 10-15% off, and on laptops (21:10) the street's camera had its own pitch, 28-39 px away from the still.
+- The fixed background box left out the scrollbar (and iOS does not fix backgrounds), so it was not the canvas's box.
+- The vignette and the side fade were placed on the screen, not on the picture, so they moved at the swap.
+- The live clock started at 0 and the still was rendered at 40 s, so the sun's bands, the sun's rise and the lamps' chase changed at the swap.
+- Between two Synthwave pages the scene was cut, and the screen went dark for a frame while the still was decoded.
+- DPR and the quality step-down do not change the framing (the camera now uses the CSS box's shape). They were not causes.
+
+### What changed (the stills are the framings)
+- fx/synth.js: `FRAMES` (per kind: aspect buckets, each with a still suffix, its size and its position, written as `p% + a*vw + b*vh`) and `ANCHORS` (the window shape each still is rendered at) are shared with synth.css. `frRule` picks the bucket the same way the CSS media queries do. `frLay` lays the still in the window the way the CSS does.
+- The live camera is the still's camera at the still's shape. `camera.setViewOffset(full still frame, crop)` makes the window an exact crop of the still's frustum. All the old `setViewOffset` calls (bake jitter, TAA, overlay, mirror) go through `view(jx, jy)`, which adds jitter to that crop.
+- Street: `look.cam` now has two framings, the normal one (fovFor) and WIDE. The laptop and phone special cases (LAP, LAP_Y, PHONE) are gone. A laptop at 21:10 to 49:20 now sees a crop of the wide still (`-l`, anchored at 3.6). The phone framing's yaw is 0.3 degrees different from before.
+- Street car: where the car sits is taken from the still's own placement (STREET_REP: the window each still was framed for), mapped into this window. Live uses that placement when it still clears the page column and the tail, and otherwise its own rule. At sizes other than the representative ones this can still differ slightly (see Unverified).
+- The side fade (uSide/uSideM) and the vignette are worked out in the still's space. The still has the vignette as a multiply layer in CSS (`--sy-vig`), and the live vignette (uVig) is 0 while a still is being rendered.
+- Time: `T_STILL = 40`, and the live clock starts at 40 s, so the sun's bands, the sun's rise (`(t - T_STILL) * SUN_RISE`) and the chase (starting in its all-lit hold) match the still on the first frame.
+- The swap waits for 2 drawn frames (drive) or 8 (other scenes), then a rAF, then adds `synth-live`. It is the existing crossfade, and only the opacity changes.
+- skins/synth.css: rewrote the still block. `body::before` is now fixed at `100vw x 100lvh` (the canvas's box) with `background: var(--sy-vig), var(--sy-still) px py / size`. The media query buckets match FRAMES, there are per-scene stills for each bucket, and zen/hkmahjong are hidden as before. New: `html.sy-vt::view-transition-old/new(root)` set to 0.36 s ease.
+- fx.js (small Edit): pagereveal has `if (skin() === 'synth' && on()) { root.classList.add('sy-vt'); ... }`. The previous page's scene dissolves into this page's still instead of cutting through a dark frame.
+- theme.js (one line): vtOptIn now includes `'paper'` and `'synth'` (when Animation is on).
+- images/synth/: regenerated the 11 night stills and added 19 new ones (30 in total, about 1.86 MB, up from 0.54 MB). A visitor loads only one per page, the one for their window. The 19 new files are untracked: add them when committing.
+  New: bay/pyramid/shore-b/drive `-t -s -m -u` (drive has `-p` and `''` regenerated too), plus street `-t -l -u`.
+- tools/synth/stills.mjs: new size tables (SIZES, STREET), sets `synth.anchor` and adds the `--suf` and `--gpu` options. tools/synth/README.md: rewrote the stills section.
+
+### How it was tested
+- Still vs first live frame, aligned with OpenCV ECC, at about 50 page/size combinations: home (street), index (bay), games (drive), calendar (pyramid) and notes (shore). Sizes: 3440x1440, 3440x1335, 3440x1235, 5120x1440, 2560x1300, 2560x1080, 1920x950, 1720x1335, 1536x864@1.25, 1536x730@1.25, 1440x790, 1366x650, 1280x800, 1280x600, 1180x746@2, 1024x700, 820x1106@2, 768x950, 390x760@3 and 390x664@3. Results are in agentB/after2-cmp.txt.
+  - Home, index and notes: scale within 0.1-0.8%, shift within about 5 px.
+  - Games (moving road and terrain) and calendar (rotating pyramid) show larger ECC numbers because the scene moves. The sun, planet, road, car and horizon line up within a few px (look at the sheets).
+- Contact sheets (still | live | 50/50 | diff x3):
+  - agentB/syn-before/sheets/*.jpg (before)
+  - agentB/syn-after2/sheets/*.jpg (after)
+- agentB/strip-home-3440x1235.jpg: the swap on the ultrawide, frame by frame.
+- agentB/strip-synth-nav.jpg, cf-vt.jpg, cf-cache.jpg, cf-snap.jpg: Synthwave page to page (the VT dissolve, a cold cache, and no dark frame).
+- Animation off: the still alone is correctly laid at 1920, 1536@1.25, 390 and 3440. Light mode and zen were also checked. Shots are in agentB/misc/.
+
+### 2. Notebook: the page turns over like a book page
+
+The first version (a sheet rolling up from the bottom-right corner, `ppCurl`, `pp-roll`) was rejected by the owner: "I meant for it to actually bend like a book page, not roll". It has been replaced. The roll code, its layer and its CSS are gone.
+
+### What it does
+- **Hinge (spine): the left edge.** The timetable keeps its red margin on the left, and a right-hand page turns leftwards over its spine as you read on. So the page you leave is hinged at the left edge of the window.
+- **Motion, 720 ms:**
+  - The free (right) edge lifts first and the sheet bends in one wide circular arc. The bend reaches 60 degrees between spine and edge by 35% of the time.
+  - The sheet swings up towards the spine as the angle at the spine grows (95 x t^1.6 degrees). Its silhouette sweeps from the right edge to the spine fairly evenly and is gone at about 90% of the time.
+  - Past upright the bend eases off. That part happens off screen, because the spine is the screen's left edge.
+  - The motion is baked into 37 keyframes (linear between them). There is no bounce, and it sweeps across once.
+- **The back:** near the crest, as the sheet passes upright, the plain back of the paper shows (a solid `--pp-back`, a shade darker than the page, with the paper grain). It appears from about 55% to 85% of the time, up to about 15% of the width.
+- **Shading:**
+  - Light comes from above, a little from the right. The front darkens as it turns away from the light (brightness down to 0.84), and the back is lit.
+  - There is a soft highlight around the crest (+0.07 where the surface passes about 95 degrees).
+  - A soft shadow (`pp-shade`, a left-to-right gradient on the new page) reaches a little past the sheet's silhouette. It shortens towards the spine as the sheet comes over, and fades out over the last 28%.
+- **Camera:** perspective of 4 x the window width from the window's centre, so the lifted sheet grows by at most about 1.3x.
+
+### How the bend is made
+A view transition's picture of a page is one flat image and can't be sliced or warped. So:
+- **ppStrips** runs as the page is left, in the old document. It copies the page (`body.cloneNode`) into n upright strips side by side: `n = clamp(round(W/160), 6, 12)`, which is 12 at 1920 and 6 on a phone.
+  - Each strip is a fixed window onto its own copy, laid out exactly as the page was: the same width, the page's background fixed to the window, a box standing in for the initial containing block (scrolled as the page was) and one for the viewport (fixed elements).
+  - Each strip has its own `view-transition-name` (`pp-s0` ... `pp-s11`, class `pp-s`), so each is its own picture.
+- **Fix-ups to the copy:**
+  - Scripts, styles and links are dropped (the page's own styles still apply).
+  - Iframes, video, audio, object and embed become empty boxes of their size, so nothing loads again.
+  - Inner scroll positions and canvas pixels are copied back.
+  - CSS animations in the copy are shown as they ended (`animation-delay:-60s; paused`).
+- **ppTurn and ppRun** run on the new page (pagereveal). They animate each strip's group with a 3D transform: one perspective around the window centre, positioned at the end of the previous strip and turned a little further than it, plus a brightness filter. Past upright, each strip's picture is hidden so the group's back colour shows.
+  - Each strip after the first reaches f px back over the previous strip (f = min(18, 0.15w)) and fades in across that edge (a mask on the group). This makes the shading and the creases blend instead of stepping.
+  - At 40 px the two copies parted and letters showed double, so f was reduced.
+- **When the copies are made:** at the click (`TR.paper.out`, right after the navigation starts, so the work overlaps the wait for the next page), hidden (`opacity:0`).
+  - pageswap shows them just before the browser takes its pictures.
+  - A page left another way (a script setting `location.href`) makes them at pageswap.
+  - If the change never happens, they are removed after 6 s. They are also removed on pageshow (back from the cache).
+- **Cost** (copy plus layout, measured in Chromium on this PC):
+  - 1920x950 at full speed: about 20 to 55 ms with 14 strips, so about 15 to 45 ms with 12.
+  - 4x CPU throttle: about 150 to 400 ms with 14 strips.
+  - 390x760 at 4x: about 90 to 250 ms with 6 strips.
+  - The work mostly hides behind the network wait, but on a slow machine with a fast response it delays the change by about that much.
+  - Pages with more than 6000 elements are not copied; they get the cross-fade.
+
+### Kept as before
+- **Animation off:** the page changes at once (theme.js doesn't opt in to view transitions).
+  - theme.js `fxOn()` is false with the site's own Reduce motion setting (`tt.motion` = reduced), and by default when the system asks for reduced motion. So in practice both of those also change the page at once.
+- **The system's reduce motion with Animation switched on by hand:** no strips, the browser's 0.2 s cross-fade (`pp-vt-calm`).
+  - The brief asked for a 0.2 s cross-fade under reduced motion. It only appears in this case, because theme.js turns Animation off first. That was already so before this change. Making Reduce motion cross-fade instead of cut would be a theme.js change for every look, so I left it.
+- **Going back or forward** (traverse) or a reload: no strips, the cross-fade.
+- **No cross-document view transitions** (Firefox, Safari before 18.2, Chrome before 126): the old `.pp-sheet` transition, which is unchanged.
+
+### Known small things
+- The copies don't carry `:hover`/`:focus`. So the card you clicked loses its hover lift the moment the turn starts (one frame, then it turns over flat). Not fixed.
+- Something in the middle of a CSS animation is shown settled in the copy (held 60 s in), which can differ slightly from the frame that was on screen. On the pages checked nothing jumped.
+
+### Files
+- fx.js: TR.paper.out calls `ppPrep()` after `done()`. The block after TR.paper is replaced: `PP_MS`, `ppCalm`, `ppStrips`, `ppKit`/`ppPrep`, a pageswap listener, `ppTurn`, `ppRun`. The pagereveal line now calls `ppTurn(vt)`. Edits were small and targeted; nothing outside these was touched.
+- skins/paper.css: the header comment is updated. The old roll rules are replaced by `--pp-back` (light and dark), `.pp-strips`/`.pp-strip`/`.pp-cb`/`.pp-icb`, the pseudo-element rules (`group(*.pp-s)` with the back colour and the feather mask, `old(root)` hidden, the shade's z-order) and `.pp-shade` (light and dark).
+- theme.js: only the comment on the vtOptIn line (ppCurl to ppTurn).
+
+### Browser support
+- **Where it runs:** Chrome and Edge 126+, Safari 18.2+. It needs cross-document view transitions, `view-transition-class`, pageswap/pagereveal, and WAAPI on view-transition pseudo-elements. theme.js turns them on only where `'CSSViewTransitionRule' in window`, the same test Y2K, Aero, Soft Club, Synthwave and Vectorheart use.
+- **Safari before 26** has no Navigation API, so `e.activation` and `navigation.activation` are missing. Going back there gets the forward turn, not the cross-fade. Unverified.
+- **Tested only in Chromium** (headless, GPU). Safari and real phones were not tested.
+
+### How it was tested
+- Frame grids and strips:
+  - Slow-motion frame grid (x0.05, labelled in animation ms from the start): agentB/notebook-turn-slow-grid.jpg (1280x760, light, home to games).
+  - Normal-speed strip, every 65 ms from the start of the change: agentB/notebook-turn-strip.jpg (rows: 1280x760 light home to games, 1920x950 dark timetable to games, 3440x1440 light calendar to notes).
+  - Phone strip, normal speed: agentB/notebook-turn-phone-strip.jpg (390x760 at 3x; light home to calendar, dark games to home).
+  - Single frames: agentB/turn3-pair.jpg (mid-turn at full size, 1280), agentB/turn-dark-300.jpg (the timetable bending, 1920 dark), agentB/turn-uw-260.jpg (ultrawide).
+- No jump at the start: the first frames of the transition match the page as it was, including a page scrolled 420 px (agentB/turn/checks-grid.jpg).
+- Other checks, home to games at 1280x760 unless noted (class on html while the transition runs):
+  - agentB/turn/checks.mjs: a page scrolled 420 px turns (`pp-vt`); a page left by `location.href` turns (`pp-vt`).
+  - agentB/turn/checks3.mjs (each case in a fresh tab; output in turn/checks3.out):
+    - normal: `pp-vt`
+    - system reduced motion: no view transition (instant)
+    - system reduced motion plus Animation on: `pp-vt-calm`
+    - site Reduce motion: instant
+    - Animation off: instant
+    - back: `pp-vt-calm`
+  - agentB/turn/cancel.mjs: the next page answers 204, so the browser stays. The 8 hidden copies are there while waiting (opacity 0) and gone after 6 s, and the page is untouched (turn/cancel-after.png).
+  - agentB/turn/regress.mjs (output in turn/regress.out): with fx.js as it now stands, including the Vectorheart agent's `TR.vector`, the page changes from home to games with no console errors in Y2K, Aero, Soft Club, Synthwave, Vectorheart, Vaporwave, Plain, Glass and Notebook. XP opens Games as a window on its desktop, as designed.
+- Cost: agentB/turn/cost.mjs and exp.mjs.
+- Earlier strips of the rejected roll remain for comparison: agentB/pp4d-grid.jpg, agentB/strip-notebook.jpg.
+
+### 3. Windows XP taskbar
+
+### What real XP (Luna) does
+- Every open window has a button, whether it is on screen or minimised.
+- The active window's button is pressed in (darker, sunk).
+- Every other button, minimised or not, is raised. XP had **no marker for a minimised window**.
+- Clicking the active button minimises its window. Clicking any other button restores it and brings it to the front.
+- Clicking the desktop takes the focus away, so no button is pressed.
+- When the taskbar is crowded, XP groups similar buttons. A button flashes orange when its window wants attention.
+
+### What changed
+xp.js already did all of the above except the desktop click, so I added no Win11-style dot.
+- skins/xp.js: added a pointerdown on the desktop (the wallpaper, body, `.wrap.hub` or `.qtiles` icons) that calls `S.front(null)`. The focused window loses its lit title bar and its button pops out, as on XP.
+- skins/xp.css: `#xptb .xptask:active` presses the button in while the mouse is held down, as XP's buttons did.
+- Not added: grouping (only XP's crowded case) and orange flashing (the site has no "wants attention" event).
+
+### How it was tested
+agentB/xptest.mjs and xpshot.mjs, shots in agentB/strip-xp-taskbar.jpg (after) and agentB/xp-before/taskbar.png (before).
+
+### Release
+- The service worker serves images stale-while-revalidate, and the stills keep their old names with no ?v=. Any change to the
+  stills needs a CACHE_VERSION bump, or a returning visitor gets the old still (the old framing) once and the swap jumps again.
+
+### Unverified
+- Safari: neither the Notebook page turn nor Synthwave's VT dissolve and stills were tested. Real iOS was not tested either (lvh vs the media query's aspect while the URL bar moves).
+- Real mobile browsers with the URL bar showing or hidden. The still box is 100lvh, the canvas the same; the bucket follows the media query's viewport.
+- Tablets in between buckets were checked only at 768x950, 820x1106 and 1180x746.
+- The street car at window sizes far from STREET_REP. The live car may sit a little away from the still's car where the still's spot would cross the page column (it then fades between the two spots during the crossfade).
+- The street at 21:10-49:20 (laptops) is now a crop of the wide framing, not the old laptop camera. The owner should look at it on their laptop and confirm it still reads well.
+- The timetable page's `.gate` uses `--bg-img` unscaled, as it did before. Not reworked.
+- Notebook page turn on Safari 18.2+: needs `view-transition-class` and WAAPI on view-transition pseudo-elements; untested. Safari before 26 has no Navigation API, so going back there may get the forward turn instead of the cross-fade.
+- Notebook page turn on real phones and slow machines: the copies cost about 90 to 250 ms at 4x CPU throttle on a phone-sized page in Chromium; on a slow phone with a fast response that delays the change by about that much. Not measured on a real device.
+- Notebook page turn on pages with heavy canvases or many elements: canvases are copied by drawImage (WebGL canvases may copy blank); pages over 6000 elements cross-fade instead. Only home, games, calendar, notes and the timetable were checked.
+
+## 8.230 Vectorheart (new theme, moderators only)
+
+The owner, in order: "add a vectorheart theme. Striking 45 and or 60 degree diagonal lines, futuristic fonts, flat high
+contrast colours"; then "make sure the vectorheart theme really gets the density and volume of the aesthetic"; then fill the
+margins on ultrawides; then, after the first build: "I can't say I'm completely satisfied with the 3D look ... looks like some
+weird attempt at a low poly city with all the cuboids" (new refs: five flyers with bundles of thick 45/60 degree bars, a
+shard collage with barcodes and huge numerals, a vector machine poster read as flat); and "arrows and chevrons are a big
+motif". So the theme is now **flat**: no extruded blocks, no shaded sides anywhere.
+
+**Research (what the style is made of):** CARI files Vectorheart (late 1990s to mid 2000s) under Y2K speed: 2D vector forms,
+high-contrast type out of Swiss modernism, utilitarian industrial design; The Designers Republic and Bionic Systems.
+Neo-Vectorheart (2010s) is the 45-degree angles and punchy colour. Eye's 1995 piece on TDR: parallel "go-faster" bands and
+arrows, dense symbol systems on a hidden grid. The owner's flyers: bundles of capsule or square-cut bars, outline copies and
+thin rules alongside, rings and circles, halftone and hatching, hex grids, equaliser rows, tiny text blocks, rounded blocky
+wordmarks, chevrons and arrows everywhere.
+
+**What it is**
+- `skins/vector.css` (id `vector`, `mod:true`, light and dark). Fonts: Tektur (headings, labels, figures; corners cut at 45
+  degrees) and Bai Jamjuree (body), Google Fonts / OFL (PHOTO-LOG.md). Day: warm paper, signal red, ink, a grey. Night: navy,
+  orange, cream. No motion anywhere (no fx.js entry: page changes are instant).
+- **The margins** (`images/vh/<page>-<l|r|s>-<light|dark>.svg`, 48 files, ~740 KB in all; a page loads two): each side is a
+  2000 x 2000 flat composition drawn at the window's height for 1000 units (capped at 1300 px, so tall windows don't blow it
+  up), anchored to the window's edge and foot, cut 9 px short of the column. Lanes of bar bundles cross the whole frame at the
+  page's angle (some bars jog sideways like circuit traces), with outline echoes, thin rules, halftone/hatched/grey fields,
+  rules at the other angle with arrow tips, rows of circles, arrows riding bars, chevron runs (a few huge, outlined or solid).
+  Per page: a big outlined rounded wordmark on one side (HOME, TIMETABLE, GAMES, CALENDAR, REVISION, FREE, LIBRARY, THEMES)
+  and the page's number huge and solid (01..08, red on a flat ink offset) on the other, plus a target, a hex grid, an
+  equaliser, a checker or a huge chevron stack; label plates (barcode + seven-segment serial) on top. The wordmark and number
+  are kept within ~700 units of the edge (500 on the timetable) so a 2560x1080 window shows them whole; a laptop sees the
+  outer slice, a 5120 window nearly all of it. Below 1180 px the composition lies down as a 34 px strip across the top. The
+  timetable's column is 1400 px, so its pictures show only from 1640 px.
+- **The chrome**: panels are flat sheets cut at one corner, each with a thin outline echo offset below-right (a box-shadow
+  pair: `7px 7px 0 -2px var(--bg), 7px 7px 0 0 var(--vh-echo)`); the page head has an ink label strip ("unit 01 > home >
+  katakana > 45 deg > msc/un-26", `--vh-code` per page) opening with red chevrons and ending in a barcode; the site's name has
+  a red block with chevrons cut out; section headings are numbered (CSS counter vhsec), an ink tab cut at 60 degrees with five
+  red chevrons; Home's tiles, game/subject/Today/leaderboard/Theme finder cards are echoed sheets with a tiny 01, 02... that
+  becomes a run of chevrons under the pointer (sheet to ink, echo to red). Buttons with words become a solid tag pointed like
+  an arrow under the pointer. Now is a red block, Next ink, with chevrons in the label; the week switch has two runs of chevrons
+  pointing in from each side; Home's foot rule and the poll's end in an arrowhead. Dialogs and the finder's preview sit on a
+  flat red offset block; the class that's on sits on a flat ink offset.
+- `tools/vector/gen.mjs` draws the margin pictures and rewrites the block between `⟪vh-ground⟫` and `⟪/vh-ground⟫` in
+  vector.css (`node tools/vector/gen.mjs`; `preview` writes a contact sheet). Page parameters are in `PG`. Bump `V` (now 3)
+  when the pictures change. `tools/` is in .vercelignore.
+- Registered: theme.js `SKINS` (after Deconstructivism) and `THUMBS.vector` (redrawn flat: echoed head with its strip, a
+  numbered tab with chevrons, three echoed tiles, capsule bars and a ring in the margins); themes.html `GROUPS` Millennium (8.232),
+  `ADDED` 2026-12-05, `ABOUT.vector` left empty for the owner.
+
+**Checked** (headless Chrome via the harness, one tab): every main page light and dark at 1440x900 (+ Notes, Settings, the
+forum at full height); phone 390x844 (Home, timetable); Home at the ten sizes (390x760 to 3440x1235); Home, timetable and Games
+at 2560x1080, 3440x1440, 3440x1235 and 5120x1440, light and dark; tall windows 1440x2560 and 1080x1920; hover on tiles and
+buttons; the Theme finder card (shown for moderators, absent without). Legibility method (22 captures, 1044
+texts): nothing theme-made below the bar. Remaining flags are not the theme's: calendar other-month days (faded on purpose),
+the green event chip (shared event colours, 3.44:1), Resources' decorative arrow, and the room chip cut off at the foot of the
+shortest (35 min) lessons, which the base layout clips the same way.
+
+**Page transition** (owner: "slide upwards at 45 degrees along the vector lines")
+- The page column slides along its margins' bars and the margins stay where they are. Each page's light ground rule carries
+  `--vh-ux/--vh-uy`, a unit vector pointing up the left side's bars. gen.mjs writes it from `PG[page].ang`. The old page
+  leaves along its own direction and the new page arrives along its own, from the opposite side. Home, Games, Notes, Themes
+  and Mahjong go up and to the right (45). Calendar and Resources go up and to the left (45). Timetable and Free go up and to
+  the left (60). Revision goes up and to the right (60).
+- Chromium uses the cross-document view transition. theme.js `vtOptIn` now includes `vector` when fx is on. The fx.js
+  `pageswap` listener names the old `.wrap` `vh-out` and keeps its direction in sessionStorage (`msc.vhout`); `vhReveal`
+  names the new `.wrap` `vh-in` and animates the pseudo-elements. The old page moves 0.2 of the window diagonal over 220 ms
+  (ease-in) and fades over 150 ms. The new page comes from 0.3 of the diagonal back, 100 ms later, over 360 ms with a strong
+  ease-out (cubic-bezier(.16,1,.3,1)) and no overshoot. It fades in over 180 ms. The whole change is about 470 ms. The root
+  (the margins) just crossfades, with `html.vh-vt` giving it 0.42 s.
+- Without view transitions, `TR.vector` uses classes in vector.css (`.fx-out .wrap` slides up and fades; `.fx-enter .wrap`
+  `vhin` slides in). There is a blank moment while the browser loads the next page, as other themes have. `overflow-x:clip` on
+  html and body during the change, so nothing spills sideways.
+- Reduced motion (site setting, or the system setting with fx forced on) gives a plain crossfade; Animation off gives
+  instant (fx off). No accent added: the slide alone read as enough.
+- Phones: a cross-document view transition is dropped if the viewport size changes as the new page arrives. Games was laying
+  out 396 px wide in a 390 px window (a long leaderboard name in `.lbbr .v`), which killed the slide after 86 ms. vector.css
+  now lets `.lbbr .v` shrink with an ellipsis, so Games stays 390. **Base site, not fixed**: Plain's Games page is 391 px wide
+  at 390, a 1 px overflow that will cancel phone view transitions for every theme that uses them (Y2K, Aero, Soft Club,
+  Paper, Synth, XP). Worth a shared fix.
+- Filmed with the harness: film.mjs (CDP `Animation.setPlaybackRate` .2 plus screencast, and a check for sideways overflow)
+  and filmgrid.py (frames over the change, labelled in real ms). Grids are in `shots-a/film-*-grid.jpg`.
+
+**Not done / open**
+- A greyscale halftone photo layer (industrial, Commons) was offered as optional; **held**: downloading needs the owner's
+  OK. Candidates (not downloaded): `File:High voltage pylon from below.jpg` (Balise42, CC BY-SA 4.0, 6126x4258, 8.2 MB);
+  `File:Pylon, power line Fortepan 78385.jpg` (Fortepan / Berkó Pál, CC BY-SA 3.0, 5529x3540, 14.3 MB);
+  `File:2008-07-28 Mast radiator.jpg` (Ildar Sagdejev, CC BY-SA 4.0, 2553x3830, 2.8 MB). If approved: log in PHOTO-LOG.md,
+  credit in About, render to halftone dots offline, and layer it under one page's bars.
+- Release = remove `mod:true` (and check as a non-moderator). The owner writes What's new and ABOUT.
+- Not checked: Safari / Firefox (`mask-composite` on the site mark falls back to a plain red block; the transition fallback
+  was only simulated in Chrome by deleting `CSSViewTransitionRule`), real devices (all shots are headless Chrome at emulated
+  sizes), every game in play (`.stage` is left alone).
+
+## 8.231 Acid Graphics (new theme, moderators only)
+
+The owner: "I feel like we need an acid graphics theme, should be tons online about it." Six references (torn photo
+collage poster, lilac/acid-green field with chrome heart, chain, thorns and star, a dark grained album cover with liquid type,
+violet line art, two liquid "acid" textures). Read as mood only: no text, logos, names or type copied.
+
+**What it is** (`acid`, `mod:true`, light and dark, in the Post-modernism group; `skins/acid.css`, no script):
+- One idea a page: a field (lilac with acid green dragged down through it in streaks, as a gradient pulled across a scanner;
+  after dark the same nearly black) with grain over it, and one rendered chrome object in the right-hand margin:
+  - Home: a puffy heart in black chrome, barbed wire wound round it;
+  - Games, Mahjong, TAS: a heavy chain hanging in a deep sag from above the top edge, running off the right edge;
+  - Calendar, Free periods, Themes: a four-point star;
+  - Revision, Notes, Resources, Finder: a thorny vine in a loop;
+  - Timetable: no object; the whole ground is liquid (poured bands: lilac, violet, acid green by day; violet, green and
+    orange on black after dark). Lessons are solid there.
+- In the left-hand margin (windows 1200 px and wider) the page's name, poured: Anybody at its widest, bent so letters swell
+  and shrink, riding a slow wave, with drips running off their feet; on end, in a shade of the field's own colour.
+- The page (round 1; replaced by round 2 below): paper sheets (ink after dark), 3 px corners, a hairline edge, a little grain; titles in Anybody 150% width 800,
+  capitals; labels in Anybody 62% width; body Anybody 100%. Buttons are pills; acid green marks the chosen and the primary
+  (and today's day and the current lesson); the site's name is a green sticker; section names follow a small four-point star.
+  Now and Next is a strip of ink by day, lilac after dark. Pages that are one piece (calendar, free, finder, resources, notes,
+  mahjong) are one sheet.
+- Page change: `TR.acid = fade(110, 300)` in fx.js (only the page fades). The motion came after, in 8.233.
+
+**How the pictures were made** (all in `images/acid/`, about 1.1 MB in the repo; a page loads about 75 to 230 KB of them):
+- `tools/acid/render.py`: a headless Blender 4.2 (`blender -b --factory-startup -P ...`; a separate process, never the owner's
+  Blender or its add-on on 9876, and it saves no settings). The shapes are built in code: the heart from metaballs (two
+  tapering arms of a V and a column down the middle, one smooth surface), the wire wound on it by ray casts against its
+  surface, barbs as curved cones; chain links as tubes swept round a stadium, hung on a catenary, each other one turned a
+  quarter; the star as a surface over a four-pointed outline, ridged along its arms; the vine as a tapering tube with rose
+  thorns. Lit by Poly Haven's Studio Small 03 (CC0; logged in PHOTO-LOG, listed in About's 3D credits) and four area
+  lights (white key, lilac and acid-green soft boxes, a rim), rendered in Cycles (OptiX, 1600 px, 400 samples, denoised),
+  transparent background.
+- `tools/acid/pack.py`: crops each render to its alpha, resizes premultiplied (no fringe), adds a little grain, writes WebP
+  with alpha; generates the fields (one per object, its green pooled where the object sits), the liquid (a height field
+  domain-warped three times, cut into 26 bands, lit), the grain tile, and the warped names.
+- `tools/acid/words.mjs`: sets each page's name in Anybody in headless Chrome (fetched from Google Fonts as the site does; no
+  font file kept); pack.py `words` bends them into `word-*.webp` (alpha masks; CSS colours them).
+
+**Files touched:** new `skins/acid.css`, `tools/acid/{render.py,pack.py,words.mjs}`, `images/acid/*`. Small edits: theme.js
+(SKINS entry, THUMBS drawing, FAV favicon), themes.html (GROUPS Post-modernism, ABOUT empty line for the owner, ADDED date),
+fx.js (`TR.acid`), home.html (About 3D credit), PHOTO-LOG.md.
+
+**Checked:**
+- Every page (Home, Timetable, Games, Calendar, Revision, Resources, Themes, Free, Notes, Finder, Mahjong; TAS by eye) light
+  and dark at 1440 wide; Home, Games, Revision and the Timetable at the ten window sizes (1280x600 to 3440x1235, 1024x700,
+  768x950, 390x760); Settings, the Theme finder (the card in Post-modernism, the preview), the forum, the split header,
+  the timetable's Full view, phones.
+- Legibility (legib.mjs/legib.py, 1033 texts): 26 under the bar, all left alone on purpose: the calendar's days outside
+  the month (faded; the site's own .42 is fainter), the site's green event chip (white on #2f9e44, every theme), the
+  half-faded arrow on Resources' cards. Fixed: Mahjong's green gains a shade deeper on the lilac paper.
+- The renders at 100%: no fringes or halos on lilac or black (premultiplied resize), no banding (a touch of grain).
+- Image weight a page: Home ~130 KB (field 18, heart 84, name 14, grain 14), Games ~125, Calendar ~75, Revision ~100,
+  the Timetable ~210 (liquid 190-205, grain 14; phones ~65). The liquid's crowded bands fade to their own average colour
+  before they would alias, and the warped height is smoothed so no fold leaves a sharp corner in the lines.
+- A non-moderator with Acid saved gets Plain (checked with the moderator answer blocked).
+
+**Not done / to know:**
+- Below 1200 px wide (small laptops, tablets, phones) the sheets cover the margins: the heart, star and vine are left out
+  (they only showed as a cut edge), the chain still hangs into the top right corner, the names are hidden; the field and
+  the timetable's liquid show as everywhere. The page's layout is left alone (as with Vaporwave); a strip of field above
+  the first sheet on phones would show the object, if the owner wants that.
+- Laptops (1280 to 1536): the object stands in the right margin cut by the screen's edge (about half to two thirds of it
+  shows); from 1920 it is whole.
+- Release = remove `mod:true`; the owner writes the What's new and the finder's ABOUT line.
+
+### Round 2 (5 December): the interface in the flyer's language
+
+The owner said: "the UI doesn't feel like a part of it, its like an acid graphix background with a generic UI slapped on top".
+References 142 to 146 were used as mood only. Corners stay round, because cut and notched corners belong to Cyberpunk and
+Vectorheart (the coordinator's note).
+
+**One system** (`skins/acid.css`, targeted edits; the objects, field, words and page-fade blocks are not moved; the end of
+the file is left for agent E's animation block):
+- **Sheets.**
+  - The paper is solid (#f6f4fe by day, #110f17 after dark) with soft-light grain.
+  - Every sheet has a 1.5 px ink outline (lilac #a898de after dark). Corners are 14 px, or 20 px for the big ones.
+  - The big sheets also have a thin echo outline 5 px outside the edge: poll card, forum, game stage, dialogs, one-piece
+    pages.
+  - Cards, tiles, lesson cards, forum posts, the finder's cards and leaderboard cards share the same edge.
+- **The page head** is a sheet whose bottom edge drips: four paper drips outlined like the sheet, toward the right. On
+  phones only the right-hand drips show.
+  - The site name is a green sticker. A rule runs from it and ends in an arrowhead.
+  - The sub line is set in narrow capitals.
+- **Names are black label bars** (lilac with ink after dark) in narrow capitals, led by a four-point star.
+  - On the poll card and the forum, the bar sits on the sheet's top edge.
+  - In the game sections and the finder, the bar leads a rule that ends in an arrowhead.
+  - The Settings dialog head and the forum vote window head are bars too.
+- **Pills.**
+  - Buttons, chips, tabs, the week label, the days and the footer are pills with a 1.5 px edge.
+  - Acid green marks what's chosen, the primary action, today and the current lesson.
+  - Inputs are rounded and turn acid when focused.
+  - "More" links end in a small rule and arrowhead.
+- **Poll.**
+  - The card carries a barcode in its foot, like a ballot.
+  - The results bars are outlined pills: the leader acid, the rest lilac.
+- **Now and Next.**
+  - A screen of ink (lilac after dark) with a wireframe floor running to the horizon, faded to the left.
+  - The floor is fainter on phones.
+- **Timetable.**
+  - The current lesson has an acid ring inside an ink ring.
+  - Breaks are slanted lilac stripes in a pill, with the label on a chip.
+- **Calendar.** A ruled grid with a + where the lines cross. Today is acid.
+- **Hover** (mouse only): a tile lifts 2 px and gains the echo outline. There is no hover movement with Animation off.
+
+**Files:**
+- New `tools/acid/shapes.py`. It writes the line drawings (drips, floor, barcode, arrowheads, +) into the
+  `/* shapes:begin */ ... /* shapes:end */` block of acid.css; edit the script, not the block.
+- theme.js: the Acid comment and the THUMBS drawing (rounded sheets, a rule with an arrowhead, drips).
+- themes.html is untouched in this round.
+
+**Checked:**
+- Pages: Home, Timetable, Games, Calendar and the other pages, light and dark, at 1440 and 1920. Also phones (390), the 3440
+  ultrawide, Settings and the Theme finder.
+- Things that could be cut off:
+  - the forum vote window hangs whole off the post's corner;
+  - folded SHOW POST rows;
+  - past-poll results;
+  - the Next box;
+  - focus rings (outline-offset 4 px);
+  - NEW badges.
+  None are clipped.
+- Legibility (same method, 1680 texts at 1440, phones and 3440): 6 below the bar, down from 26 in round 1. None needs
+  fixing:
+  - the site's green event chip (every theme);
+  - the deliberately half-faded arrow on Resources;
+  - room text clipped at the foot of a short lesson (as before).
+  The calendar phone day view's date after dark was 2.2:1; it is now acid with ink text (15.3:1).
+
+**Not verified:** hover (the harness has no mouse); Safari and Firefox; DPR 1.25 to 1.5 with real scrollbars.
+
+**Shots:** before/after sheets `r2-sheet-light.jpg` and `r2-sheet-dark.jpg`; single shots in `shots-a/r2-*.jpg`.
+
+## 8.232 Small fixes that went out with them
+
+- Games, leaderboard cards (`games.css` `.lbbr .v`): a long value (a TAS run's "N in N frames, N lines") was `flex:none`,
+  so the card grew past a 390 px phone and the page was 401 px wide. A page wider than the window cancels the cross-document
+  page transitions (Y2K, Aero, Soft Club, Notebook, Synthwave, XP, Vectorheart) on phones. The value now shrinks with an
+  ellipsis (at most 70% of the row, the name keeping the rest). Checked: Games is 390 / 360 wide at 390 / 360 in Plain and
+  Synthwave.
+- Theme finder: 2000s tech was getting crowded (the owner, 5 December: "2000s tech needs to be split into two categories ...
+  someone else is also working on even more 2000s themes"). `GROUPS` in themes.html: **2000s tech** keeps the glossy consumer
+  look (Frutiger Aero, Skeuomorphism, Windows XP, Frutiger Eco); **Millennium** (new, after it) has the turn of the
+  millennium's futurism (Y2K Futurism, Gen X Soft Club, DORFic, Vectorheart). The owner can rename it there. New themes go in
+  whichever fits, or they land in More.
+
+## 8.233 Acid Graphics in motion (version `20261127p`, `CACHE_VERSION` v147)
+
+The owner (5 Dec): "acid graphix has a lots of potential for animation. The backgrounds can shimmer or swirl, the metal heart
+can beat and bulge around the chains, the chains can swing, the thorns can twirl, the star can spin and bob."
+
+**What moves** (Animation on only; `fx/acid.js`, loaded by fx.js like the other scenes: `SCENES.acid`):
+- The field (and on the timetable the liquid) turns slowly on itself and a faint sheen goes over it, as a light would going
+  round. WebGL on fx.js's canvas, from the stylesheet's own picture: the flow is the curl of four slow waves (periods 25 to
+  50 s), so it swirls in place without bunching or thinning; reach at most 15 px on a 1080 px window (liquid 9.5), speed at
+  most 3 px/s (liquid 1.9; Vaporwave's moon bobs at up to about 3.4). The sheen's light goes round once in about two minutes,
+  0.7 as strong after dark. Drawn at about the picture's own fineness (1.5 Mpx; the liquid 2.1), 30 frames a second. The grain
+  stays the stylesheet's, laid over the canvas.
+- Home, the heart beats: lub-dub then a rest, every 1.45 s. Its cushion swells between the turns of the wire (2.8% of its size
+  at most), the wire stays put and bites in; the swell is a shape key, pushed along the metaball field's own gradient (the mesh's
+  normals sparkled), held still right by the wire and eased in away from it (render.py SWELL_HOLD, SWELL_RISE). 8 frames at even steps of the swell, blended.
+  The swell moves the reflections: each bulge gets its own highlight for a moment, which is what makes it read as a bulge.
+- Games, Mahjong, TAS, the chain swings about the line through the two points it hangs from (both out of frame): ±7°, one
+  swing in 5.6 s, a sine, easing in over the first 7 s. 15 frames at even angles, blended. Phones too (the stylesheet shows the
+  chain there).
+- Calendar, Free periods, Themes, the star turns about its own long axis, a turn every 11 s, easing in over 4 s; it looks the
+  same from behind, so half a turn loops: 90 frames 2° apart, blended. It bobs ±1.1% of its height every 7 s (on the canvas).
+- Revision, Notes, Resources, Finder, the vine twirls, a turn every two minutes, anticlockwise. The vine never moves in the
+  renders: the studio (HDRI and lights) turns the other way about the camera's axis through the middle of the loop, and the
+  page turns each picture back by its angle and blends the two nearest (36 frames, 10° apart), so the reflections stay with
+  the lights. Checked against a render of the vine itself turned 60° and 120°: same picture (colour difference 1%).
+- Nothing follows the pointer, nothing flashes, nothing covers the page.
+
+**How** (`tools/acid/render.py` moving scenes: `heart-beat`, `chain-swing`, `star-spin`, `thorns-twirl`; `tools/acid/anim.py` packs):
+- Each moving scene is the still's own scene, so frame 0 is the still: anim.py writes `images/acid/<object>.webp` from frame 0
+  (replacing pack.py's; pack.py's `objects` now says so) and `<object>-anim.bin`: "ACF1", a JSON header (canvas size, where the
+  still lies on it and its pixel size, the kind and its settings, the twirl's centre and reach, each frame's bytes and box),
+  then every frame as its own small WebP cut to its own outline. One fixed grain over the frames' canvas, so it doesn't crawl.
+- Why this format: the page decides what shows each frame (pause, ease in, the takeover, the twirl's turn, the blend), decodes
+  a frame only when it's near (createImageBitmap from a slice of the pack, resized on decode in small windows), and lets it go
+  after (star keeps 12, vine 4). Animated WebP/AVIF can't be paused, timed or partly decoded; video with alpha isn't safe in
+  Safari; an atlas would hold every frame decoded at once (the star's 90 would be 64 MB). Needs nothing new in the CSP
+  (fetch is 'self'; images are blobs, already allowed). vercel.json unchanged.
+- The page: two frames blended in premultiplied space (the first at 1 - f, the second added with 'lighter' at f): no thin or
+  heavy edges halfway. The canvas sits on whole pixels with the picture drawn at the still's fraction inside, sized as Chrome
+  paints `contain` (edges snapped).
+- Taking over: each canvas waits hidden until it shows the stylesheet's own picture. The field's takes over once fx.js's fade
+  has finished (before that the page would show through); the object's fades in over the still in .4 s and then the still
+  steps aside (`html.ac-live`, `html.ac-objlive`). Measured with the clock held at 0: frame 0 against the still is within
+  0.15 px on Home, Calendar, Revision and at 1366; on Games within about 1 px at the far edge (Chrome's snapping), under the fade.
+- Animation off, Reduce motion, or the device asking for less motion: fx.js still loads fx/acid.js (as for every theme with a
+  scene, 9 KB gzipped) but nothing starts: no pack, no WebGL context, the stills as before. Turning it off mid-page drops back
+  to the stills; on again picks up (the GL context is kept for that: a canvas whose context was let go can't have another).
+- A hidden tab: fx.js stops asking for frames and the clock here only runs while they come; the first frame back has dt 0
+  (no jump). Zen and the HK mahjong page show nothing (their pseudo-elements are display:none) and nothing runs.
+- Narrower than 1200 px the stylesheet leaves the heart, star and vine out: their packs aren't fetched, and a window that
+  narrows drops them (and picks them up again when it widens). A window that grows re-decodes frames at the new size as they
+  come round, the small ones serving till then.
+- The tuning is in `MOVE` and `FLOW` at the top of fx/acid.js (periods, strengths, the beat's shape, the flow's reach and
+  sheen): no re-render needed. The swing's angle (`SWING`) and the swell (`SWELL`) are render.py's: changing them is a re-render.
+
+**Weight** (added per page, over the stills that were already there; stills replaced like for like):
+- Home 318 KB (heart, 8 frames) + fx/acid.js 24 KB (9 KB gzipped). Games/Mahjong/TAS 631 KB (chain, 15). Calendar/Free/Themes
+  1503 KB (star, 90; 120 frames was 2 MB). Revision/Notes/Resources/Finder 1092 KB (vine, 36). Timetable only the script.
+  Phones: only the chain pack (Games family); Home, Revision and the timetable load the script only.
+- Decoded, the object's frames held at once at 1920: heart 10.8 MB (all 8), chain 20.6 MB (all 15), star 12.2 MB (12 of 90),
+  vine 5.5 MB (4 of 36); at 1366 2.9 / 3.1 / 1.5 MB; the chain on a phone 1.9 MB. Besides: the field's texture 5.5 MB (liquid
+  7.9), fx.js's canvas about 6 MB at 1.5 Mpx, the object's canvas about 1.2 MB. Heaviest page (Games) about 34 MB.
+
+**Cost** (Chrome headless on the owner's machine, real GPU through ANGLE/D3D11, 10 s of steady running, fx.js's own loop):
+- 0.4 to 0.6 ms of main thread per drawn frame (11 to 20 ms a second) at 1920 × 1080 and 3440 × 1440 alike (the field's canvas
+  is capped, the object's doesn't grow past its box); the scene's frame() itself 0.02 to 0.13 ms (max 1.1 ms). Animation off: 0.
+  Decoding keeps up: every frame drew both its frames (star and vine at 1920 and 1366). GPU time wasn't profiled: one texture
+  read a pixel for the flow, six more for the sheen, at most 2.1 Mpx.
+
+**Checked**: Home, Games, Calendar, Revision, Timetable light and dark at 1920 × 1080 and 3440 × 1440; Home, Calendar, Revision
+at 1366 × 768; Home, Games, Revision, Timetable at 390 × 844 (the chain only, no other pack fetched); Mahjong, TAS, Free,
+Themes, Notes, Resources, Finder; Animation off, prefers-reduced-motion and the site's Reduce motion (stills, no pack, no GL);
+a hidden tab (no frames while hidden, dt 0 after); zen, look changes (the field reloads its picture), off then on, a narrowing
+and widening window; no page errors or console errors or warnings anywhere. Seams frame by frame on lilac and black: no pop,
+fringe or halo (strips). The twirl's sense against a ground-truth render.
+
+**Not checked**: real Safari and Firefox (small windows decode with createImageBitmap's resize options; a browser that refuses
+them gets the frame whole, which only costs memory; if a browser can't decode at all, the object never takes over and the
+still stays; Firefox may snap `contain` differently, a sub-pixel difference under the fade), real
+phones, a retina screen (the object's canvas there is drawn at the frames' own size, at most 600 px on the long side, so a
+little softer than the 900 px still after the fade), GPU time, and the HK mahjong page itself (the test login is sent back to
+Games; the logic was checked by switching the page's data-pg).
+
+**For the owner to look at**:
+- The heart's reflections pulse with each beat (the bulges catch the soft boxes). If it's too much, lower the lub's and dub's
+  last numbers in `MOVE.beat` (how far each goes: 1 and .55).
+- The owner's commit 2ca9439 ("acid graphix", 23:52) took this work part way: the star there is 120 frames (2 MB) and fx/acid.js is an
+  earlier one (no fade-in, the GL context wasn't kept across Animation off and on, no re-decode on a growing window). The working
+  tree has the finished files: fx/acid.js, skins/acid.css, images/acid/star.webp and star-anim.bin, tools/acid/{anim,pack,render}.py.
+  This section's stamp carries the finished ones. The still and the pack of each object must always ship together (frame 0
+  is the still).
+- A stray folder from a first render with a relative path: `C:\t1\heart-beat\` (000 to 002.png, about 3 MB). Not the repo's;
+  safe to delete; the agents' deletes were refused, so it's the owner's to remove.
+- Nothing fetched: the HDRI is agent D's Studio Small 03 (already in PHOTO-LOG and About's credits).
+
+**Films and strips** (scratch, agentE): `film-heart.mp4`, `film-chain.mp4`, `film-star.mp4`, `film-thorns.mp4` (Revision after
+dark), `film-liquid.mp4` and `film-field-dark.mp4` (10 s each), all 1920 × 1080 with the page, from 7 to 8 s in (past the
+ease-in), stepped at an exact 30 fps; `strips/strip-*.jpg` across each loop's seam (lilac, black, and the step-to-step change).
+- Also in this stamp: `.gitignore` now leaves out Python's `__pycache__/` (two `.pyc` files from tools/dystopia had gone in
+  with `acid graphix`; they are untracked again, the files stay on disk). `tools/dystopia/` is the Dystopia prototype's
+  scripts (art only, nothing on the site loads them; the theme isn't built yet). Two blind reviews failed its Home poster
+  (a plate, then hairline seams); `tools/dystopia/PLAN.md` has their findings, the sizes that read, and a by-hand plan.
+- Next free stamp: `20261127q` / v148.

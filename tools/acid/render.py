@@ -469,7 +469,7 @@ def star():
 def spin(o):
     """the star turning about its own long axis (through its two long points), half a turn in even steps: from behind it is
     the same star, so the half turn loops. The pose (tipped, turned, leaning) is kept as a parent, the turn is the star's own."""
-    n = NFRAMES or 120
+    n = NFRAMES or 90                                   # (2 degrees apart: the page blends neighbours, and 90 keep the pack near 1.5 MB)
     pose = bpy.data.objects.new('pose', None); sc.collection.objects.link(pose)
     pose.rotation_euler = o.rotation_euler.copy(); o.rotation_euler = (0, 0, 0); o.parent = pose
     def at(deg): return lambda: setattr(o, 'rotation_euler', (0, 0, math.radians(deg)))
@@ -526,7 +526,7 @@ def twirl(o, path):
     its own angle about the point where the axis meets the picture (meta.json: centre), and blends the two nearest frames, so
     the vine turns smoothly and only the reflections step (by a few degrees, each blended into the next)."""
     from bpy_extras.object_utils import world_to_camera_view
-    n = NFRAMES or 72
+    n = NFRAMES or 36                                   # (10 degrees apart: blended, the step from one to the next doesn't show)
     mw = o.matrix_world
     P = [mw @ p for p in path]
     # the loop: the stretch of the vine between where it crosses itself (seen from the camera, it lies in x and z)
