@@ -15,6 +15,7 @@ writes, for each object
                                  W, H       the frames' common canvas, in its own pixels
                                  still      [x, y, w, h]: where the still lies on that canvas (the page lines the canvas up on
                                             the still it shows)
+                                 px         the still's own width and height in pixels (its shape, as the page fits it)
                                  frames     [[offset, length, x, y, w, h], ...]: each frame's bytes (counted from the start of
                                             the file) and where it lies on the canvas
                                  kind       beat | swing | spin | twirl, and each one's settings from meta.json (the swell
@@ -93,9 +94,10 @@ def pack(name):
         a = load(os.path.join(d, fn))
         frames.append(resize_pm(premul(a), k))
     H0, W0 = frames[0].shape[:2]
+    kx, ky = W0 / f0.shape[1], H0 / f0.shape[0]          # (k as it came out, each way, once rounded to whole pixels)
     joint = np.max([f[..., 3] for f in frames], 0)
     cy0, cy1, cx0, cx1 = alpha_box(joint, pad=2)
-    sx, sy, sw, sh = x0 * k - cx0, y0 * k - cy0, (x1 - x0) * k, (y1 - y0) * k
+    sx, sy, sw, sh = x0 * kx - cx0, y0 * ky - cy0, (x1 - x0) * kx, (y1 - y0) * ky
     g = grain((cy1 - cy0, cx1 - cx0, 1), seed + 1, G)
     blobs, boxes = [], []
     for f in frames:
@@ -104,7 +106,8 @@ def pack(name):
         s = unpremul(f[by0:by1, bx0:bx1])
         s[..., :3] = np.clip(s[..., :3] + g[by0:by1, bx0:bx1], 0, 1)
         blobs.append(webp(s)); boxes.append((bx0, by0, bx1 - bx0, by1 - by0))
-    head = {'W': cx1 - cx0, 'H': cy1 - cy0, 'still': [round(v, 3) for v in (sx, sy, sw, sh)], 'kind': scene.split('-')[1]}
+    head = {'W': cx1 - cx0, 'H': cy1 - cy0, 'still': [round(v, 3) for v in (sx, sy, sw, sh)], 'px': [st.shape[1], st.shape[0]],
+            'kind': scene.split('-')[1]}
     for key in ('levels', 'angles', 'turn', 'swell', 'swing'):
         if key in meta: head[key] = meta[key]
     if 'centre' in meta:

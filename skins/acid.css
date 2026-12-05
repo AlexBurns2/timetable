@@ -395,3 +395,23 @@ html[data-motion="reduced"][data-skin="acid"] :is(.qtile,.gamecard,.tile,.tday,.
 html[data-skin="acid"].fx-out .wrap{opacity:0;transition:opacity .11s ease}
 html[data-skin="acid"].fx-enter .wrap{animation:acin .3s ease-out backwards}
 @keyframes acin{from{opacity:0}}
+
+/* ══ the animation block (fx/acid.js) ═══════════════════════════════════════════════════════════════════════════════════
+   With Animation on, fx/acid.js draws the field (on the timetable, the liquid) flowing slowly on fx.js's canvas, and the
+   page's chrome object moving on a canvas of its own, lined up on the still. Each canvas stays hidden (.ac-wait) until it
+   shows the stylesheet's own picture, then takes over (the object's fades in over the still, the same picture, in .4 s);
+   with Animation off, or until then, everything above stands as it is.
+   - The field's canvas lies under the grain. The grain stays the stylesheet's: once the canvas shows (html.ac-live),
+     body::before carries only the grain, laid over the canvas with soft light as it was laid over the field. (So this
+     copies the grain layer of body::before above: change the two together.)
+   - The object's canvas (.ac-obj) lies where body::after does, which hides while it shows (html.ac-objlive).
+   - games.css draws every canvas as a game board: not these. */
+html[data-skin="acid"] .fx-bg{z-index:-3}
+html[data-skin="acid"] .fx-bg.ac-wait{visibility:hidden}
+html.ac-live[data-skin="acid"] body::before{background:url(../images/acid/grain.webp) 0 0/256px 256px repeat,var(--ac-field) 50% 50%/0 0 no-repeat;
+  background-blend-mode:normal;mix-blend-mode:soft-light}      /* (the field stays listed, at no size, so fx/acid.js can still read which it is) */
+html[data-skin="acid"] .ac-obj{position:fixed;z-index:-1;pointer-events:none;display:block;max-width:none;margin:0;
+  background:none;border:0;border-radius:0;box-shadow:none;image-rendering:auto;transition:opacity .4s ease}
+html[data-skin="acid"] .ac-obj.ac-wait{opacity:0}
+html.ac-objlive[data-skin="acid"] body::after{visibility:hidden}
+html.zen[data-skin="acid"] .ac-obj,[data-skin="acid"][data-pg="hkmahjong"] .ac-obj{display:none}

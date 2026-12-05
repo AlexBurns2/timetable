@@ -70,7 +70,7 @@ FX.gl = function(canvas, frag, pre){
 };
 
 /* ═══════════════ backgrounds ═══════════════ */
-const SCENES = { maximal:'maximal', y2k:'y2k', vapor:'vapor', scifi:'scifi', aero:'aero', eco:'eco', synth:'synth' };       // theme → /fx/<file>.js
+const SCENES = { maximal:'maximal', y2k:'y2k', vapor:'vapor', scifi:'scifi', aero:'aero', eco:'eco', synth:'synth', acid:'acid' };       // theme → /fx/<file>.js
 const BG = { id:'', canvas:null, scene:null, def:null, env:null, raf:0, last:0, q:1, slow:0, fps:60 };
 const loaded = {};
 let quiet = false, saving = false;
