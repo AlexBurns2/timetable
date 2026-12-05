@@ -27,6 +27,9 @@
    home.html?pollpreview=intro&anim=wreck&from=final (or =reveal&anim=curtain)
    replays one without marking anything as seen.
 
+   A week with an extra (a doodle or a bracket; api/_extra.js, extra.js): the chip becomes a small
+   tab switch, "Poll · Draw" or "Poll · Bracket" (xAttach, setTab). Home always opens on the poll.
+
    The school holidays, with no question set: the card looks back instead (the server sends
    `lookback`: the term's questions, or the year's over summer, each with its winner), with
    your own pick beside each where this device remembers it, and when the polls are back.
@@ -106,7 +109,7 @@ async function refresh(first, startAt, again){
   snapShown = false;
   if (fromSnap && (votedHere || sameCard(data, d))){
     if (!votedHere) Object.assign(data.poll, d.poll);
-    data.clock = d.clock; data.last = d.last; data.loadedAt = t1;
+    data.clock = d.clock; data.last = d.last; data.extra = d.extra; data.loadedAt = t1;
     whenText(); setCount(data.poll.total, false); keepLive(); schedule(); setTimeout(rememberHeight, 400);
     if (opts.onDraw) try { opts.onDraw(data.poll); } catch {}
     saveSnap();
@@ -129,7 +132,7 @@ function saveSnap(){
   try {
     const p = data && data.poll;
     if (!opts.signedIn || previewing() || !p || p.signedOut || !data.clock || !account()) { localStorage.removeItem(SNAP); return; }
-    localStorage.setItem(SNAP, JSON.stringify({ who:account(), at:Date.now(), offset, d:{ clock:data.clock, poll:p, last:data.last || null } }));
+    localStorage.setItem(SNAP, JSON.stringify({ who:account(), at:Date.now(), offset, d:{ clock:data.clock, poll:p, last:data.last || null, extra:data.extra || null } }));
   } catch {}
 }
 function drawSnap(){
@@ -143,7 +146,7 @@ function drawSnap(){
   if (stateOf(p) === 'final' && TT.get(REVEALED, '') !== p.week) return false;         // so is Friday's
   offset = s.offset || 0;
   c.resultsIn = Math.max(0, Math.round((c.resultsAt - now) / 1000)); c.nextIn = Math.max(0, Math.round((c.nextAt - now) / 1000));
-  data = { clock:c, poll:p, last:s.d.last, loadedAt:Date.now() };
+  data = { clock:c, poll:p, last:s.d.last, extra:s.d.extra || null, loadedAt:Date.now() };
   try { draw(false); snapShown = true; return true; }
   catch (e){ data = null; return false; }
 }
@@ -152,6 +155,8 @@ function sameCard(a, b){
   const p = a && a.poll, q = b && b.poll;
   if (!p || !q || p.week !== q.week || p.question !== q.question || p.kind !== q.kind) return false;
   if (stateOf(p) !== 'vote' || stateOf(q) !== 'vote' || !!p.canVote !== !!q.canVote) return false;
+  const xs = v => v && v.extra && v.extra.kind ? xStage(v.extra) + '|' + (v.extra.banned ? 1 : 0) : '';     // (the extra's tab, the same too)
+  if (xs(a) !== xs(b)) return false;
   const ids = x => (x.options || []).map(o => o.id + '=' + o.label).join('|');
   return ids(p) === ids(q);
 }
@@ -170,9 +175,12 @@ function stateOf(p){
 /* ── the card ────────────────────────────────────────────────────────── */
 function frame(body, p, extra){
   extra = extra || {};
+  const chip = esc(extra.chip || (({ junior:'Juniors’ poll', senior:'Seniors’ poll', y12:'Year 12’s poll' })[p && p.audience] || 'This week’s poll') + ' · anonymous');
+  /* a week with an extra: the chip becomes the tab switch, "Poll · Draw" (not on the old card a Monday show draws) */
+  const x = extra.foot === false || extra.notabs ? null : xOf();
   return '<div class="pcard' + (extra.cls ? ' ' + extra.cls : '') + '">' +
-    '<div class="phead"><span class="pchip">' + esc(extra.chip || (({ junior:'Juniors’ poll', senior:'Seniors’ poll', y12:'Year 12’s poll' })[p && p.audience] || 'This week’s poll') + ' · anonymous') + '</span>' +
-      '<span class="pright"><span class="pcount" id="pcount" hidden></span><span class="pwhen" id="pwhen"></span>' +
+    '<div class="phead">' + (x ? tabsHtml(x, chip) : '<span class="pchip">' + chip + '</span>') +
+      '<span class="pright">' + (x ? '<span class="pwhen pxwhen" id="pxwhen"></span>' : '') + '<span class="pcount" id="pcount" hidden></span><span class="pwhen" id="pwhen"></span>' +
       (extra.foot === false ? '' : '<button type="button" class="pminbtn" data-act="min" aria-expanded="true" aria-label="Minimise the poll" title="Minimise">' +
         (window.Icon ? Icon.svg('caret-up') : '^') + '</button>') +
       '</span></div>' +
@@ -313,18 +321,22 @@ function afterDraw(first, startAt){
   if (state === 'final' && p.results && TT.get(REVEALED, '') !== p.week){
     TT.set(REVEALED, p.week); TT.set(SEEN, p.week);
     if (isMin()) setMin(false);
+    if (onExtra()) setTab('poll', false);                // (the show is the poll's: on its own tab)
     celebrate(p, revealLine(p), celebOf(p), startAt).catch(e => console.error('poll show:', e));
     return;
   }
   if (seenBefore === p.week) return;
   TT.set(SEEN, p.week);
   if (state === 'closed' || state === 'final') return;   // missed it, or too few votes to show: no show
+  if (onExtra()) setTab('poll', false);
   const from = prevView && prevView.week !== p.week ? prevView : null;
   const fake = state === 'vote' ? p.tease : '';                  // (a fake question first, rubbed out for the real one)
   if (!from && !seenBefore) intro('first', null, startAt, fake);    // the very first poll this person sees
   else intro(introOf(p), from || { state:'blank', question:'' }, startAt, fake);
 }
 function whenText(){
+  const xw = document.getElementById('pxwhen'), x = xOf();
+  if (xw && x) xw.innerHTML = Extra.when(x, serverNow());
   const w = document.getElementById('pwhen'); if (!w || !data) return;
   const p = data.poll;
   if (!p && data.lookback){ w.innerHTML = 'Back <b>' + esc(backIn(data.lookback.back).toLowerCase()) + '</b>'; return; }
@@ -465,7 +477,7 @@ function resultsHtml(results, total, others, mine, pick, live){
       '<span class="pwinp">' + (pick > 1 ? 'picked by ' + w.pct + '% of ' : w.pct + '% of ') + plural(total, 'voter') + '</span></div>' +
     '<div class="pbars" id="pbars">' + results.map((r, i) => barRow(r, i, m, i >= SHOW)).join('') + '</div>' +
     (results.length > SHOW ? '<button type="button" class="plink pmore" data-act="more">Show all ' + results.length + '</button>' : '') +
-    '<p class="pmeta">' + plural(total, 'voter') + (pick > 1 ? ' · up to ' + pick + ' picks each' : '') + (others ? ' · ' + others + ' more got a vote or two' : '') + '</p>';
+    '<p class="pmeta">' + plural(total, 'voter') + (pick > 1 ? ' · up to ' + pick + ' picks each' : '') + (others ? ' · ' + others + ' more were voted for' : '') + '</p>';
 }
 
 /* ── the holidays: looking back ──────────────────────────────────────── */
@@ -582,8 +594,58 @@ function setMin(on){
   setTimeout(rememberHeight, 320);                     // a minimised card loads minimised-size next time
 }
 
+/* ── this week's extra: a doodle or a bracket on a second tab (the owner's design, 2 December 2026) ──
+   The server sends `extra` with the poll when a week has one (api/_extra.js); extra.js draws the tab.
+   The chip becomes "Poll · Draw" (or "Poll · Bracket"), with a "New" pill on the extra until it's been
+   opened at this stage (drawing, voting, the top three; each day's match). Home always opens on the
+   poll: the tab picked is kept for this browser tab only, so a fresh visit (and Monday's question, and
+   Friday's winner) is never behind the other tab, and the extra loads nothing until it's opened. */
+const XTAB = 'msc.xtab', XSEEN = 'msc.xseen';         // (device only: not synced)
+let xtab = null;
+const xOf = () => (data && data.extra && data.extra.kind && window.Extra && opts.signedIn && !previewing()) ? data.extra : null;
+const xKey = x => x.week + '|' + x.kind + '|' + (x.audience || 'all');
+const xStage = x => xKey(x) + '|' + (x.stage || '');
+function tabsHtml(x, chip){
+  const isNew = lsGet(XSEEN) !== xStage(x);
+  return '<div class="ptabs" role="tablist" aria-label="This week">' +
+    '<button type="button" role="tab" class="ptab" id="ptabpoll" data-tab="poll" aria-selected="true" title="' + chip + '">Poll</button>' +
+    '<button type="button" role="tab" class="ptab" id="ptabx" data-tab="extra" aria-selected="false" aria-controls="pxpane">' + esc(Extra.label(x)) +
+      (isNew ? '<i class="pnew">New</i>' : '') + '</button></div>';
+}
+const xTabNow = x => { if (xtab && xtab.key === xKey(x)) return xtab.tab;
+  try { const s = JSON.parse(sessionStorage.getItem(XTAB) || 'null'); if (s && s.key === xKey(x)) return s.tab; } catch {} return 'poll'; };
+const onExtra = () => { const c = el && el.querySelector('.pcard'); return !!(c && c.classList.contains('pxon')); };
+/* after each draw: the tab's element goes into the new card, and the tab that was open stays open */
+function xAttach(){
+  const x = xOf(), card = el.querySelector('.pcard');
+  if (!x || !card || !card.querySelector('.ptabs')){ if (window.Extra) Extra.close(); return; }
+  card.appendChild(Extra.pane());
+  const tabs = [...card.querySelectorAll('.ptab')];
+  tabs.forEach((b, i) => {
+    b.onclick = () => { if (isMin()) setMin(false); setTab(b.dataset.tab, true); };
+    b.onkeydown = e => { const k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!k) return;
+      e.preventDefault(); const t = tabs[(i + k + tabs.length) % tabs.length]; t.focus(); setTab(t.dataset.tab, true); };
+  });
+  setTab(xTabNow(x), false);
+}
+function setTab(t, user){
+  const x = xOf(), card = el.querySelector('.pcard'); if (!x || !card) return;
+  const on = t === 'extra';
+  card.classList.toggle('pxon', on);
+  card.querySelectorAll('.ptab').forEach(b => { const me = b.dataset.tab === t; b.setAttribute('aria-selected', String(me)); b.tabIndex = me ? 0 : -1; });
+  xtab = { key:xKey(x), tab:t };
+  if (user) try { sessionStorage.setItem(XTAB, JSON.stringify(xtab)); } catch {}
+  if (on){
+    lsSet(XSEEN, xStage(x));
+    card.querySelectorAll('.ptab .pnew').forEach(n => n.remove());
+    Extra.open(x, { now:serverNow });
+  } else Extra.close();
+  whenText();
+}
+
 /* ── the footer: past polls, and suggesting one ───────────────────────── */
 function wire(){
+  xAttach();
   wireVote();
   applyMin();
   const card = el.querySelector('.pcard');
@@ -814,7 +876,7 @@ function oldHtml(v){
   else if (v.state === 'voted') body = doneHtml(null) + resultsHtml(p.results, p.total, 0, null, p.pick, true);
   else if (v.state === 'blank') body = '<div class="pblank"></div>';
   else body = resultsHtml(p.results, p.total, 0, null, p.pick, false) + (v.state === 'closed' ? comeBack() : '');
-  return frame(body, v.question ? { question:v.question } : null, { chip:chipFor(v.state) || 'This week’s poll · anonymous' }).replace(/ id="[^"]*"/g, '');
+  return frame(body, v.question ? { question:v.question } : null, { chip:chipFor(v.state) || 'This week’s poll · anonymous', notabs:true }).replace(/ id="[^"]*"/g, '');
 }
 function intro(show, from, startAt, fake){
   if (reduced()) return;
@@ -1484,6 +1546,7 @@ const HEIGHT = 'msc.pollh';
 function rememberHeight(tries){
   /* not mid-show: a show holds the card at another height (the first one starts it at 0) */
   if (document.body.classList.contains('pshow') && (tries || 0) < 30){ setTimeout(() => rememberHeight((tries || 0) + 1), 1000); return; }
+  if (onExtra()) return;                               // (Home opens on the poll's tab: its height is the one to hold)
   requestAnimationFrame(() => { try { localStorage.setItem(HEIGHT, String(el.hidden ? 0 : Math.round(el.offsetHeight))); } catch {} });
 }
 function placeholder(){
@@ -1496,6 +1559,7 @@ function placeholder(){
 
 window.Poll = {
   mount(host, o){ el = host; opts = o || {}; prevView = TT.get(VIEW, null); if (!drawSnap()) placeholder(); refresh(true); },
-  refresh:() => refresh(false), INTRO_SHOWS, CELEB_SHOWS, revealLine
+  refresh:() => refresh(false), INTRO_SHOWS, CELEB_SHOWS, revealLine,
+  sheet:openSheet                                      // (extra.js's gallery)
 };
 })();

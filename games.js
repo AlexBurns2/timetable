@@ -2292,7 +2292,7 @@ let roomsLoad = null;
 function loadRooms(){
   if (window.Rooms) return Promise.resolve(window.Rooms);
   return roomsLoad || (roomsLoad = new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = 'rooms.js?v=20261127n';
+    const s = document.createElement('script'); s.src = 'rooms.js?v=20261127o';
     s.onload = () => window.Rooms ? res(window.Rooms) : rej(new Error('Couldn’t load the online rooms.'));
     s.onerror = () => { roomsLoad = null; rej(new Error('Couldn’t load the online rooms.')); };
     document.head.appendChild(s);
@@ -4992,6 +4992,23 @@ BUILD.leaderboards = host => {
 /* the moderator's poll planner: changes waiting to be saved, by week and who it's for ("2026-11-23|senior": {...the question} or {remove:true}),
    and where it was. Kept while the games page is open, so switching tabs doesn't lose them. */
 const pollDrafts = new Map(), pollErr = new Map();
+/* the week's extra beside the poll (a doodle or a bracket, api/_extra.js), its changes waiting to be saved, by the same keys */
+const extraDrafts = new Map(), extraErr = new Map();
+/* a drawing from the weekly doodle, for the moderator's list of reported ones (api/_extra.js keeps strokes on a 400 × 300
+   grid, colour and width as indexes; extra.js draws them on Home the same way, with smoother curves) */
+const DOODLE_INK = ['#111111', '#ffffff', '#8a8f98', '#e5484d', '#f76b15', '#ffcc1a', '#30a46c', '#12a594', '#0090ff', '#6e56cf', '#e93d82', '#8d5a3b'];
+function paintDoodle(cv, d){
+  const g = cv.getContext('2d'), k = cv.width / 400;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.lineCap = g.lineJoin = 'round';
+  for (const t of (d && Array.isArray(d.s) ? d.s : [])){
+    let x = t[2], y = t[3]; g.strokeStyle = g.fillStyle = DOODLE_INK[t[0]] || '#111'; g.lineWidth = ([3, 8, 20][t[1]] || 8) * k;
+    g.beginPath();
+    if (t.length <= 4){ g.arc(x * k, y * k, g.lineWidth / 2, 0, 6.2832); g.fill(); continue; }
+    g.moveTo(x * k, y * k);
+    for (let i = 4; i < t.length; i += 2){ x += t[i]; y += t[i + 1]; g.lineTo(x * k, y * k); }
+    g.stroke();
+  }
+}
 let pollAt = null, pollNote = '', pollBusy = '';
 BUILD.admin = host => {
   head(host, 'Moderator', 'Changes happen straight away and everyone sees them.', '<div id="adm"></div>');
@@ -5064,7 +5081,7 @@ BUILD.admin = host => {
   $('admsync').onclick = syncSprint;
   load();
   /* unsaved poll changes: ask before the page is left */
-  const warnUnsaved = e => { if (pollDrafts.size){ e.preventDefault(); e.returnValue = ''; } };
+  const warnUnsaved = e => { if (pollDrafts.size || extraDrafts.size){ e.preventDefault(); e.returnValue = ''; } };
   addEventListener('beforeunload', warnUnsaved);
 
   function syncTabsUI(){
@@ -5273,7 +5290,9 @@ BUILD.admin = host => {
     const isExtra = id => extras.some(x => x.id === id);
     const mineOf = email => bans.find(b => b.email === String(email).trim().toLowerCase());
     $('admnote').textContent = 'A banned person can’t save new results in those games. They stay on the boards, with a “!” by their name, until you remove their scores. ' +
-      'Polls stops them voting; Poll suggestions stops them suggesting questions. Every game doesn’t include either.';
+      'Polls stops them voting; Poll suggestions stops them suggesting questions; Doodle stops them drawing, judging and reporting drawings; Bracket stops them voting in the bracket. Every game includes none of these.';
+    /* (from a reported drawing's Ban: Doodle added to whatever they already have) */
+    if (banForm.merge){ banForm.merge = false; const had = mineOf(banForm.who); if (had) had.games.forEach(g => banForm.games.add(g)); }
     const pill = id => '<button type="button" class="diffpill" data-g="' + id + '" aria-pressed="' + banForm.games.has(id) + '">' + esc(gname(id)) + '</button>';
     $('admbody').innerHTML =
       '<div class="banform">' +
@@ -5659,14 +5678,17 @@ BUILD.admin = host => {
       return 'And the winner is…';
     };
     const polls = data.polls || [], saved = new Map(polls.map(p => [keyOf(p.week, p.audience), p]));
+    /* the week's extra (a doodle or a bracket, on a tab beside the poll; api/_extra.js), set per week and group like the question,
+       with its own changes waiting (extraDrafts), saved after the questions. Needs the database's tables (data.extras.on). */
+    const XT = data.extras || { on:false }, xsaved = new Map((XT.rows || []).map(r => [keyOf(r.week, r.audience), r]));
     const thisWeek = (data.clock && data.clock.week) || (data.weeks || [''])[0];
     const info = new Map((data.schoolWeeks || []).map(s => [s.week, s]));
-    const draftWeeks = [...pollDrafts.keys()].map(wOf);
+    const draftWeeks = [...pollDrafts.keys(), ...extraDrafts.keys()].map(wOf);
     /* the planner's weeks: each school week from now on, any later question set outside them (in the holidays, say), and any week with a change waiting */
-    const plan = [...new Set((data.schoolWeeks || []).map(s => s.week).concat(polls.map(p => p.week), draftWeeks))]
+    const plan = [...new Set((data.schoolWeeks || []).map(s => s.week).concat(polls.map(p => p.week), (XT.rows || []).map(r => r.week), draftWeeks))]
       .filter(w => w >= thisWeek || draftWeeks.includes(w)).sort();
     /* a week's questions (saved or waiting), everyone's first; a week with none has one empty row, for everyone */
-    const keysFor = w => { const ks = AUD_ORDER.map(a => keyOf(w, a)).filter(k => saved.has(k) || pollDrafts.has(k)); return ks.length ? ks : [keyOf(w, 'all')]; };
+    const keysFor = w => { const ks = AUD_ORDER.map(a => keyOf(w, a)).filter(k => saved.has(k) || pollDrafts.has(k) || xsaved.has(k) || extraDrafts.has(k)); return ks.length ? ks : [keyOf(w, 'all')]; };
     const past = polls.filter(p => p.week < thisWeek && !pollDrafts.has(keyOf(p.week, p.audience))).slice(0, 40);
     const lastSchool = (data.schoolWeeks || []).slice(-1)[0];
     /* opened (live or past) or voted on: nothing about it can change. This week can still get a question if it has none. */
@@ -5674,6 +5696,14 @@ BUILD.admin = host => {
     const lockWhy = k => { const n = (saved.get(k) || {}).voters || 0;
       return n ? n + (n === 1 ? ' person has' : ' people have') + ' voted on this one, so it can’t be changed.' : 'This week’s question is live, so it can’t be changed.'; };
     const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
+    /* the extra locks as the question does: once its week has opened (this week can still get one if it has none) */
+    const xlocked = k => xsaved.has(k) && wOf(k) <= thisWeek;
+    const xVals = r => ({ week:r.week, audience:AUDS[r.audience] ? r.audience : 'all', kind:r.kind, prompt:clean(r.prompt),
+      timeLimit:r.kind === 'doodle' ? Math.max(0, Math.round(+r.timeLimit || 0)) : 0, entries:r.kind === 'bracket' ? (r.entries || []).map(clean).filter(Boolean) : [] });
+    const xCurrent = k => { const d = extraDrafts.get(k); if (d) return d.remove ? null : d; const r = xsaved.get(k); return r ? xVals(r) : null; };
+    const limitTxt = s => s % 60 ? (s / 60).toFixed(1).replace(/\.0$/, '') + ' minutes' : (s / 60) + (s === 60 ? ' minute' : ' minutes');
+    const xDetail = v => v.kind === 'doodle' ? 'Extra: doodle, “' + v.prompt + '”' + (v.timeLimit ? ', ' + limitTxt(v.timeLimit) : ', no time limit')
+      : 'Extra: bracket, “' + v.prompt + '”, ' + v.entries.length + ' entries';
     const BLANK = { question:'', kind:'student', pick:1, exact:false, anim:'surprise', celebrate:'surprise', reveal:'', tease:'', teaseYears:[], choices:[] };
     const asVals = p => ({ week:p.week, audience:AUDS[p.audience] ? p.audience : 'all', question:clean(p.question), kind:p.kind, pick:p.pick || 1, exact:!!(p.exact && p.pick > 1),
       anim:SHOWS[p.anim] ? p.anim : 'surprise', celebrate:CELEBS[p.celebrate] ? p.celebrate : 'surprise', reveal:clean(p.reveal), tease:clean(p.tease), teaseYears:clean(p.tease) ? (p.teaseYears || []).map(Number).sort((a, b) => a - b) : [],
@@ -5701,7 +5731,7 @@ BUILD.admin = host => {
     if (!data.audiences && aOf(pollAt) !== 'all') pollAt = keyOf(wOf(pollAt), 'all');
     const opts = (o, sel) => Object.entries(o).map(([k, v]) => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
     $('admnote').textContent = 'A new question opens every Monday at 9:30. Voters see the live results; the winner is announced Friday at noon, when voting closes. ' +
-      'Votes are anonymous: nobody, moderators included, can see who picked what. Once a question has opened it can’t be changed or removed, so its votes are safe.';
+      'Votes are anonymous: nobody, moderators included, can see who picked what. Once a question has opened it can’t be changed or removed, so its votes are safe. A week can also have an extra on a tab beside the poll, a doodle or a bracket; it locks the same way.';
     $('admbody').innerHTML =
       '<div class="pollform" id="pollform">' +
         '<h4>Set a question</h4>' +
@@ -5727,12 +5757,23 @@ BUILD.admin = host => {
           '<button class="btn" type="button" id="pfprevr">Preview Friday</button>' +
           '<span class="pfhint">Opens Home in a new tab and plays it. A preview doesn’t count as seeing it.</span></div>' +
         '<p class="pfhint wide" id="pfkindhint"></p>' +
+        '<h4 class="wide" style="margin-top:10px">This week’s extra</h4>' +
+        '<p class="pfhint wide">' + (XT.on ? 'On a tab beside the poll on Home. A doodle: everyone the week is for draws the same prompt (Monday 9:30 to Wednesday 3:15pm), then judges pairs from their own year until Friday noon, when the top three in each year are named. A bracket: 8 or 16 entries, a match or two each school day (results at 3:15pm), the final on Friday. It locks with the week.'
+          : 'A doodle or a bracket beside the poll needs the database’s new tables first (SETUP.md, Weekly extras).') + '</p>' +
+        '<label>Extra<select id="pfxkind"><option value="">None</option><option value="doodle">Doodle</option><option value="bracket">Bracket</option></select></label>' +
+        '<label id="pfxlimw">Time limit in minutes (0: as long as they like)<input id="pfxlim" type="number" min="0" max="30" step="0.5" inputmode="decimal" list="pfxlims" placeholder="0" autocomplete="off"></label>' +
+        '<datalist id="pfxlims"><option value="0"></option><option value="1"></option><option value="2"></option><option value="3"></option><option value="5"></option></datalist>' +
+        '<label class="wide" id="pfxpw"><span id="pfxpl">Prompt</span><input id="pfxp" maxlength="120" autocomplete="off"></label>' +
+        '<label class="wide" id="pfxew">Entries, one per line, 8 or 16: things, classes or subjects, never students. The order is the seeding (1 v 2, 3 v 4…); a tie goes to the one listed first.<textarea id="pfxe" rows="8"></textarea></label>' +
+        '<div class="pfrow wide" id="pfxrow"><button class="btn" type="button" id="pfx3">3 minutes</button><button class="btn" type="button" id="pfxshuf">Shuffle the entries</button><span class="pfhint" id="pfxhint"></span></div>' +
+        '<p class="pfhint pfstate wide" id="pfxstate" aria-live="polite"></p>' +
         '<p class="pfhint wide">Changes wait here until you save, so you can set up as many weeks as you like and save them together.</p>' +
       '</div>' +
       '<h4 class="pollh">Every school week' + (lastSchool ? ' to the end of Term ' + lastSchool.term + ', ' + lastSchool.year : '') + '</h4>' +
       '<p class="pfhint">Year 12’s last term before the HSC. Holidays are left out.</p>' +
       '<div id="pollplan"></div>' +
       (past.length ? '<h4 class="pollh">Past</h4><div id="pollpast"></div>' : '') +
+      (XT.on ? '<h4 class="pollh">Reported drawings</h4><div id="pollrep"></div>' : '') +
       '<h4 class="pollh">Suggestions from students</h4><div id="pollsugg"></div>' +
       '<div class="pollbar" id="pollbar" hidden><span id="pbmsg" aria-live="polite"></span>' +
         '<button class="btn" type="button" id="pbdiscard">Discard</button><button class="btn primary" type="button" id="pbsave">Save</button></div>';
@@ -5750,7 +5791,7 @@ BUILD.admin = host => {
     /* a week in the picker: the state of its questions, all groups together */
     const mark = w => { const ks = keysFor(w).filter(k => saved.has(k) || pollDrafts.has(k)), n = ks.length;
       return ks.some(locked) ? (ks.some(k => (saved.get(k) || {}).voters) ? ' · voted, locked' : ' · live, locked')
-        : ks.some(k => pollDrafts.has(k)) ? ' · not saved' : n ? ' · set' + (n > 1 ? ' (' + n + ' groups)' : '') : ''; };
+        : ks.some(k => pollDrafts.has(k)) || keysFor(w).some(k => extraDrafts.has(k)) ? ' · not saved' : n ? ' · set' + (n > 1 ? ' (' + n + ' groups)' : '') : ''; };
     const paintWeeks = () => {
       let html = '', grp = null;
       for (const w of plan){
@@ -5779,7 +5820,7 @@ BUILD.admin = host => {
       $('pfanim').value = v.anim; $('pfcel').value = v.celebrate; $('pfline').value = v.reveal || ''; $('pffake').value = v.tease || ''; $('pfchoices').value = (v.choices || []).join('\n');
       FIELDS.forEach(id => { $(id).disabled = lock || (id === 'pffake' && !data.fakes); });
       paintFakeYears(v.teaseYears || [], lock);
-      kindHint(); lineHint(); paintState();
+      kindHint(); lineHint(); paintState(); fillX();
     };
     /* keep what the form says as this question's change (or drop the change, if it's back to what's saved) */
     const stage = () => {
@@ -5805,10 +5846,12 @@ BUILD.admin = host => {
       return '<div class="adminrow pollrow' + (k === pollAt ? ' on' : '') + (first ? '' : ' more') + '">' +
         '<span class="wk">' + (first ? esc(wkOf(w)) + '<br>' + esc(day(w)) : '') + '</span>' +
         '<span class="nm">' + (v ? '<b>' + esc(v.question || 'No question yet') + '</b><em>' + esc(detail(v) + sub) + '</em>' : '<em>Nothing set</em>') +
+          (xCurrent(k) ? '<em>' + esc(xDetail(xCurrent(k))) + '</em>' : '') + (extraDrafts.has(k) ? '<span class="ptags"><span class="ptag new">Extra ' + (extraDrafts.get(k).remove ? 'taken off' : 'changed') + ', not saved</span></span>' : '') +
+          (extraErr.get(k) ? '<em class="perr">' + esc(extraErr.get(k)) + '</em>' : '') +
           (tags.length ? '<span class="ptags">' + tags.join('') + '</span>' : '') + (err ? '<em class="perr">' + esc(err) + '</em>' : '') + '</span>' +
         '<span class="pact">' + (p ? '<span class="vt">' + p.voters + ' voted</span>' : '') +
         (collect ? '<button class="btn" type="button" data-collect="' + k + '">Collect subjects</button>' : '') +
-        (lock ? '' : '<button class="btn" type="button" data-edit="' + k + '">' + (v ? 'Edit' : 'Set') + '</button>') +
+        (lock && (xlocked(k) || !XT.on) ? '' : '<button class="btn" type="button" data-edit="' + k + '">' + (v ? 'Edit' : 'Set') + '</button>') +
         (d ? '<button class="btn" type="button" data-undo="' + k + '">Undo</button>'
            : p && !lock ? '<button class="del" type="button" data-pdel="' + k + '">Remove</button>' : '') +
       '</span></div>';
@@ -5872,9 +5915,71 @@ BUILD.admin = host => {
         catch (e){ b.disabled = false; alert(e.message); }
       });
     };
+    /* ── the extra's part of the form ── */
+    const xForm = () => { const kind = $('pfxkind').value;
+      return kind ? { week:wOf(pollAt), audience:aOf(pollAt), kind, prompt:clean($('pfxp').value),
+        timeLimit:kind === 'doodle' ? Math.max(0, Math.round((parseFloat($('pfxlim').value) || 0) * 60)) : 0,
+        entries:kind === 'bracket' ? $('pfxe').value.split('\n').map(clean).filter(Boolean) : [] } : null; };
+    const xHints = () => {
+      const k = $('pfxkind').value, lock = xlocked(pollAt) || !XT.on;
+      $('pfxlimw').hidden = $('pfx3').hidden = k !== 'doodle'; $('pfxpw').hidden = $('pfxrow').hidden = !k; $('pfxew').hidden = $('pfxshuf').hidden = k !== 'bracket';
+      $('pfxpl').textContent = k === 'bracket' ? 'Question' : 'Prompt (Home shows it as “Draw: …”)';
+      $('pfxp').placeholder = k === 'bracket' ? 'Which class would win in a fight?' : 'The canteen at lunchtime';
+      const n = $('pfxe').value.split('\n').map(clean).filter(Boolean).length;
+      $('pfxhint').textContent = k === 'doodle' ? 'A thing or a scene: nothing about real people.'
+        : k === 'bracket' ? n + (n === 1 ? ' entry' : ' entries') + (n === 8 || n === 16 ? '' : ': it needs 8 or 16') : '';
+      ['pfxkind', 'pfxlim', 'pfxp', 'pfxe', 'pfx3', 'pfxshuf'].forEach(id => { $(id).disabled = lock; });
+    };
+    const paintXState = () => {
+      const k = pollAt, r = xsaved.get(k), d = extraDrafts.get(k), err = extraErr.get(k), el = $('pfxstate');
+      el.textContent = !XT.on ? '' : xlocked(k) ? 'This week’s extra is live, so it can’t be changed.' : err ? err
+        : d && d.remove ? 'Taken off when you save.' : d ? (r ? 'Extra changed, not saved yet.' : 'New extra, not saved yet.') : r ? 'Extra saved.' : '';
+      el.classList.toggle('err', !!err && !xlocked(k));
+    };
+    function fillX(){
+      const v = xCurrent(pollAt);
+      $('pfxkind').value = v ? v.kind : ''; $('pfxp').value = v ? v.prompt : '';
+      $('pfxlim').value = v && v.kind === 'doodle' ? String(+(v.timeLimit / 60).toFixed(2)) : '';
+      $('pfxe').value = v && v.kind === 'bracket' ? v.entries.join('\n') : '';
+      xHints(); paintXState();
+    }
+    const stageX = () => {
+      const k = pollAt; if (!k || xlocked(k) || !XT.on) return;
+      const v = xForm(), r = xsaved.get(k);
+      if (!v){ if (r) extraDrafts.set(k, { week:wOf(k), audience:aOf(k), remove:true }); else extraDrafts.delete(k); }
+      else if (r && same(v, xVals(r))) extraDrafts.delete(k); else extraDrafts.set(k, v);
+      extraErr.delete(k); pollNote = '';
+      xHints(); paintXState(); paintWeeks(); paintPlan(); paintBar();
+    };
+    /* drawings someone reported: hidden from everyone until a moderator keeps or removes them. The artist's name (moderators
+       only); never who reported. Ban takes you to Bans with Doodle picked for them. */
+    const paintReports = () => {
+      const box = $('pollrep'); if (!box) return;
+      const list = XT.reports || [];
+      box.innerHTML = list.length ? list.map(r => '<div class="adminrow pollrow">' +
+          '<canvas width="160" height="120" style="width:120px;height:90px;flex:none;border-radius:8px;border:1px solid var(--line);background:#fff" role="img" aria-label="The reported drawing"></canvas>' +
+          '<span class="nm"><b>' + esc(r.name) + (r.year ? ' · Year ' + esc(r.year) : '') + '</b><em>' + esc('“' + r.prompt + '” · week of ' + day(r.week) + ' · reported by ' + r.reports + (r.reports === 1 ? ' person' : ' people')) + '</em></span>' +
+          '<button class="btn" type="button" data-keep>Keep</button><button class="del" type="button" data-rm>Remove</button><button class="btn" type="button" data-ban>Ban…</button></div>').join('')
+        : '<p class="how">Nothing reported. A reported drawing is hidden straight away and waits here.</p>';
+      box.querySelectorAll('.adminrow').forEach((row, i) => {
+        const r = list[i];
+        try { paintDoodle(row.querySelector('canvas'), r.strokes); } catch {}
+        const act = async what => {
+          row.querySelectorAll('button').forEach(b => b.disabled = true);
+          try { await TT.api('/api/forum', { method:'POST', body:{ action:'doodlemod', id:r.id, do:what } }); XT.reports = (XT.reports || []).filter(x => x !== r); paintReports(); }
+          catch (e){ alert(e.message); row.querySelectorAll('button').forEach(b => b.disabled = false); }
+        };
+        row.querySelector('[data-keep]').onclick = () => act('keep');
+        row.querySelector('[data-rm]').onclick = () => { if (confirm('Take this drawing down? Nobody sees it again (it isn’t deleted).')) act('remove'); };
+        row.querySelector('[data-ban]').onclick = () => {
+          banForm.who = r.email; banForm.games = new Set(['doodle']); banForm.merge = true;
+          cur = BANS; [...$('admpick').children].forEach(x => x.setAttribute('aria-pressed', String(x.textContent === BANS.name))); load();
+        };
+      });
+    };
     const paintBar = () => {
       const bar = $('pollbar'); if (!bar) return;
-      const n = pollDrafts.size;
+      const n = pollDrafts.size + extraDrafts.size;
       bar.hidden = !n && !pollNote && !pollBusy;
       $('pbmsg').textContent = pollBusy || ((n ? n + (n === 1 ? ' change' : ' changes') + ' not saved yet.' : '') + (pollNote ? (n ? ' ' : '') + pollNote : ''));
       $('pbsave').hidden = $('pbdiscard').hidden = !n;
@@ -5902,12 +6007,15 @@ BUILD.admin = host => {
       if (missed.length) pollErr.set(k, 'Year ' + missed.join(', ') + ' subjects didn’t collect (they pick from their own until you collect again).');
     };
     const save = async () => {
-      if (!pollDrafts.size || pollBusy) return;
+      if ((!pollDrafts.size && !extraDrafts.size) || pollBusy) return;
       const sent = new Map(pollDrafts), set = [], remove = [];
+      const xsent = new Map(extraDrafts), xset = [], xremove = [];
+      for (const [k, d] of xsent) if (d.remove) xremove.push({ week:wOf(k), audience:aOf(k) }); else xset.push(d);
       for (const [k, d] of sent) if (d.remove) remove.push({ week:wOf(k), audience:aOf(k) }); else set.push(d);
-      pollBusy = 'Saving ' + (sent.size === 1 ? '1 change' : sent.size + ' changes') + '…'; pollNote = ''; paintBar();
-      let res;
-      try { res = await TT.api('/api/forum', { method:'POST', body:{ action:'pollbatch', set, remove } }); }
+      const all = sent.size + xsent.size;
+      pollBusy = 'Saving ' + (all === 1 ? '1 change' : all + ' changes') + '…'; pollNote = ''; paintBar();
+      let res = { results:[] };
+      if (sent.size) try { res = await TT.api('/api/forum', { method:'POST', body:{ action:'pollbatch', set, remove } }); }
       catch (e){ pollBusy = ''; pollNote = 'Nothing was saved: ' + e.message; paintBar(); return; }
       let ok = 0, bad = 0;
       const classes = [];
@@ -5920,6 +6028,17 @@ BUILD.admin = host => {
           pollErr.delete(k);
         } else { bad++; pollErr.set(k, r.error || 'Couldn’t save that.'); }
       }
+      /* the extras, after the questions (each checked on its own, as they are) */
+      if (xsent.size){
+        let xr;
+        try { xr = await TT.api('/api/forum', { method:'POST', body:{ action:'extrabatch', set:xset, remove:xremove } }); }
+        catch (e){ xr = { results:[...xsent.keys()].map(k => ({ week:wOf(k), audience:aOf(k), ok:false, error:e.message })) }; }
+        for (const r of xr.results || []){
+          const k = keyOf(r.week, r.audience);
+          if (r.ok){ ok++; if (extraDrafts.get(k) === xsent.get(k)) extraDrafts.delete(k); extraErr.delete(k); }
+          else { bad++; extraErr.set(k, r.error || 'Couldn’t save that.'); }
+        }
+      }
       /* not for a question that's already live (it can't change), nor next year's (its classes aren't set yet; collect them once it starts) */
       for (const k of classes) if (wOf(k) > thisWeek && wOf(k).slice(0, 4) <= thisYear) await collect(k);
       pollBusy = '';
@@ -5928,9 +6047,9 @@ BUILD.admin = host => {
     };
     $('pbsave').onclick = save;
     $('pbdiscard').onclick = () => {
-      const n = pollDrafts.size;
+      const n = pollDrafts.size + extraDrafts.size;
       if (!n || !confirm('Discard ' + (n === 1 ? 'this unsaved change?' : 'these ' + n + ' unsaved changes?'))) return;
-      pollDrafts.clear(); pollErr.clear(); pollNote = '';
+      pollDrafts.clear(); pollErr.clear(); extraDrafts.clear(); extraErr.clear(); pollNote = '';
       fill(); paintWeeks(); paintPlan(); paintBar();
     };
     /* a new week opens on its first question (everyone's if it has none); a new group keeps the week */
@@ -5942,13 +6061,19 @@ BUILD.admin = host => {
     ['pfchoices', 'pfline', 'pffake'].forEach(id => $(id).addEventListener('input', stage));
     $('pffy').querySelectorAll('button').forEach(b => b.onclick = () => { const y = +b.dataset.y, now = fakeYears();
       paintFakeYears(!y ? [] : now.includes(y) ? now.filter(x => x !== y) : now.concat(y), locked(pollAt)); stage(); });
+    $('pfxkind').addEventListener('change', stageX);
+    ['pfxp', 'pfxe', 'pfxlim'].forEach(id => $(id).addEventListener('input', stageX));
+    $('pfx3').onclick = () => { $('pfxlim').value = '3'; stageX(); };
+    $('pfxshuf').onclick = () => { const l = $('pfxe').value.split('\n').map(clean).filter(Boolean);
+      for (let i = l.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+      $('pfxe').value = l.join('\n'); stageX(); };
     const pick = (sel, all) => sel.value === 'surprise' ? Object.keys(all)[1 + Math.floor(Math.random() * (Object.keys(all).length - 1))] : sel.value;
     /* (the words go to the preview through this device's storage, not the address) */
     $('pfprev').onclick = () => { try { localStorage.setItem('msc.pollpv', JSON.stringify({ q:clean($('pfq').value), fake:clean($('pffake').value), at:Date.now() })); } catch {}
       window.open('home.html?pollpreview=intro&from=final&anim=' + encodeURIComponent(pick($('pfanim'), SHOWS)), '_blank'); };
     $('pfprevr').onclick = () => window.open('home.html?pollpreview=reveal&anim=' + encodeURIComponent(pick($('pfcel'), CELEBS)) +
       '&kind=' + encodeURIComponent($('pfkind').value) + '&q=' + encodeURIComponent($('pfq').value) + '&line=' + encodeURIComponent($('pfline').value), '_blank');
-    paintWeeks(); fill(); paintPlan(); paintPast(); paintSugg(); paintBar();
+    paintWeeks(); fill(); paintPlan(); paintPast(); paintSugg(); paintReports(); paintBar();
     if (pollNote && !pollDrafts.size){ const note = pollNote; setTimeout(() => { if (pollNote === note){ pollNote = ''; paintBar(); } }, 6000); }
   }
 

@@ -1,0 +1,397 @@
+/* ══════════════════════════════════════════════════════════════════
+   ACID GRAPHICS — the rave flyer come back as a screen: the late 2010s'
+   revival of acid house printwork, made with 3D software. Liquid metal,
+   thorns and chains, colour smeared as if dragged across a scanner,
+   heavy grain, and wide grotesque capitals. Psychedelia with a straight
+   face.
+   - One idea a page. Behind it a field of lilac with acid green dragged
+     down through it in streaks (after dark the same, sunk nearly to
+     black), and in the margin one chrome object, rendered (tools/acid/
+     render.py: Blender, a real studio's light and two soft boxes tinted
+     the theme's colours; never drawn in code):
+       Home        a puffy heart in black chrome, barbed wire wound round it
+       Timetable   no object: the whole ground is liquid, poured bands of
+                   lilac, violet and acid green (violet, green and orange on
+                   black after dark)
+       Games, Mahjong, TAS
+                   a heavy chain hanging in a sag from out of the frame
+       Calendar, Free periods, Themes
+                   a four-point star, standing on one point
+       Revision, Notes, Resources, Finder
+                   a thorny vine in a loop
+   - The page on top is printed on the flyer's paper (round 2: the owner
+     found the first interface "a generic UI slapped on top"): every sheet
+     is rounded, with a heavy outline (ink; lilac after dark), the big ones
+     echoed by a thin second outline just outside; the head of each page
+     is a sheet whose bottom edge has started to drip. Corners stay round:
+     cut corners belong to Cyberpunk and Vectorheart. Names are black
+     label bars led by a four-point star, some set into a sheet's top
+     edge, others leading a rule that ends in an arrowhead; the poll
+     carries a barcode, like a ballot; breaks on the timetable are slanted
+     stripes in a pill; the calendar is a ruled grid with + marks where
+     its lines cross; Now and Next are screens with a wireframe floor.
+     Titles in Anybody at its widest and heaviest, labels in the same
+     face at its narrowest, set in capitals. Buttons are pills, like
+     stickers; acid green marks what's chosen and what's on now. The line
+     drawings are made by tools/acid/shapes.py.
+   - Grain over the ground and, softly, over the paper.
+   - Nothing moves (the owner feels sick with motion): the objects are
+     still pictures. Changing page, the page only fades.
+   ══════════════════════════════════════════════════════════════════ */
+:root[data-skin="acid"]{
+  --ac-ink:#0e0b14; --ac-paper:#f8f6fd; --ac-lilac:#c4b3f7; --ac-acid:#c3f53c;
+  --bg:#c4b3f7; --bg-img:none;
+  --panel:#f6f4fe; --panel-2:#ece7fb; --line:#d4cbee;
+  --text:#0e0b14; --muted:#4d4364; --accent:#5b30e0; --accent-ink:#fff;
+  --font-ui:"Anybody","DM Sans",system-ui,sans-serif; --font-display:"Anybody","DM Sans",system-ui,sans-serif; --font-num:"Anybody","DM Sans",system-ui,sans-serif;
+  --display-tt:uppercase; --display-ls:-.01em; --display-w:800;
+  --card-radius:14px; --radius:10px; --tint:16%; --card-accent:0px;
+  --card-border:1px solid rgba(14,11,20,.88);
+  --shadow:none; --shadow-hi:none;
+  --ac-edge:rgba(14,11,20,.88); --ac-chip:var(--ac-paper); --ac-hover:#ffffff;
+  /* the ground: the field, and the object in the margin (each page below) */
+  --ac-field:url(../images/acid/field-heart-l.webp);
+  --ac-obj:none;
+  --ac-blur:blur(16px) saturate(1.2);
+}
+:root[data-skin="acid"][data-mode="dark"]{
+  --bg:#0a090e;
+  --panel:#110f17; --panel-2:#1c1828; --line:#2e2742;
+  --text:#f0ecf8; --muted:#a99fc3; --accent:#b9a3fb; --accent-ink:#0e0b14;
+  --card-border:1px solid rgba(196,179,247,.3);
+  --ac-edge:rgba(196,179,247,.3); --ac-chip:#121019; --ac-hover:#1a1624;
+  --ac-field:url(../images/acid/field-heart-d.webp);
+}
+/* each page its own object and its own field (the field's green pools where the object is) */
+:root[data-skin="acid"][data-pg="home"]{--ac-obj:url(../images/acid/heart.webp)}
+:root[data-skin="acid"]:is([data-pg="games"],[data-pg="mahjong"],[data-pg="tas"]){--ac-obj:url(../images/acid/chain.webp);--ac-field:url(../images/acid/field-chain-l.webp)}
+:root[data-skin="acid"]:is([data-pg="calendar"],[data-pg="free"],[data-pg="themes"]){--ac-obj:url(../images/acid/star.webp);--ac-field:url(../images/acid/field-star-l.webp)}
+:root[data-skin="acid"]:is([data-pg="revision"],[data-pg="notes"],[data-pg="resources"],[data-pg="finder"]){--ac-obj:url(../images/acid/thorns.webp);--ac-field:url(../images/acid/field-thorns-l.webp)}
+:root[data-skin="acid"][data-mode="dark"]:is([data-pg="games"],[data-pg="mahjong"],[data-pg="tas"]){--ac-field:url(../images/acid/field-chain-d.webp)}
+:root[data-skin="acid"][data-mode="dark"]:is([data-pg="calendar"],[data-pg="free"],[data-pg="themes"]){--ac-field:url(../images/acid/field-star-d.webp)}
+:root[data-skin="acid"][data-mode="dark"]:is([data-pg="revision"],[data-pg="notes"],[data-pg="resources"],[data-pg="finder"]){--ac-field:url(../images/acid/field-thorns-d.webp)}
+/* the timetable: the liquid, the whole ground */
+:root[data-skin="acid"][data-pg="timetable"]{--ac-field:url(../images/acid/liquid-l.webp)}
+:root[data-skin="acid"][data-mode="dark"][data-pg="timetable"]{--ac-field:url(../images/acid/liquid-d.webp)}
+@media (max-aspect-ratio:4/5){
+  :root[data-skin="acid"][data-pg="timetable"]{--ac-field:url(../images/acid/liquid-l-p.webp)}
+  :root[data-skin="acid"][data-mode="dark"][data-pg="timetable"]{--ac-field:url(../images/acid/liquid-d-p.webp)}
+}
+[data-skin="acid"] ::selection{background:var(--ac-acid);color:var(--ac-ink)}
+
+/* ── the ground: the field with grain over it (the grain, grey, laid on with soft light), then the object ── */
+[data-skin="acid"] body{background:var(--bg)}
+[data-skin="acid"] body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:url(../images/acid/grain.webp) 0 0/256px 256px repeat,var(--ac-field) 50% 50%/cover no-repeat,var(--bg);
+  background-blend-mode:soft-light,normal,normal}
+/* the object, in the right-hand margin: a box --ac-w wide and --ac-ar times as tall, its middle half way across the margin
+   once there's room, and never further in than a sixth of itself past the page's edge, so on a laptop it stands mostly in
+   the margin, cut by the screen's edge (--ac-m: the margin, from the window's width; the scrollbar's few pixels don't matter
+   here). Each object sets its own size, height and aspect below. */
+[data-skin="acid"] body::after{content:"";position:fixed;z-index:-1;pointer-events:none;background:var(--ac-obj) 50% 50%/contain no-repeat;
+  width:var(--ac-w);height:calc(var(--ac-w) * var(--ac-ar));top:var(--ac-t);
+  right:var(--ac-r,max(calc(var(--ac-w) * -.16),calc(var(--ac-m) / 2 - var(--ac-w) / 2)))}
+:root[data-skin="acid"]{--ac-m:calc((100vw - 960px) / 2);
+  /* the heart: as big as the margin allows, up to about half the window's height, a little above the middle */
+  --ac-w:clamp(240px,min(50vh,calc(var(--ac-m) + 110px)),600px);--ac-ar:.97;--ac-t:calc(46vh - var(--ac-w) * .5)}
+/* the chain hangs from above the top edge on the left of its loop and runs off the right edge on the other, so it reads as
+   held from somewhere out of sight */
+:root[data-skin="acid"]:is([data-pg="games"],[data-pg="mahjong"],[data-pg="tas"]){
+  --ac-w:clamp(230px,min(60vh,calc(var(--ac-m) + 70px)),560px);--ac-ar:1.163;--ac-t:calc(var(--ac-w) * -.16);--ac-r:calc(var(--ac-w) * -.07)}
+/* the star stands high in the margin */
+:root[data-skin="acid"]:is([data-pg="calendar"],[data-pg="free"],[data-pg="themes"]){
+  --ac-w:clamp(200px,min(40vh,calc(var(--ac-m) * .8 + 60px)),440px);--ac-ar:1.367;--ac-t:max(16px,calc(40vh - var(--ac-w) * .78))}
+/* the vine lies low */
+:root[data-skin="acid"]:is([data-pg="revision"],[data-pg="notes"],[data-pg="resources"],[data-pg="finder"]){
+  --ac-w:clamp(240px,min(54vh,calc(var(--ac-m) + 120px)),620px);--ac-ar:.949;--ac-t:calc(62vh - var(--ac-w) * .5)}
+/* narrower than 1200 px the page covers the margins (a small laptop, a tablet, a phone): the heart, the star and the vine
+   would only show as a cut-off edge behind the sheets, so they stay out; the chain still hangs into the top right corner,
+   where the gutter shows its links. The page's layout is left as it is. */
+@media (max-width:1199px){
+  :root[data-skin="acid"]:not(:is([data-pg="games"],[data-pg="mahjong"],[data-pg="tas"])){--ac-obj:none}
+  :root[data-skin="acid"]:is([data-pg="games"],[data-pg="mahjong"],[data-pg="tas"]){--ac-w:min(44vw,300px);--ac-t:calc(var(--ac-w) * -.3);--ac-r:calc(var(--ac-w) * -.12)}
+}
+/* the page's name, poured: wide capitals bent, swelling and running in drips (tools/acid/pack.py words), standing on end in
+   the left-hand margin, a shade of the field's own colour, so it is part of the ground and nothing to read. Only where
+   the margin has room; the timetable has none. */
+:root[data-skin="acid"]{--ac-word-c:#7656ee}
+:root[data-skin="acid"][data-mode="dark"]{--ac-word-c:#33246e}
+:root[data-skin="acid"][data-pg="home"]{--ac-word:url(../images/acid/word-msc.webp)}
+:root[data-skin="acid"][data-pg="games"]{--ac-word:url(../images/acid/word-games.webp)}
+:root[data-skin="acid"][data-pg="calendar"]{--ac-word:url(../images/acid/word-calendar.webp)}
+:root[data-skin="acid"][data-pg="free"]{--ac-word:url(../images/acid/word-free.webp)}
+:root[data-skin="acid"][data-pg="revision"]{--ac-word:url(../images/acid/word-revision.webp)}
+:root[data-skin="acid"][data-pg="resources"]{--ac-word:url(../images/acid/word-resources.webp)}
+:root[data-skin="acid"][data-pg="themes"]{--ac-word:url(../images/acid/word-themes.webp)}
+:root[data-skin="acid"][data-pg="notes"]{--ac-word:url(../images/acid/word-notes.webp)}
+:root[data-skin="acid"][data-pg="finder"]{--ac-word:url(../images/acid/word-finder.webp)}
+:root[data-skin="acid"][data-pg="mahjong"]{--ac-word:url(../images/acid/word-mahjong.webp)}
+@media (min-width:1200px){
+  :root[data-skin="acid"]:not(.zen):is([data-pg="home"],[data-pg="games"],[data-pg="calendar"],[data-pg="free"],[data-pg="revision"],[data-pg="resources"],
+    [data-pg="themes"],[data-pg="notes"],[data-pg="finder"],[data-pg="mahjong"])::before{content:"";position:fixed;z-index:-1;pointer-events:none;
+    --ac-ww:min(calc(var(--ac-m) - 60px),230px);
+    width:var(--ac-ww);height:min(84vh,980px);top:calc(50% - min(42vh,490px));left:calc(var(--ac-m) / 2 - var(--ac-ww) / 2);
+    background:var(--ac-word-c);-webkit-mask:var(--ac-word) 50% 50%/contain no-repeat;mask:var(--ac-word) 50% 50%/contain no-repeat}
+}
+html.zen[data-skin="acid"] body::before,html.zen[data-skin="acid"] body::after,
+[data-skin="acid"][data-pg="hkmahjong"] body::before,[data-skin="acid"][data-pg="hkmahjong"] body::after{display:none}
+html.zen[data-skin="acid"] body{background:transparent}
+
+/* ── type: wide heavy capitals for names, the same face narrow for labels ── */
+[data-skin="acid"] :is(body,button,input,select,textarea){font-family:var(--font-ui)}
+[data-skin="acid"] :is(.brand h1,.hubid h1,.pagehead h1,.hubhead h1,.gatecard h2){font-family:var(--font-display);font-weight:800;font-stretch:150%;
+  text-transform:uppercase;letter-spacing:-.015em;line-height:.98}
+/* Home's greeting may take a second line (a third at most) rather than being cut short: wide capitals run long */
+[data-skin="acid"] .hubid h1{font-size:clamp(1.25rem,3.3cqi,2.1rem)!important;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;line-height:1.02}
+[data-skin="acid"] .pagehead h1{font-size:clamp(1.6rem,4.6vw,2.9rem)}
+[data-skin="acid"] .brand h1{font-size:clamp(1.15rem,2.2vw,1.8rem)}
+/* a narrow head (a phone): a little less wide, so a long name (RESOURCES) still fits on its line beside the buttons */
+@container pagehead (max-width:34em){
+  [data-skin="acid"] .pagehead h1{font-stretch:125%;font-size:clamp(1.2rem,6.4cqi,1.6rem);overflow-wrap:normal;hyphens:manual}
+}
+[data-skin="acid"] :is(.eyebrow,.sitename,.nowcard .lbl,.dayhead .dow,.ttday b,.weeklabel,.field>label,.tbhead span,.sechd,.cathd,.tfh,.tmark,.breakbar,.tilepill,.newpill){
+  font-family:var(--font-ui);font-stretch:62%;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+[data-skin="acid"] :is(.qtile .tname,.tdname,.nowcard .subj,.lesson .s,.gamecard h3,.tile h3){font-stretch:112%;font-weight:700;letter-spacing:-.005em}
+[data-skin="acid"] .nowcard .subj{text-transform:uppercase;font-weight:800;font-stretch:125%}
+/* the site's name: a sticker */
+[data-skin="acid"] :is(.eyebrow,.sitename){display:inline-block;width:fit-content;padding:3px 10px 2px;border-radius:999px;background:var(--ac-acid);color:var(--ac-ink);
+  font-size:.6875rem;letter-spacing:.14em;margin-bottom:8px}
+/* names of things: a black label bar (lilac after dark), narrow white capitals after an acid four-point star. A section's
+   name leads a rule across the page that ends in an arrowhead; the poll's and the forum's are set into their plate's top
+   edge, breaking the frame (below) */
+[data-skin="acid"] :is(.sechd,.cathd,.tfh,.pchip,.forum .fhead h2){display:flex;align-items:center;gap:.6em;width:fit-content;max-width:100%;box-sizing:border-box;
+  margin:0 0 12px;padding:.5em .9em .45em .7em;background:var(--ac-ink);color:#f3effb;border-radius:0;
+  font-family:var(--font-ui);font-size:.6875rem;line-height:1.1;font-weight:700;font-stretch:62%;letter-spacing:.14em;text-transform:uppercase}
+[data-skin="acid"] :is(.sechd,.cathd,.tfh,.pchip,.forum .fhead h2)::before{content:"";flex:none;width:1.05em;height:1.05em;background:var(--ac-acid);
+  border-radius:0;box-shadow:none;animation:none;-webkit-mask:var(--ac-star) center/contain no-repeat;mask:var(--ac-star) center/contain no-repeat}
+[data-skin="acid"][data-mode="dark"] :is(.sechd,.cathd,.tfh,.pchip,.forum .fhead h2){background:var(--ac-lilac);color:var(--ac-ink)}
+[data-skin="acid"][data-mode="dark"] :is(.sechd,.cathd,.tfh,.pchip,.forum .fhead h2)::before{background:#3a1e9c}
+/* the rule: a hairline from the label to the far side of the column, ending in an arrowhead */
+:root[data-skin="acid"]{--ac-rule:var(--ac-ink)}
+:root[data-skin="acid"][data-mode="dark"]{--ac-rule:var(--ac-acid)}
+[data-skin="acid"] .gsec:has(> .cathd:only-child){display:block;background:var(--ac-arrow) 100% 50%/12px 11px no-repeat,
+  linear-gradient(var(--ac-rule),var(--ac-rule)) 0 50%/calc(100% - 3px) 1px no-repeat}
+[data-skin="acid"] .gsec>.cathd{margin:0}
+[data-skin="acid"] .tfsec:has(> .tfh:first-child){background:var(--ac-arrow) 100% 6px/12px 11px no-repeat,
+  linear-gradient(var(--ac-rule),var(--ac-rule)) 0 11px/calc(100% - 3px) 1px no-repeat}
+/* the finder's sort menu inside its label: the label's own colours */
+:root[data-skin="acid"] .tfsec .tfh select{background:transparent;border:0;border-radius:0;box-shadow:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;padding:0 2px;margin:-2px 0}
+:root[data-skin="acid"] .tfsec .tfh select option{color:var(--text);background:var(--panel);text-transform:none}
+:root[data-skin="acid"]{--ac-star:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 0C10.6 6.4 13.6 9.4 20 10C13.6 10.6 10.6 13.6 10 20C9.4 13.6 6.4 10.6 0 10C6.4 9.4 9.4 6.4 10 0Z'/></svg>")}
+
+/* ── the interface: the flyer's furniture ──
+   The sheets are rounded and outlined in ink (lilac after dark), with a little grain. The big ones (the poll, the forum,
+   a page that is one sheet, a game's stage, a dialog) have their outline echoed a few pixels outside, the way the
+   reference sheets stack their rounded frames; a tile pointed at gets the echo too, and lifts a little. The head of each
+   page is the one sheet that has begun to melt: its bottom edge runs into three drips. The poll's and the forum's names
+   are black label bars set into their top edge, breaking the frame; a section's name leads a rule ending in an arrowhead.
+   (Round 2, 5 December: corners stay round. Cut corners belong to Cyberpunk and Vectorheart.) */
+/* shapes:begin (written by tools/acid/shapes.py; edit that, not this) */
+:root[data-skin="acid"]{
+  --ac-drips:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='40' viewBox='0 0 300 40'><path d='M30.80 4.75C33.33 4.75 35.40 6.82 35.40 9.35C35.40 7.63 36.41 8.25 36.41 11.66C36.41 14.14 33.80 14.14 33.80 17.55A6.20 6.20 0 0 0 46.20 17.55C46.20 14.14 43.59 14.14 43.59 11.66C43.59 8.25 44.60 7.63 44.60 9.35C44.60 6.82 46.67 4.75 49.20 4.75L49.20 3.55L30.80 3.55ZM107.00 4.75C109.53 4.75 111.60 6.82 111.60 9.35C111.60 14.95 113.01 15.75 113.01 20.15C113.01 23.35 110.00 23.35 110.00 27.75A8.00 8.00 0 0 0 126.00 27.75C126.00 23.35 122.99 23.35 122.99 20.15C122.99 15.75 124.40 14.95 124.40 9.35C124.40 6.82 126.47 4.75 129.00 4.75L129.00 3.55L107.00 3.55ZM178.00 4.75C180.53 4.75 182.60 6.82 182.60 9.35C182.60 4.27 183.35 4.75 183.35 7.39C183.35 9.31 181.20 9.31 181.20 11.95A4.80 4.80 0 0 0 190.80 11.95C190.80 9.31 188.65 9.31 188.65 7.39C188.65 4.75 189.40 4.27 189.40 9.35C189.40 6.82 191.47 4.75 194.00 4.75L194.00 3.55L178.00 3.55ZM236.60 4.75C239.13 4.75 241.20 6.82 241.20 9.35C241.20 11.11 242.26 11.75 242.26 15.27C242.26 17.83 239.60 17.83 239.60 21.35A6.40 6.40 0 0 0 252.40 21.35C252.40 17.83 249.74 17.83 249.74 15.27C249.74 11.75 250.80 11.11 250.80 9.35C250.80 6.82 252.87 4.75 255.40 4.75L255.40 3.55L236.60 3.55Z' fill='%23f6f4fe'/><path d='M30.80 4.75C33.33 4.75 35.40 6.82 35.40 9.35C35.40 7.63 36.41 8.25 36.41 11.66C36.41 14.14 33.80 14.14 33.80 17.55A6.20 6.20 0 0 0 46.20 17.55C46.20 14.14 43.59 14.14 43.59 11.66C43.59 8.25 44.60 7.63 44.60 9.35C44.60 6.82 46.67 4.75 49.20 4.75M107.00 4.75C109.53 4.75 111.60 6.82 111.60 9.35C111.60 14.95 113.01 15.75 113.01 20.15C113.01 23.35 110.00 23.35 110.00 27.75A8.00 8.00 0 0 0 126.00 27.75C126.00 23.35 122.99 23.35 122.99 20.15C122.99 15.75 124.40 14.95 124.40 9.35C124.40 6.82 126.47 4.75 129.00 4.75M178.00 4.75C180.53 4.75 182.60 6.82 182.60 9.35C182.60 4.27 183.35 4.75 183.35 7.39C183.35 9.31 181.20 9.31 181.20 11.95A4.80 4.80 0 0 0 190.80 11.95C190.80 9.31 188.65 9.31 188.65 7.39C188.65 4.75 189.40 4.27 189.40 9.35C189.40 6.82 191.47 4.75 194.00 4.75M236.60 4.75C239.13 4.75 241.20 6.82 241.20 9.35C241.20 11.11 242.26 11.75 242.26 15.27C242.26 17.83 239.60 17.83 239.60 21.35A6.40 6.40 0 0 0 252.40 21.35C252.40 17.83 249.74 17.83 249.74 15.27C249.74 11.75 250.80 11.11 250.80 9.35C250.80 6.82 252.87 4.75 255.40 4.75' fill='none' stroke='%230e0b14' stroke-width='1.5'/></svg>");
+  --ac-arrow:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='11' viewBox='0 0 12 11'><path d='M1 1L11.5 5.5L1 10Z' fill='%230e0b14'/></svg>");
+  --ac-plusi:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 11 11'><path d='M5 0h1v11H5zM0 5h11v1H0z' fill='%230e0b14'/></svg>")}
+:root[data-skin="acid"][data-mode="dark"]{
+  --ac-drips:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='40' viewBox='0 0 300 40'><path d='M30.80 4.75C33.33 4.75 35.40 6.82 35.40 9.35C35.40 7.63 36.41 8.25 36.41 11.66C36.41 14.14 33.80 14.14 33.80 17.55A6.20 6.20 0 0 0 46.20 17.55C46.20 14.14 43.59 14.14 43.59 11.66C43.59 8.25 44.60 7.63 44.60 9.35C44.60 6.82 46.67 4.75 49.20 4.75L49.20 3.55L30.80 3.55ZM107.00 4.75C109.53 4.75 111.60 6.82 111.60 9.35C111.60 14.95 113.01 15.75 113.01 20.15C113.01 23.35 110.00 23.35 110.00 27.75A8.00 8.00 0 0 0 126.00 27.75C126.00 23.35 122.99 23.35 122.99 20.15C122.99 15.75 124.40 14.95 124.40 9.35C124.40 6.82 126.47 4.75 129.00 4.75L129.00 3.55L107.00 3.55ZM178.00 4.75C180.53 4.75 182.60 6.82 182.60 9.35C182.60 4.27 183.35 4.75 183.35 7.39C183.35 9.31 181.20 9.31 181.20 11.95A4.80 4.80 0 0 0 190.80 11.95C190.80 9.31 188.65 9.31 188.65 7.39C188.65 4.75 189.40 4.27 189.40 9.35C189.40 6.82 191.47 4.75 194.00 4.75L194.00 3.55L178.00 3.55ZM236.60 4.75C239.13 4.75 241.20 6.82 241.20 9.35C241.20 11.11 242.26 11.75 242.26 15.27C242.26 17.83 239.60 17.83 239.60 21.35A6.40 6.40 0 0 0 252.40 21.35C252.40 17.83 249.74 17.83 249.74 15.27C249.74 11.75 250.80 11.11 250.80 9.35C250.80 6.82 252.87 4.75 255.40 4.75L255.40 3.55L236.60 3.55Z' fill='%23110f17'/><path d='M30.80 4.75C33.33 4.75 35.40 6.82 35.40 9.35C35.40 7.63 36.41 8.25 36.41 11.66C36.41 14.14 33.80 14.14 33.80 17.55A6.20 6.20 0 0 0 46.20 17.55C46.20 14.14 43.59 14.14 43.59 11.66C43.59 8.25 44.60 7.63 44.60 9.35C44.60 6.82 46.67 4.75 49.20 4.75M107.00 4.75C109.53 4.75 111.60 6.82 111.60 9.35C111.60 14.95 113.01 15.75 113.01 20.15C113.01 23.35 110.00 23.35 110.00 27.75A8.00 8.00 0 0 0 126.00 27.75C126.00 23.35 122.99 23.35 122.99 20.15C122.99 15.75 124.40 14.95 124.40 9.35C124.40 6.82 126.47 4.75 129.00 4.75M178.00 4.75C180.53 4.75 182.60 6.82 182.60 9.35C182.60 4.27 183.35 4.75 183.35 7.39C183.35 9.31 181.20 9.31 181.20 11.95A4.80 4.80 0 0 0 190.80 11.95C190.80 9.31 188.65 9.31 188.65 7.39C188.65 4.75 189.40 4.27 189.40 9.35C189.40 6.82 191.47 4.75 194.00 4.75M236.60 4.75C239.13 4.75 241.20 6.82 241.20 9.35C241.20 11.11 242.26 11.75 242.26 15.27C242.26 17.83 239.60 17.83 239.60 21.35A6.40 6.40 0 0 0 252.40 21.35C252.40 17.83 249.74 17.83 249.74 15.27C249.74 11.75 250.80 11.11 250.80 9.35C250.80 6.82 252.87 4.75 255.40 4.75' fill='none' stroke='%23a898de' stroke-width='1.5'/></svg>");
+  --ac-arrow:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='11' viewBox='0 0 12 11'><path d='M1 1L11.5 5.5L1 10Z' fill='%23c3f53c'/></svg>");
+  --ac-plusi:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 11 11'><path d='M5 0h1v11H5zM0 5h11v1H0z' fill='%23c4b3f7'/></svg>")}
+:root[data-skin="acid"]{
+  --ac-floor:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='120' viewBox='0 0 240 120'><defs><linearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='0' x2='240' y2='0'><stop offset='0' stop-opacity='0'/><stop offset='.62' stop-opacity='1'/></linearGradient></defs><path d='M37.26 0L-156.00 120M49.79 0L-122.00 120M62.32 0L-88.00 120M74.84 0L-54.00 120M87.37 0L-20.00 120M99.89 0L14.00 120M112.42 0L48.00 120M124.95 0L82.00 120M137.47 0L116.00 120M150.00 0L150.00 120M162.53 0L184.00 120M175.05 0L218.00 120M187.58 0L252.00 120M200.11 0L286.00 120M212.63 0L320.00 120M225.16 0L354.00 120M237.68 0L388.00 120M250.21 0L422.00 120M262.74 0L456.00 120M275.26 0L490.00 120M287.79 0L524.00 120M300.32 0L558.00 120M312.84 0L592.00 120M325.37 0L626.00 120M337.89 0L660.00 120M0 2.31H240M0 8.62H240M0 18.61H240M0 32.15H240M0 49.13H240M0 69.47H240M0 93.11H240M0 120.00H240' fill='none' stroke='url(%23g)' stroke-width='1'/></svg>");
+  --ac-barcode:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='132' height='24' viewBox='0 0 132 24'><path d='M0 0h1v24h-1zM3 0h3v19h-3zM9 0h1v24h-1zM11 0h2v24h-2zM14 0h2v24h-2zM17 0h1v24h-1zM19 0h4v24h-4zM24 0h3v24h-3zM28 0h2v24h-2zM31 0h1v19h-1zM33 0h1v24h-1zM37 0h1v24h-1zM41 0h4v24h-4zM46 0h2v24h-2zM49 0h1v19h-1zM51 0h2v19h-2zM54 0h2v24h-2zM58 0h4v24h-4zM65 0h2v24h-2zM68 0h4v24h-4zM73 0h1v24h-1zM77 0h2v24h-2zM81 0h1v24h-1zM83 0h1v24h-1zM85 0h4v24h-4zM91 0h2v19h-2zM94 0h4v24h-4zM100 0h1v24h-1zM104 0h2v24h-2zM108 0h1v24h-1zM111 0h2v24h-2zM114 0h1v24h-1zM117 0h3v24h-3zM122 0h1v24h-1zM125 0h1v24h-1z'/></svg>");
+  --ac-arrowrule:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='9' viewBox='0 0 18 9'><path d='M0 4h12v1H0z'/><path d='M10 .5L17.5 4.5L10 8.5Z'/></svg>")}
+/* shapes:end */
+:root[data-skin="acid"]{--ac-edge2:var(--ac-ink);--ac-echo:rgba(14,11,20,.5);--ac-rL:20px;--ac-rS:14px}
+:root[data-skin="acid"][data-mode="dark"]{--ac-edge2:#a898de;--ac-echo:rgba(196,179,247,.4)}
+:root[data-skin="acid"]:not([data-header="split"]) :is(.topbar,.hubbar,.pagehead),
+[data-skin="acid"] :is(.pcard,.forum,.game,.stage,.gamestage,dialog,.newsdlg,.sheet,.gatecard),
+:root[data-skin="acid"]:is([data-pg="calendar"],[data-pg="free"],[data-pg="finder"],[data-pg="resources"],[data-pg="notes"],[data-pg="mahjong"]) .wrap,
+[data-skin="acid"] :is(.qtile,.tday,.gamecard,.tile,.tfcard,.lbbcard,.fpanel,.fpost,.card){
+  background-color:var(--panel);background-image:url(../images/acid/grain.webp);background-size:256px 256px;background-blend-mode:soft-light;
+  -webkit-backdrop-filter:none;backdrop-filter:none;border:1.5px solid var(--ac-edge2);border-radius:var(--ac-rS);box-shadow:none}
+:root[data-skin="acid"]:not([data-header="split"]) :is(.topbar,.hubbar,.pagehead),
+[data-skin="acid"] :is(.pcard,.forum,.game,.stage,.gamestage,dialog,.newsdlg,.gatecard),
+:root[data-skin="acid"]:is([data-pg="calendar"],[data-pg="free"],[data-pg="finder"],[data-pg="resources"],[data-pg="notes"],[data-pg="mahjong"]) .wrap{border-radius:var(--ac-rL)}
+[data-skin="acid"] .sheet{border-radius:var(--ac-rL) var(--ac-rL) 0 0}
+/* the echo */
+[data-skin="acid"] :is(.pcard,.forum,.stage,.gamestage,dialog,.newsdlg,.gatecard),
+:root[data-skin="acid"]:is([data-pg="calendar"],[data-pg="free"],[data-pg="finder"],[data-pg="resources"],[data-pg="notes"],[data-pg="mahjong"]) .wrap{outline:1px solid var(--ac-echo);outline-offset:5px}
+/* the head of each page: the flyer's title block. The site's name, a sticker, leads a rule that ends in an arrowhead; the
+   bottom edge drips */
+:root[data-skin="acid"]:not([data-header="split"]) :is(.topbar,.hubbar,.pagehead){position:relative;padding:20px 24px;margin-bottom:40px}
+:root[data-skin="acid"]:not([data-header="split"]) :is(.topbar,.hubbar,.pagehead)::after{content:"";position:absolute;z-index:1;top:calc(100% - 4px);
+  right:max(36px,13%);width:300px;height:40px;pointer-events:none;background:var(--ac-drips) 100% 0/300px 40px no-repeat}
+/* a phone: the three drips on the right */
+@media (max-width:640px){ :root[data-skin="acid"]:not([data-header="split"]) :is(.topbar,.hubbar,.pagehead)::after{width:min(300px,62%)} }
+:root[data-skin="acid"]:not([data-header="split"]) :is(.hubid,.phtitle):has(> :is(.eyebrow,.sitename):first-child){
+  background:var(--ac-arrow) 100% 6px/12px 11px no-repeat,linear-gradient(var(--ac-rule),var(--ac-rule)) 0 11px/calc(100% - 3px) 1px no-repeat}
+:root[data-skin="acid"]:not([data-header="split"]) :is(.hubid,.phtitle)>:is(.eyebrow,.sitename){box-shadow:0 0 0 8px var(--panel)}
+/* the date under the greeting: a line of data */
+[data-skin="acid"] .hubsub{font-size:.75rem;font-weight:600;font-stretch:75%;letter-spacing:.13em;text-transform:uppercase;margin-top:8px}
+/* the poll's and the forum's names, set into the top edge of their sheet */
+[data-skin="acid"] .pcard{overflow:visible;padding-top:24px}
+[data-skin="acid"] .forum{position:relative;margin-top:40px;padding:26px 22px 22px}
+[data-skin="acid"] :is(.pcard .pchip,.forum .fhead h2){position:absolute;z-index:2;top:-1px;left:24px;transform:translateY(-50%);margin:0;max-width:calc(100% - 48px)}
+[data-skin="acid"] :is(.phead,.fhead){justify-content:flex-end}
+/* the poll is a ballot: a barcode at its foot */
+[data-skin="acid"] .pfoot{align-items:center}
+[data-skin="acid"] .pfoot::after{content:"";flex:none;margin-left:auto;width:104px;height:19px;background:var(--text);opacity:.88;
+  -webkit-mask:var(--ac-barcode) 0 0/100% 100% no-repeat;mask:var(--ac-barcode) 0 0/100% 100% no-repeat}
+/* the forum's posts: a shade darker */
+[data-skin="acid"] .fpost{background-color:var(--panel-2)}
+[data-skin="acid"][data-mode="dark"] .fpost{background-color:#17141f}
+/* pointed at: the outline is echoed, and the tile lifts a little */
+@media (hover:hover){
+  [data-skin="acid"] :is(.qtile,.gamecard,.tile:not(.soon),.tday,.tfcard,.lbbcard):hover{background-color:var(--ac-hover);outline:1.5px solid var(--ac-edge2);outline-offset:4px;transform:translateY(-2px)}
+}
+[data-skin="acid"] :is(.qtile,.gamecard,.tile,.tday,.tfcard,.lbbcard):focus-visible{outline:2.5px solid var(--accent);outline-offset:4px}
+[data-skin="acid"] :is(.qtile,.gamecard,.tile,.tday,.tfcard,.lbbcard){transition:transform .2s ease,background-color .2s ease}
+html[data-motion="reduced"][data-skin="acid"] :is(.qtile,.gamecard,.tile,.tday,.tfcard,.lbbcard){transition:none}
+html[data-motion="reduced"][data-skin="acid"] :is(.qtile,.gamecard,.tile,.tday,.tfcard,.lbbcard):hover{transform:none}
+
+/* ── Now and Next: screens. An ink plate (lilac after dark) with a wireframe floor running away to its top edge on the
+   right, fading out before the words ── */
+[data-skin="acid"] .nowcard{background:var(--ac-ink);border:1.5px solid var(--ac-ink);border-radius:var(--ac-rS);color:#f3effb;isolation:isolate}
+[data-skin="acid"] .nowcard::after{content:"";position:absolute;z-index:-1;top:0;right:0;bottom:0;width:min(72%,330px);pointer-events:none;
+  background:var(--ac-acid);opacity:.42;-webkit-mask:var(--ac-floor) 100% 0/auto 100% no-repeat;mask:var(--ac-floor) 100% 0/auto 100% no-repeat;}
+[data-skin="acid"][data-mode="dark"] .nowcard{background:var(--ac-lilac);border-color:var(--ac-lilac)}
+[data-skin="acid"][data-mode="dark"] .nowcard::after{background:#3a1e9c;opacity:.34}
+/* a phone: the words fill the box, so the floor is fainter and keeps to the right */
+@media (max-width:640px){ [data-skin="acid"] .nowcard::after{width:55%;opacity:.24} [data-skin="acid"][data-mode="dark"] .nowcard::after{opacity:.2} }
+[data-skin="acid"] .nowcard .lbl{color:var(--ac-acid)}
+[data-skin="acid"] .nowcard .meta{color:#b9b0cf}
+[data-skin="acid"] :is(.nowcard .count,.progrow .count){color:var(--ac-acid)}
+[data-skin="acid"] .prog{height:6px;border-radius:0;background:rgba(255,255,255,.16)}
+[data-skin="acid"] .prog i{border-radius:0;background:var(--ac-acid)}
+[data-skin="acid"][data-mode="dark"] .nowcard{color:var(--ac-ink)}
+[data-skin="acid"][data-mode="dark"] .nowcard .lbl{color:#3a1e9c}
+[data-skin="acid"][data-mode="dark"] .nowcard .meta{color:#3d3352}
+[data-skin="acid"][data-mode="dark"] :is(.nowcard .count,.progrow .count){color:#3a1e9c}
+[data-skin="acid"][data-mode="dark"] .prog{background:rgba(14,11,20,.18)}
+[data-skin="acid"][data-mode="dark"] .prog i{background:var(--ac-ink)}
+@container hubbar (max-width:26em){
+  [data-skin="acid"] .hubnow.pair{background:var(--ac-ink);border:1.5px solid var(--ac-ink);border-radius:var(--ac-rS);color:#f3effb}
+  [data-skin="acid"][data-mode="dark"] .hubnow.pair{background:var(--ac-lilac);border-color:var(--ac-lilac);color:var(--ac-ink)}
+  [data-skin="acid"] .hubnow.pair .nowcard{background:none;border:0}
+}
+
+/* ── buttons: pills, like stickers; acid green for the one that matters and for what's chosen ── */
+:root[data-skin="acid"] :is(.btn,.arrowbtn,.arrowbtn2,.dayswitch button,.modes button,.popt):not(.gateskip){border-radius:999px;background:var(--ac-chip);border:1.5px solid var(--ac-edge);color:var(--text)}
+:root[data-skin="acid"] :is(.btn,.arrowbtn,.arrowbtn2,.dayswitch button,.modes button,.popt):not(.gateskip):hover{background:var(--text);color:var(--bg);border-color:var(--text)}
+:root[data-skin="acid"][data-mode="dark"] :is(.btn,.arrowbtn,.arrowbtn2,.dayswitch button,.modes button,.popt):not(.gateskip):hover{background:var(--ac-lilac);color:var(--ac-ink);border-color:var(--ac-lilac)}
+:root[data-skin="acid"] :is(.btn.primary,.dayswitch button[aria-pressed="true"],.modes button[aria-pressed="true"],.popt[aria-checked="true"]){
+  background:var(--ac-acid);border-color:var(--ac-ink);color:var(--ac-ink)}
+:root[data-skin="acid"][data-mode="dark"] :is(.btn.primary,.dayswitch button[aria-pressed="true"],.modes button[aria-pressed="true"],.popt[aria-checked="true"]){border-color:var(--ac-acid)}
+:root[data-skin="acid"] :is(.btn.primary,.dayswitch button[aria-pressed="true"],.modes button[aria-pressed="true"]):hover{background:var(--ac-ink);color:var(--ac-acid);border-color:var(--ac-ink)}
+:root[data-skin="acid"][data-mode="dark"] :is(.btn.primary,.dayswitch button[aria-pressed="true"],.modes button[aria-pressed="true"]):hover{background:#fff;color:var(--ac-ink);border-color:#fff}
+[data-skin="acid"] :is(.newpill,.gamecard .newbanner){background:var(--ac-acid);color:var(--ac-ink);border-radius:999px}
+[data-skin="acid"] .newsdot{background:var(--ac-acid);box-shadow:0 0 0 1.5px var(--ac-ink)}
+[data-skin="acid"] .tilepill{border-radius:999px}
+/* links that take you somewhere: a short rule and an arrowhead after them */
+[data-skin="acid"] :is(.plink,.fmore)::after{content:"";display:inline-block;width:18px;height:9px;margin-left:7px;vertical-align:0;background:currentColor;
+  -webkit-mask:var(--ac-arrowrule) center/contain no-repeat;mask:var(--ac-arrowrule) center/contain no-repeat}
+/* fields to type in: rounded, outlined like the sheets, a shade darker; typing in one, it gets an acid ring */
+:is(.wrap,dialog,.sheet,.gatecard) :is(input:is([type="text"],[type="search"],[type="email"],[type="url"],[type="password"],[type="number"],:not([type])),textarea,select):not(:is(.idrow,.emailrow,.gatepass) *):where([data-skin="acid"] *){
+  background:var(--panel-2);border:1.5px solid var(--ac-edge2);border-radius:12px;box-shadow:none}
+:is(.wrap,dialog,.sheet,.gatecard) :is(input,textarea,select):not(:is(.idrow,.emailrow,.gatepass) *):focus:where([data-skin="acid"] *){outline:0;border-color:var(--ac-ink);box-shadow:0 0 0 3px var(--ac-acid)}
+[data-skin="acid"] ::placeholder{color:var(--muted);opacity:.85}
+/* dialogs and sheets: big plates (above); their name a label bar */
+[data-skin="acid"] :is(dialog,.newsdlg,.sheet,.gatecard){color:var(--text)}
+[data-skin="acid"] .setdlg .dlg-h h2{width:fit-content;padding:.42em .9em .36em;background:var(--ac-ink);color:#f3effb;font-size:.8125rem;letter-spacing:.04em}
+[data-skin="acid"][data-mode="dark"] .setdlg .dlg-h h2{background:var(--ac-lilac);color:var(--ac-ink)}
+[data-skin="acid"] .setdlg .dlg-h{border-bottom:1.5px solid var(--ac-edge)}
+[data-skin="acid"] .setdlg .dlg-f{border-top:1.5px solid var(--ac-edge)}
+/* the forum's vote on hiding a post: a small window, its title bar ink, set off from the page by a hard acid shadow */
+[data-skin="acid"] .fvbox{background:var(--panel);border:1.5px solid var(--ac-edge2);border-radius:var(--ac-rS);box-shadow:0 10px 24px rgba(14,11,20,.22);outline:1px solid var(--ac-echo);outline-offset:3px}
+[data-skin="acid"] .fvhd{background:var(--ac-ink);border-bottom:0;color:#f3effb}
+[data-skin="acid"] .fvhd :is(.fvq,.fvby b){color:#f3effb}
+[data-skin="acid"] .fvhd .fvby{color:#c9c0dc}
+[data-skin="acid"][data-mode="dark"] .fvbox{border-color:var(--ac-lilac)}
+[data-skin="acid"][data-mode="dark"] .fvhd{background:var(--ac-lilac);color:var(--ac-ink)}
+[data-skin="acid"][data-mode="dark"] .fvhd :is(.fvq,.fvby b){color:var(--ac-ink)}
+[data-skin="acid"][data-mode="dark"] .fvhd .fvby{color:#3d3352}
+[data-skin="acid"] :is(.fvbtn,.fshow){border:1.5px solid var(--ac-edge)}
+/* the poll's bars: pills; the leader acid, the rest lilac (violet after dark) */
+[data-skin="acid"] .pbar{border-radius:999px;border:1.5px solid var(--ac-edge2);background:var(--panel-2)}
+[data-skin="acid"] .pfill{border-radius:inherit;background:var(--ac-lilac)}
+[data-skin="acid"] .pbar:first-child .pfill{background:var(--ac-acid)}
+[data-skin="acid"] .pbar.mine{border-color:var(--ac-ink);border-width:2.5px}
+[data-skin="acid"][data-mode="dark"] .pfill{background:#3b2f68}
+[data-skin="acid"][data-mode="dark"] .pbar:first-child .pfill{background:#5a44a6}
+[data-skin="acid"][data-mode="dark"] .pbar.mine{border-color:var(--ac-acid)}
+[data-skin="acid"] :is(.pwin,.pdone,.pshare){border-radius:var(--ac-rS)}
+
+/* ── the timetable, on the liquid ── */
+/* (solid: the liquid behind must never show through a lesson) */
+:root[data-skin="acid"][data-pg="timetable"]{--panel:#f9f7fe}
+:root[data-skin="acid"][data-mode="dark"][data-pg="timetable"]{--panel:#100e16}
+/* lessons: small plates in their subject's colour; the one on now has the acid band */
+[data-skin="acid"] .lesson{border:1.5px solid var(--ac-edge2);border-radius:11px;box-shadow:none}
+[data-skin="acid"][data-mode="dark"] .lesson{border-color:rgba(196,179,247,.5)}
+[data-skin="acid"] .lesson.current{outline:0;box-shadow:0 0 0 3px var(--ac-acid),0 0 0 4.5px var(--ac-ink)}
+/* words that sit straight on the ground get a sheet of their own: a label of paper (ink after dark), no edge. Not on
+   the pages that are one sheet already (below), where they are on paper anyway. */
+:root[data-skin="acid"]:not(:is([data-pg="calendar"],[data-pg="free"],[data-pg="finder"],[data-pg="resources"],[data-pg="notes"],[data-pg="mahjong"]))
+  :is(.calbar h2,.tforig summary,.pagelede,.tflede,.reslede,.flede,.fstat:not(:empty),.fnow,.fyl,.fnote,.notesel,.padbar,
+  .tflook .swhint,.rvjump,.trk-foot .trk-link,.hubfoot,.wrap>.sechd,.wrap>.cathd,.wrap>.tfh){
+  width:fit-content;max-width:100%;box-sizing:border-box;background:var(--ac-chip);color:var(--text);border-radius:var(--radius)}
+:root[data-skin="acid"]:not(:is([data-pg="calendar"],[data-pg="free"],[data-pg="finder"],[data-pg="resources"],[data-pg="notes"],[data-pg="mahjong"]))
+  :is(.pagelede,.tflede,.reslede,.flede,.fstat,.fnote,.tflook .swhint){padding:.35em .8em}
+:root[data-skin="acid"]:not(:is([data-pg="calendar"],[data-pg="free"],[data-pg="finder"],[data-pg="resources"],[data-pg="notes"],[data-pg="mahjong"]))
+  :is(.wrap>.sechd,.wrap>.cathd,.wrap>.tfh,.calbar h2,.tforig summary,.fnow,.fyl,.rvjump){padding:.28em .75em}
+/* the timetable's week, days and times: small pills on the liquid */
+[data-skin="acid"] :is(.weeklabel,.dayhead .dow,.tmark){width:fit-content;max-width:100%;box-sizing:border-box;background:var(--ac-chip);color:var(--text);border:1.5px solid var(--ac-edge);border-radius:999px}
+[data-skin="acid"] .weeklabel{padding:.3em 1em;min-width:0}
+[data-skin="acid"] .dayhead .dow{margin:0 auto;padding:.22em .9em}
+[data-skin="acid"] .dayhead .rule{display:none}
+[data-skin="acid"] :is(.dayhead.today,.dayhead.focus) .dow{background:var(--ac-acid);color:var(--ac-ink);border-color:var(--ac-ink)}
+[data-skin="acid"] .tmark{padding:1px 6px;opacity:1}
+:root[data-skin="acid"][data-view="full"] .periodcell{background:var(--ac-chip);border:1.5px solid var(--ac-edge);border-radius:0;margin-right:6px;padding-left:6px}
+/* breaks: bars of thick slanted stripes, their name on a label of paper in the middle */
+:root[data-skin="acid"] .breakbar{--ac-st:#b7a5f2;background:repeating-linear-gradient(-60deg,var(--ac-st) 0 3px,var(--ac-chip) 3px 9px);
+  border:1.5px solid var(--ac-edge2);border-radius:999px;opacity:1;color:var(--text);gap:0}
+:root[data-skin="acid"][data-mode="dark"] .breakbar{--ac-st:#3a2f63;border-color:rgba(196,179,247,.5)}
+:root[data-skin="acid"] .breakbar>:is(span,em){background:var(--ac-chip);padding:2px 6px 1px;opacity:1}
+:root[data-skin="acid"] .breakbar>:first-child{padding-left:10px;border-radius:999px 0 0 999px}
+:root[data-skin="acid"] .breakbar>:last-child{padding-right:10px;border-radius:0 999px 999px 0}
+:root[data-skin="acid"] .breakbar>:only-child{border-radius:999px}
+:root[data-skin="acid"] .breakbar>em{color:var(--muted)}
+
+/* ── the calendar: a ruled grid, a + where its lines cross (each cell draws the quarter of a + at each of its corners),
+   today acid ── */
+:root[data-skin="acid"][data-pg="calendar"] #viewhost .grid:has(>.day){gap:0;border-top:1px solid var(--ac-gl);border-left:1px solid var(--ac-gl)}
+:root[data-skin="acid"]{--ac-gl:rgba(14,11,20,.3)}
+:root[data-skin="acid"][data-mode="dark"]{--ac-gl:rgba(196,179,247,.26)}
+:root[data-skin="acid"][data-pg="calendar"] .day{border:0;border-right:1px solid var(--ac-gl);border-bottom:1px solid var(--ac-gl);border-radius:0;box-shadow:none;
+  background:var(--ac-plusi) -6px -6px/11px 11px no-repeat border-box,var(--ac-plusi) calc(100% + 5px) -6px/11px 11px no-repeat border-box,
+    var(--ac-plusi) -6px calc(100% + 5px)/11px 11px no-repeat border-box,var(--ac-plusi) calc(100% + 5px) calc(100% + 5px)/11px 11px no-repeat border-box}
+:root[data-skin="acid"][data-pg="calendar"] .day:hover{background-color:var(--panel-2)}
+:root[data-skin="acid"][data-pg="calendar"] .day.today{background-color:var(--ac-acid)}
+:root[data-skin="acid"][data-pg="calendar"] .day.today .dnum{color:var(--ac-ink)}
+:root[data-skin="acid"][data-pg="calendar"] .dnum{color:var(--text)}
+:root[data-skin="acid"][data-pg="calendar"] .tgcol.now .dd{background:var(--ac-acid);color:var(--ac-ink)}
+[data-skin="acid"] .day.out{opacity:1}
+[data-skin="acid"] .day.out>*{opacity:.55}
+[data-skin="acid"] .hubfoot{border-top:0;padding:10px 20px;border-radius:999px;border:1.5px solid var(--ac-edge2)}
+[data-skin="acid"] .fnotes{border:1.5px solid var(--ac-edge2);border-radius:var(--ac-rS);background:var(--panel-2)}
+[data-skin="acid"][data-mode="dark"] .fnotes{background:#17141f}
+[data-skin="acid"] .fnote{border-radius:10px}
+:root[data-skin="acid"][data-header="split"] :is(.hubid,.phtitle,.topbar .brand){width:fit-content;max-width:100%;box-sizing:border-box;padding:8px 16px 10px;
+  background:var(--ac-chip);border:1px solid var(--ac-edge);border-radius:var(--radius)}
+
+/* ── the pages that are one piece (a calendar, a list, a pad, a table): one sheet on the field ── */
+:root[data-skin="acid"]:is([data-pg="calendar"],[data-pg="free"],[data-pg="finder"],[data-pg="resources"],[data-pg="notes"],[data-pg="mahjong"]) .wrap{
+  margin-top:26px;margin-bottom:60px;padding:18px 24px 34px}
+@media (max-width:640px){
+  :root[data-skin="acid"]:is([data-pg="calendar"],[data-pg="free"],[data-pg="finder"],[data-pg="resources"],[data-pg="notes"],[data-pg="mahjong"]) .wrap{margin:10px 8px 44px;padding:12px 12px 26px}
+}
+/* inside that sheet, nothing needs a sheet of its own; the head is the top of it, ruled off */
+:root[data-skin="acid"]:is([data-pg="calendar"],[data-pg="free"],[data-pg="finder"],[data-pg="resources"],[data-pg="notes"],[data-pg="mahjong"]):not([data-header="split"]) .pagehead{
+  background:none;border:0;border-bottom:1.5px solid var(--ac-edge2);border-radius:0;outline:0;padding:14px 4px 18px;margin-bottom:36px}
+/* (the legibility audit: Mahjong's green gains were a shade light on the lilac paper) */
+:root[data-skin="acid"]:not([data-mode="dark"]) .mjup{color:#1d7a37}
+[data-skin="acid"] .gamestage:not([hidden]){padding:16px 18px 20px}
+
+/* ── changing page: the page fades out and back; the ground never moves (fx.js TR.acid) ── */
+html[data-skin="acid"].fx-out .wrap{opacity:0;transition:opacity .11s ease}
+html[data-skin="acid"].fx-enter .wrap{animation:acin .3s ease-out backwards}
+@keyframes acin{from{opacity:0}}

@@ -1,0 +1,400 @@
+/* ══════════════════════════════════════════════════════════════════
+   VECTORHEART — the late-90s techno flyer and game sleeve, flat vector
+   art: The Designers Republic's go-faster bands and mock labels,
+   the vector machine posters, the club flyers' bundles of bars, and the
+   Japanese "practice" series' chevrons, rings and label blocks. Flat
+   inks, no gradients, no glow, no shading: volume comes from layering,
+   overlap, scale and density (big bars over small, ink over colour over
+   grey), never from a 3D side.
+   The margins: bundles of thick bars with rounded or square-cut ends
+   sweep across at the page's angle (45 or 60 degrees), some stepping
+   sideways like circuit traces, with thin rules and outline echoes
+   riding alongside, a few lines crossing at the other angle; rows of
+   solid and outline circles; halftone and hatched fields; chevron runs,
+   one or two huge, and arrows riding the bars the way they travel; a
+   hex grid or an equaliser row on some pages; a big rounded wordmark
+   along a bar; label plates with barcodes and seven-segment serials.
+   Each page has its own (tools/vector/gen.mjs draws them into
+   /images/vh). The pictures fill the margins' whole width, however
+   wide the window, and stop just short of the column; on a narrow
+   window they lie down as a strip along the top.
+   The site is built the same way: panels are flat sheets cut at one
+   corner, each with a thin outline echo offset below and to its right;
+   the head of a page carries a label strip of tiny data text with a
+   run of chevrons and a barcode; each section is numbered, its heading
+   an ink tab cut at 60 degrees with chevrons after it; buttons and tabs
+   are cut at a corner and pick up a run of chevrons under the pointer;
+   a lesson's room is an ink chip, and the class that's on stands out
+   on a flat ink block. Type is a squared display face whose corners
+   are cut at 45 degrees (Tektur), in capitals, over a plain, legible
+   sans for reading (Bai Jamjuree).
+   Two inks and a grey on warm paper by day; navy, orange and cream by
+   night, like a sleeve printed in two colours on dark board.
+   (Cyberpunk is a dark HUD with neon and calibration marks; this is
+   flat print, and its marks are bars, circles and chevrons.)
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="vector"]{
+  --vh-red:#e0262b; --vh-ink:#141414; --vh-paper:#fbfaf6; --vh-grey:#cdc8bc; --vh-on-red:#ffffff; --vh-on-ink:#fbfaf6;
+  --bg:#e4e0d6; --bg-img:none;
+  --panel:#fbfaf6; --panel-2:#efece4; --line:#c9c4b8;
+  --text:#141414; --muted:#57534a; --accent:#cc1d24; --accent-ink:#ffffff;
+  --font-ui:"Bai Jamjuree",system-ui,sans-serif;
+  --font-display:"Tektur","Bai Jamjuree",system-ui,sans-serif;
+  --font-num:"Tektur","Bai Jamjuree",system-ui,sans-serif;
+  --card-radius:0px; --radius:0px; --tint:20%; --card-accent:5px;
+  --card-border:0 solid transparent; --shadow:none; --shadow-hi:none;
+  --display-tt:uppercase; --display-ls:.02em; --display-w:800;
+  --vh-col:1000px;                          /* the page's column: the ground's pieces stop where it starts */
+  --vh-cut:16px;                            /* a heading tab's cut end */
+  --vh-ch:8px;                              /* a button's cut corner */
+  --vh-echo:var(--vh-ink);                 /* a panel's outline echo */
+  --vh-s:min(100vh, 1300px);                /* the margins' pictures: 1000 of their units, the window's height at most 1300px */
+  /* three chevrons pointing right, as a mask (painted in whatever colour sits under it) */
+  --vh-chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 12'%3E%3Cpath d='M0 0h3.6l6 6-6 6H0l6-6zM10 0h3.6l6 6-6 6H10l6-6zM20 0h3.6l6 6-6 6H20l6-6z'/%3E%3C/svg%3E");
+  /* the same in the signal colour, pointing right and left (for backgrounds, where a mask can't go) */
+  --vh-chevr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 12'%3E%3Cpath fill='%23e0262b' d='M0 0h3.6l6 6-6 6H0l6-6zM10 0h3.6l6 6-6 6H10l6-6zM20 0h3.6l6 6-6 6H20l6-6z'/%3E%3C/svg%3E");
+  --vh-chevl:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 12'%3E%3Cpath fill='%23e0262b' transform='matrix(-1 0 0 1 30 0)' d='M0 0h3.6l6 6-6 6H0l6-6zM10 0h3.6l6 6-6 6H10l6-6zM20 0h3.6l6 6-6 6H20l6-6z'/%3E%3C/svg%3E");
+  /* a barcode, as a mask */
+  --vh-bar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 12' preserveAspectRatio='none'%3E%3Cpath d='M0 0h2v12H0zM3.4 0h1v12h-1zM6 0h3v12H6zM10.4 0h1v12h-1zM13 0h1v12h-1zM15.6 0h2.6v12h-2.6zM19.6 0h1v12h-1zM22.4 0h3v12h-3zM27 0h1v12h-1zM29.4 0h1.6v12h-1.6zM32.6 0h1v12h-1zM35 0h3v12h-3zM39.4 0h1v12h-1zM42 0h1.4v12H42zM44.6 0h1.4v12h-1.4z'/%3E%3C/svg%3E");
+  --vh-l:none; --vh-r:none; --vh-strip:none;
+  --vh-ux:.707; --vh-uy:-.707;             /* the way up the page's bars (each page's own: the ground block below) */
+}
+[data-skin="vector"][data-mode="dark"]{
+  --vh-red:#ff6b1c; --vh-ink:#f2ecdf; --vh-paper:#0a1031; --vh-grey:#2a44a6; --vh-on-red:#0a1031; --vh-on-ink:#0a1031;
+  --bg:#142062;
+  --panel:#0a1031; --panel-2:#121b48; --line:#2d3c7e;
+  --text:#f2ecdf; --muted:#a6afd4; --accent:#ff7a2e; --accent-ink:#0a1031;
+  --tint:13%;
+  --vh-chevr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 12'%3E%3Cpath fill='%23ff6b1c' d='M0 0h3.6l6 6-6 6H0l6-6zM10 0h3.6l6 6-6 6H10l6-6zM20 0h3.6l6 6-6 6H20l6-6z'/%3E%3C/svg%3E");
+  --vh-chevl:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 12'%3E%3Cpath fill='%23ff6b1c' transform='matrix(-1 0 0 1 30 0)' d='M0 0h3.6l6 6-6 6H0l6-6zM10 0h3.6l6 6-6 6H10l6-6zM20 0h3.6l6 6-6 6H20l6-6z'/%3E%3C/svg%3E");
+}
+[data-skin="vector"] body{line-height:1.5;counter-reset:vhsec}
+[data-skin="vector"] ::selection{background:var(--vh-red);color:var(--vh-on-red)}
+
+/* ── the ground: a picture in each margin, 2000 of its units wide and tall, drawn at the window's height for 1000 of them
+      (no more than 1300px, so a tall window doesn't blow it up), anchored to the window's edge and its foot, and cut off
+      9px short of the column (where a panel's echo falls): a laptop sees the outer slice, an ultrawide nearly all of it, a
+      tall window the part above. Each page has its own (the block below). The timetable's column is wide, so there they
+      take a wide window. ── */
+[data-skin="vector"] body::before,[data-skin="vector"] body::after{content:"";position:fixed;top:0;bottom:0;z-index:-1;pointer-events:none;
+  width:calc(max(0px, (100% - var(--vh-col)) / 2) + 11px)}
+[data-skin="vector"] body::before{left:0;background:var(--vh-l) left bottom / calc(var(--vh-s) * 2) calc(var(--vh-s) * 2) no-repeat}
+[data-skin="vector"] body::after{right:0;background:var(--vh-r) right bottom / calc(var(--vh-s) * 2) calc(var(--vh-s) * 2) no-repeat}
+[data-skin="vector"][data-pg="timetable"]{--vh-col:1400px}
+@media (max-width:1639px){ [data-skin="vector"][data-pg="timetable"] body::before,[data-skin="vector"][data-pg="timetable"] body::after{display:none} }
+html.zen[data-skin="vector"] body::before,html.zen[data-skin="vector"] body::after,
+[data-skin="vector"][data-pg="hkmahjong"] body::before,[data-skin="vector"][data-pg="hkmahjong"] body::after{display:none}
+/* a narrow window: no margins to draw in, so the composition lies down as a strip across the top of the page */
+@media (max-width:1179px){
+  [data-skin="vector"] body::before,[data-skin="vector"][data-pg="timetable"] body::before{display:block;position:absolute;left:0;right:0;bottom:auto;width:auto;height:34px;
+    background:var(--vh-strip) left center / auto 100% repeat-x}
+  [data-skin="vector"] body::after{display:none}
+  :root[data-skin="vector"] .wrap{padding-top:52px}
+  html.zen[data-skin="vector"] body::before{display:none}
+  html.zen:root[data-skin="vector"] .wrap{padding-top:20px}
+}
+
+/* ⟪vh-ground⟫ written by tools/vector/gen.mjs (see the note at the top); the pictures are /images/vh/*.svg, also written by it */
+[data-skin="vector"][data-pg="home"]{--vh-l:url("/images/vh/home-l-light.svg?v=3");--vh-r:url("/images/vh/home-r-light.svg?v=3");--vh-strip:url("/images/vh/home-s-light.svg?v=3");--vh-ux:0.707;--vh-uy:-0.707}
+[data-skin="vector"][data-mode="dark"][data-pg="home"]{--vh-l:url("/images/vh/home-l-dark.svg?v=3");--vh-r:url("/images/vh/home-r-dark.svg?v=3");--vh-strip:url("/images/vh/home-s-dark.svg?v=3")}
+[data-skin="vector"][data-pg="timetable"]{--vh-l:url("/images/vh/timetable-l-light.svg?v=3");--vh-r:url("/images/vh/timetable-r-light.svg?v=3");--vh-strip:url("/images/vh/timetable-s-light.svg?v=3");--vh-ux:-0.500;--vh-uy:-0.866}
+[data-skin="vector"][data-mode="dark"][data-pg="timetable"]{--vh-l:url("/images/vh/timetable-l-dark.svg?v=3");--vh-r:url("/images/vh/timetable-r-dark.svg?v=3");--vh-strip:url("/images/vh/timetable-s-dark.svg?v=3")}
+[data-skin="vector"]:is([data-pg="games"],[data-pg="mahjong"]){--vh-l:url("/images/vh/games-l-light.svg?v=3");--vh-r:url("/images/vh/games-r-light.svg?v=3");--vh-strip:url("/images/vh/games-s-light.svg?v=3");--vh-ux:0.707;--vh-uy:-0.707}
+[data-skin="vector"][data-mode="dark"]:is([data-pg="games"],[data-pg="mahjong"]){--vh-l:url("/images/vh/games-l-dark.svg?v=3");--vh-r:url("/images/vh/games-r-dark.svg?v=3");--vh-strip:url("/images/vh/games-s-dark.svg?v=3")}
+[data-skin="vector"][data-pg="calendar"]{--vh-l:url("/images/vh/calendar-l-light.svg?v=3");--vh-r:url("/images/vh/calendar-r-light.svg?v=3");--vh-strip:url("/images/vh/calendar-s-light.svg?v=3");--vh-ux:-0.707;--vh-uy:-0.707}
+[data-skin="vector"][data-mode="dark"][data-pg="calendar"]{--vh-l:url("/images/vh/calendar-l-dark.svg?v=3");--vh-r:url("/images/vh/calendar-r-dark.svg?v=3");--vh-strip:url("/images/vh/calendar-s-dark.svg?v=3")}
+[data-skin="vector"]:is([data-pg="revision"],[data-pg="notes"]){--vh-l:url("/images/vh/revision-l-light.svg?v=3");--vh-r:url("/images/vh/revision-r-light.svg?v=3");--vh-strip:url("/images/vh/revision-s-light.svg?v=3");--vh-ux:0.500;--vh-uy:-0.866}
+[data-skin="vector"][data-mode="dark"]:is([data-pg="revision"],[data-pg="notes"]){--vh-l:url("/images/vh/revision-l-dark.svg?v=3");--vh-r:url("/images/vh/revision-r-dark.svg?v=3");--vh-strip:url("/images/vh/revision-s-dark.svg?v=3")}
+[data-skin="vector"][data-pg="free"]{--vh-l:url("/images/vh/free-l-light.svg?v=3");--vh-r:url("/images/vh/free-r-light.svg?v=3");--vh-strip:url("/images/vh/free-s-light.svg?v=3");--vh-ux:-0.500;--vh-uy:-0.866}
+[data-skin="vector"][data-mode="dark"][data-pg="free"]{--vh-l:url("/images/vh/free-l-dark.svg?v=3");--vh-r:url("/images/vh/free-r-dark.svg?v=3");--vh-strip:url("/images/vh/free-s-dark.svg?v=3")}
+[data-skin="vector"][data-pg="resources"]{--vh-l:url("/images/vh/resources-l-light.svg?v=3");--vh-r:url("/images/vh/resources-r-light.svg?v=3");--vh-strip:url("/images/vh/resources-s-light.svg?v=3");--vh-ux:-0.707;--vh-uy:-0.707}
+[data-skin="vector"][data-mode="dark"][data-pg="resources"]{--vh-l:url("/images/vh/resources-l-dark.svg?v=3");--vh-r:url("/images/vh/resources-r-dark.svg?v=3");--vh-strip:url("/images/vh/resources-s-dark.svg?v=3")}
+[data-skin="vector"]:is([data-pg="themes"],[data-pg="finder"]){--vh-l:url("/images/vh/themes-l-light.svg?v=3");--vh-r:url("/images/vh/themes-r-light.svg?v=3");--vh-strip:url("/images/vh/themes-s-light.svg?v=3");--vh-ux:0.707;--vh-uy:-0.707}
+[data-skin="vector"][data-mode="dark"]:is([data-pg="themes"],[data-pg="finder"]){--vh-l:url("/images/vh/themes-l-dark.svg?v=3");--vh-r:url("/images/vh/themes-r-dark.svg?v=3");--vh-strip:url("/images/vh/themes-s-dark.svg?v=3")}
+/* ⟪/vh-ground⟫ */
+
+/* ── the head of a page carries a label strip: its unit, its name (and in katakana), the angle, a code; a barcode at
+      the end. Each page's line here. ── */
+[data-skin="vector"][data-pg="home"]{--vh-code:"unit 01 \25B8  home \25B8  \30DB\30FC\30E0 \25B8  45\00B0 \25B8  msc/un-26"}
+[data-skin="vector"][data-pg="timetable"]{--vh-code:"unit 02 \25B8  timetable \25B8  \30BF\30A4\30E0\30C6\30FC\30D6\30EB \25B8  60\00B0 \25B8  msc/un-26"}
+[data-skin="vector"][data-pg="games"]{--vh-code:"unit 03 \25B8  games \25B8  \30B2\30FC\30E0 \25B8  45\00B0 \25B8  msc/un-26"}
+[data-skin="vector"][data-pg="calendar"]{--vh-code:"unit 04 \25B8  calendar \25B8  \30AB\30EC\30F3\30C0\30FC \25B8  45\00B0 \25B8  msc/un-26"}
+[data-skin="vector"][data-pg="revision"]{--vh-code:"unit 05 \25B8  revision \25B8  \30B9\30BF\30C7\30A3 \25B8  60\00B0 \25B8  msc/un-26"}
+[data-skin="vector"][data-pg="notes"]{--vh-code:"unit 05 \25B8  notes \25B8  \30CE\30FC\30C8 \25B8  60\00B0 \25B8  msc/un-26"}
+[data-skin="vector"][data-pg="free"]{--vh-code:"unit 06 \25B8  free periods \25B8  \30D5\30EA\30FC \25B8  60\00B0 \25B8  msc/un-26"}
+[data-skin="vector"][data-pg="resources"]{--vh-code:"unit 07 \25B8  resources \25B8  \30EA\30BD\30FC\30B9 \25B8  45\00B0 \25B8  msc/un-26"}
+[data-skin="vector"][data-pg="themes"]{--vh-code:"unit 08 \25B8  themes \25B8  \30C6\30FC\30DE \25B8  45\00B0 \25B8  msc/un-26"}
+[data-skin="vector"][data-pg="finder"]{--vh-code:"unit 09 \25B8  finder \25B8  \30D5\30A1\30A4\30F3\30C0\30FC \25B8  45\00B0 \25B8  msc/un-26"}
+[data-skin="vector"][data-pg="mahjong"]{--vh-code:"unit 10 \25B8  mahjong \25B8  \30DE\30FC\30B8\30E3\30F3 \25B8  45\00B0 \25B8  msc/un-26"}
+
+/* ── the head of a page: a flat sheet with a thin outline echo offset below and to its right (as the flyers' bars carry
+      outline copies of themselves), its label strip along the foot opening with a run of chevrons; the site's name a label
+      (a red block with chevrons cut out of it, then the name); the page's name in heavy squared capitals ── */
+:root[data-skin="vector"]:not([data-header="split"]) :is(.topbar,.hubbar,.pagehead){position:relative;background:var(--panel);border:0;border-radius:0;
+  box-shadow:7px 7px 0 -2px var(--bg),7px 7px 0 0 var(--vh-echo);padding-bottom:calc(var(--vh-hp,16px) + 22px);margin-bottom:24px}
+:root[data-skin="vector"]:not([data-header="split"]) .pagehead{--vh-hp:14px}
+:root[data-skin="vector"]:not([data-header="split"]) :is(.topbar,.hubbar,.pagehead)::after{content:var(--vh-code,"msc/un-26");position:absolute;left:0;right:0;bottom:0;height:20px;
+  display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 82px 0 52px;box-sizing:border-box;background:var(--vh-chevr) 12px center / 30px 10px no-repeat,var(--vh-ink);color:var(--vh-on-ink);
+  font:600 .59375rem/20px var(--font-display);letter-spacing:.22em;text-transform:uppercase;pointer-events:none}
+:root[data-skin="vector"]:not([data-header="split"]) :is(.topbar,.hubbar,.pagehead)::before{content:"";position:absolute;right:12px;bottom:4px;width:56px;height:12px;z-index:1;
+  background:var(--vh-on-ink);-webkit-mask:var(--vh-bar) center/100% 100% no-repeat;mask:var(--vh-bar) center/100% 100% no-repeat;pointer-events:none}
+[data-skin="vector"] :is(.eyebrow,.sitename){display:inline-flex;align-items:center;gap:9px;color:var(--text);
+  font:600 .6875rem/1 var(--font-display);letter-spacing:.2em;text-transform:uppercase}
+/* the site's mark: a red block with three chevrons cut out of it */
+[data-skin="vector"] :is(.eyebrow,.sitename)::before{content:"";flex:none;width:34px;height:14px;background:var(--vh-red);
+  -webkit-mask:var(--vh-chev) center/20px 8px no-repeat,linear-gradient(#000,#000);-webkit-mask-composite:xor;
+  mask:var(--vh-chev) center/20px 8px no-repeat,linear-gradient(#000,#000);mask-composite:exclude}
+[data-skin="vector"] .sitename:hover{color:var(--accent)}
+[data-skin="vector"] :is(.brand h1,.hubid h1,.pagehead h1){font-family:var(--font-display);font-weight:800;letter-spacing:.015em;line-height:1.02;text-transform:uppercase}
+[data-skin="vector"] .pagehead h1{font-size:clamp(1.75rem,4.4vw,2.75rem)}
+[data-skin="vector"] .hubid h1{font-size:clamp(1.5rem,5.4cqi,2.5rem)}
+[data-skin="vector"] :is(.hubsub,.brand>span,.pagelede){color:var(--muted)}
+
+/* Now: a red block; Next: an ink one; both cut at the top right corner */
+[data-skin="vector"] .nowcard{background:var(--vh-red);color:var(--vh-on-red);border:0;border-radius:0;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%)}
+[data-skin="vector"] .nowcard :is(.lbl,.meta,.count,.subj){color:var(--vh-on-red)}
+[data-skin="vector"] .nowcard .lbl{font:700 .6875rem/1.2 var(--font-display);letter-spacing:.18em;display:flex;align-items:center;gap:8px}
+[data-skin="vector"] .nowcard .lbl::after{content:"";width:22px;height:8px;background:currentColor;-webkit-mask:var(--vh-chev) center/contain no-repeat;mask:var(--vh-chev) center/contain no-repeat}
+[data-skin="vector"] .nowcard .subj{font-family:var(--font-display);font-weight:700;font-size:1.125rem;letter-spacing:.01em;line-height:1.2}
+[data-skin="vector"] .nowcard .meta{opacity:.92}
+[data-skin="vector"] .nowcard + .nowcard{background:var(--vh-ink);color:var(--vh-on-ink)}
+[data-skin="vector"] .nowcard + .nowcard :is(.lbl,.meta,.count,.subj){color:var(--vh-on-ink)}
+[data-skin="vector"] .nowcard + .nowcard .lbl::after{background:var(--vh-red)}
+[data-skin="vector"] a.nowcard:hover{box-shadow:inset 0 0 0 3px var(--vh-ink)}
+[data-skin="vector"] .nowcard + a.nowcard:hover{box-shadow:inset 0 0 0 3px var(--vh-red)}
+/* the progress bar: a hatch of 45 degree strokes filling a flat track */
+[data-skin="vector"] .prog{height:8px;border-radius:0;background:color-mix(in srgb,currentColor 22%,transparent)}
+[data-skin="vector"] .prog i{border-radius:0;background:repeating-linear-gradient(-45deg,currentColor 0 3px,transparent 3px 6px)}
+[data-skin="vector"] .progrow .count{color:inherit}
+[data-skin="vector"] .hubnow{height:auto;min-height:5rem}
+@container hubbar (max-width:26em){ [data-skin="vector"] .hubnow.pair{background:var(--vh-red);color:var(--vh-on-red);border:0;border-radius:0}
+  [data-skin="vector"] .hubnow.pair .nowcard{background:none;color:var(--vh-on-red);clip-path:none} [data-skin="vector"] .hubnow.pair .nowcard :is(.lbl,.meta,.subj){color:var(--vh-on-red)} }
+
+/* ── sections: numbered, in order down the page; the heading an ink tab cut at 60 degrees (its end leans back the
+      tab's height over ~0.58 of it), the number on red in front, a run of five red chevrons after it ── */
+[data-skin="vector"] :is(.sechd,.cathd,.forum h2,.tfh){display:flex;align-items:center;gap:0;width:fit-content;max-width:100%;box-sizing:border-box;
+  font:700 .8125rem/1 var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--vh-on-ink);padding:7px 0 7px 10px;
+  background:linear-gradient(to top left,transparent 50%,var(--vh-ink) calc(50% + .5px)) calc(100% - 58px) 0 / var(--vh-cut) 100% no-repeat,
+    linear-gradient(var(--vh-ink),var(--vh-ink)) 0 0 / calc(100% - 58px - var(--vh-cut)) 100% no-repeat}
+[data-skin="vector"] :is(.sechd,.cathd,.forum h2,.tfh)::before{counter-increment:vhsec;content:counter(vhsec,decimal-leading-zero);flex:none;
+  margin:-7px 10px -7px -10px;padding:7px 7px;background:var(--vh-red);color:var(--vh-on-red);letter-spacing:.06em}
+[data-skin="vector"] :is(.sechd,.cathd,.forum h2,.tfh)::after{content:"";flex:none;width:50px;height:12px;margin-left:calc(10px + var(--vh-cut) + 8px);
+  background:var(--vh-red);-webkit-mask:var(--vh-chev) 0 0/30px 12px repeat-x;mask:var(--vh-chev) 0 0/30px 12px repeat-x}
+[data-skin="vector"] .gsec .cathd{margin:0}
+[data-skin="vector"] .forum{border-top:0;padding-top:0}
+/* the Theme finder's first heading is its own choice of order: the picker sits in the tab, in the tab's colours */
+[data-skin="vector"] .tfsort{color:var(--vh-on-ink);font:inherit;letter-spacing:inherit;text-transform:inherit;padding-right:1.1em;background-color:transparent}
+[data-skin="vector"] .tfsort option{text-transform:none;letter-spacing:normal}
+
+/* ── panels are flat sheets cut at the bottom left corner, each with a thin outline echo offset below and to its right
+      (cut the same way); Home's, the games' and the subjects' carry a small number. Under the pointer the sheet goes to
+      ink, the echo to the signal colour, and the number gives way to a run of chevrons. ── */
+[data-skin="vector"] :is(.qtiles,.gamegrid,.hubtoday,.lbbgrid,.tfgrid,.tfstrip){counter-reset:vhtile}
+:root[data-skin="vector"] :is(.qtile,.gamecard,.subjcard,.tday,.lbbcard,.tfcard){position:relative;background:var(--panel);border:0;border-radius:0;
+  box-shadow:5px 5px 0 -1.5px var(--bg),5px 5px 0 0 var(--vh-echo);clip-path:polygon(0 0,100% 0,100% 5px,calc(100% + 5px) 5px,calc(100% + 5px) calc(100% + 5px),17px calc(100% + 5px),0 calc(100% - 12px));
+  transition:none;counter-increment:vhtile}
+:root[data-skin="vector"] :is(.qtile,.gamecard,.subjcard,.tday,.lbbcard,.tfcard):hover{transform:none;background:var(--vh-ink);color:var(--vh-on-ink);--vh-echo:var(--vh-red)}
+:root[data-skin="vector"] :is(.qtile,.gamecard,.subjcard,.tday,.lbbcard):hover :is(.tname,h2,h3,p,small,.tdname,.tdstat,.sub,.gsub,.lbbt,.w,.v,i){color:var(--vh-on-ink)}
+:root[data-skin="vector"] :is(.qtile,.gamecard,.subjcard):focus-visible{outline:3px solid var(--vh-red);outline-offset:-6px}
+:root[data-skin="vector"] :is(.qtile,.gamecard,.subjcard)::before{content:counter(vhtile,decimal-leading-zero);position:absolute;top:9px;right:11px;z-index:1;
+  font:600 .5625rem/1 var(--font-display);letter-spacing:.14em;color:var(--muted);pointer-events:none}
+:root[data-skin="vector"] :is(.qtile,.gamecard,.subjcard):hover::before{content:"";top:10px;right:10px;width:30px;height:11px;background:var(--vh-chevr) center/contain no-repeat}
+:root[data-skin="vector"] :is(.qtile:has(.tilepill),.gamecard:has(.tag,.newbanner))::before{display:none}
+[data-skin="vector"] .qtiles{gap:10px}
+[data-skin="vector"] .qtile .tname{font:700 .875rem/1.15 var(--font-display);letter-spacing:.06em;text-transform:uppercase}
+/* a phone's tiles are narrow: the names smaller and closer, and never broken inside a word */
+@media (max-width:560px){
+  [data-skin="vector"] .qtile .tname{font-size:.6875rem;letter-spacing:.01em;overflow-wrap:normal;word-break:normal;hyphens:manual}
+  :root[data-skin="vector"] .qtile::before{top:6px;right:7px}
+}
+[data-skin="vector"] .qtile .ico,[data-skin="vector"] .gamecard .ico{transition:none}
+[data-skin="vector"] :is(.qtile,.gamecard):hover .ico{transform:none}
+[data-skin="vector"] .tdname{font-family:var(--font-display);font-weight:700;letter-spacing:.02em}
+[data-skin="vector"] .tdstat{color:var(--accent);font-weight:600}
+[data-skin="vector"] :is(.newpill,.gamecard .tag,.gamecard .newbanner,.tilepill){border-radius:0;border:0;background:var(--vh-red);color:var(--vh-on-red);
+  font-family:var(--font-display);font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+[data-skin="vector"] .newsdot{border-radius:0;width:8px;height:8px;background:var(--vh-red)}
+[data-skin="vector"] .tfcard[aria-current="true"]{--vh-echo:var(--vh-red);background:var(--vh-red);color:var(--vh-on-red)}
+[data-skin="vector"] .tfnm{font-family:var(--font-display);font-weight:700;letter-spacing:.04em}
+[data-skin="vector"] .tftag{border-radius:0}
+[data-skin="vector"] .tftag.on{background:var(--vh-ink);border-color:var(--vh-ink);color:var(--vh-on-ink)}
+/* the rule over Home's foot: ink, a red length at its start */
+[data-skin="vector"] .hubfoot{position:relative;border-top:3px solid var(--vh-ink);border-image:linear-gradient(90deg,var(--vh-red) 0 64px,var(--vh-ink) 64px) 1}
+[data-skin="vector"] :is(.hubfoot,.pfoot)::before{content:"";position:absolute;right:-2px;top:-8.5px;width:12px;height:14px;background:var(--vh-ink);clip-path:polygon(0 0,100% 50%,0 100%,0 75%,55% 50%,0 25%);pointer-events:none}
+[data-skin="vector"] .pfoot{position:relative}
+
+/* ── the poll: a block like the head, its top an ink label strip (the chip or the tabs, the time left) ── */
+[data-skin="vector"] .pollwrap{margin-top:16px}
+[data-skin="vector"] .pcard{overflow:visible;background:var(--panel);border:0;border-radius:0;box-shadow:7px 7px 0 -2px var(--bg),7px 7px 0 0 var(--vh-echo)}
+[data-skin="vector"] .pollwrap{margin-bottom:24px}
+[data-skin="vector"] .pcard .phead{margin:-20px -22px 16px;padding:8px 22px;min-height:38px;background:var(--vh-ink);color:var(--vh-on-ink)}
+@media (max-width:560px){ [data-skin="vector"] .pcard .phead{margin:-16px -15px 14px;padding:8px 15px} }
+[data-skin="vector"] .pcard.pmin .phead{margin-bottom:10px}
+[data-skin="vector"] .pcard .phead :is(.pwhen,.pcount,.pwhen b){color:var(--vh-on-ink)}
+[data-skin="vector"] .pchip{border-radius:0;background:none;color:var(--vh-on-ink);padding:0;font-family:var(--font-display);font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+[data-skin="vector"] .pchip::before{width:14px;height:8px;border-radius:0;background:var(--vh-red);box-shadow:none;animation:none;
+  -webkit-mask:var(--vh-chev) left center/auto 100% no-repeat;mask:var(--vh-chev) left center/auto 100% no-repeat}
+[data-skin="vector"] .pminbtn{border-radius:0;border:1.5px solid color-mix(in srgb,var(--vh-on-ink) 55%,transparent);background:none;color:var(--vh-on-ink)}
+[data-skin="vector"] .pminbtn:hover{background:var(--vh-red);color:var(--vh-on-red);border-color:var(--vh-red)}
+[data-skin="vector"] .ptabs{border-radius:0;padding:0;gap:0;background:none;border:1.5px solid color-mix(in srgb,var(--vh-on-ink) 55%,transparent)}
+[data-skin="vector"] .ptab{border-radius:0;color:var(--vh-on-ink);font-family:var(--font-display);letter-spacing:.12em;text-transform:uppercase;font-size:.6875rem}
+[data-skin="vector"] .ptab:hover{color:var(--vh-on-ink);background:color-mix(in srgb,var(--vh-on-ink) 16%,transparent)}
+[data-skin="vector"] .ptab[aria-selected="true"]{background:var(--vh-red);color:var(--vh-on-red);box-shadow:none}
+[data-skin="vector"] .pnew{border-radius:0;background:var(--vh-on-ink);color:var(--vh-ink);font-family:var(--font-display);letter-spacing:.1em;text-transform:uppercase}
+[data-skin="vector"] .pq{font-family:var(--font-display);font-weight:800;text-transform:uppercase;letter-spacing:.01em;font-size:clamp(1.5rem,3.6vw,2.375rem);line-height:1.05}
+[data-skin="vector"] .pbar{border-radius:0;border:0;background:var(--panel-2)}
+[data-skin="vector"] .pfill{border-radius:0;background:color-mix(in srgb,var(--vh-ink) 24%,transparent)}
+[data-skin="vector"] .pbar:nth-child(1) .pfill{background:var(--vh-red)}
+[data-skin="vector"] .plock span{border-radius:0;border:2px solid var(--vh-ink);background:var(--panel);box-shadow:none}
+[data-skin="vector"] .pfoot{border-top:2px solid var(--vh-ink)}
+[data-skin="vector"] .pwin{border-radius:0;border:0;background:var(--panel-2);box-shadow:inset 6px 0 0 var(--vh-red)}
+
+/* ── buttons, tabs and fields: square, a 2px ink edge, cut at the bottom right corner (the cut drawn back in along its
+      edge). Ink under the pointer; the one that matters red. ── */
+:root[data-skin="vector"] :is(.btn,.popt,.lbopen,.arrowbtn,.arrowbtn2,.shelfbtn,.modes button,.dayswitch button,.fyears button,.fweeks button,.fyear,
+  .yeartab,.diffpill,.gwdiff,.glbtab,.tmode,.mjcp):not(.gateskip){--vh-bd:var(--vh-ink);border-radius:0;border:2px solid var(--vh-bd);background-color:var(--panel);color:var(--text);box-shadow:none;
+  background-image:linear-gradient(to top left,transparent 50%,var(--vh-bd) 50% calc(50% + 2.2px),transparent calc(50% + 2.2px));
+  background-position:right bottom;background-size:var(--vh-ch) var(--vh-ch);background-repeat:no-repeat;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - var(--vh-ch)),calc(100% - var(--vh-ch)) 100%,0 100%);font-weight:600;transition:none}
+:root[data-skin="vector"] :is(.btn,.popt,.lbopen,.arrowbtn,.arrowbtn2,.shelfbtn,.modes button,.dayswitch button,.fyears button,.fweeks button,.fyear,
+  .yeartab,.diffpill,.gwdiff,.glbtab,.tmode,.mjcp):not(.gateskip):hover{background-color:var(--vh-ink);color:var(--vh-on-ink)}
+/* under the pointer a button with words on it becomes a solid tag pointed like an arrow (its ends lose only the corners'
+   few pixels, never the words) */
+:root[data-skin="vector"] :is(.btn,.popt,.lbopen,.yeartab,.tmode):not(.icon,.gateskip):hover{background-image:none;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%)}
+:root[data-skin="vector"] :is(.yeartab,.diffpill,.gwdiff,.glbtab,.tmode,.mjcp)[aria-pressed="true"],
+:root[data-skin="vector"] :is(.btn.primary,.popt[aria-checked="true"]){--vh-bd:var(--vh-red);background-color:var(--vh-red);color:var(--vh-on-red)}
+:root[data-skin="vector"] :is(.btn.primary,.popt[aria-checked="true"]):hover{--vh-bd:var(--vh-ink);background-color:var(--vh-ink);color:var(--vh-on-ink)}
+:root[data-skin="vector"] :is(.modes button,.dayswitch button,.fyears button,.fweeks button,.fyear)[aria-pressed="true"]{background-color:var(--vh-ink);color:var(--vh-on-ink)}
+:root[data-skin="vector"] :is(.btn,.popt,.lbopen,.arrowbtn,.arrowbtn2,.shelfbtn,.modes button,.dayswitch button,.yeartab,.tmode):focus-visible{outline:2px solid var(--vh-red);outline-offset:-6px}
+:root[data-skin="vector"] .btn:active{transform:translateY(1px)}
+:root[data-skin="vector"] .btn.danger{color:var(--accent)}
+:root[data-skin="vector"] .btn.danger:hover{color:var(--vh-on-ink)}
+:root[data-skin="vector"] :is(.fnew textarea,.freplybox textarea,.emailrow,.gatepass,.idrow,.pad,.pin){border-radius:0;border:2px solid var(--vh-ink);background-color:var(--panel)}
+:root[data-skin="vector"] :is(.fnew textarea,.freplybox textarea,.gatepass,.pad,.pin):focus{outline:0;border-color:var(--vh-ink);box-shadow:inset 0 -4px 0 var(--vh-red)}
+:root[data-skin="vector"] .idrow{border-width:2px;opacity:1}
+:root[data-skin="vector"] .fpost{background:var(--panel);border:0;border-radius:0;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
+:root[data-skin="vector"] .fpost.freply{background:var(--panel-2);box-shadow:inset 4px 0 0 var(--vh-ink)}
+:root[data-skin="vector"] :is(.rx,.rxadd){border-radius:0}
+[data-skin="vector"] .rx.mine{border-color:var(--vh-red);background:color-mix(in srgb,var(--vh-red) 14%,var(--panel))}
+[data-skin="vector"] .rx.mine b{color:var(--text)}
+[data-skin="vector"] .tsw{border-radius:0;border:0;background:var(--panel-2)}
+[data-skin="vector"] .tsw[aria-checked="true"] i{background:var(--vh-red)}
+
+/* ── dialogs: a block, its head an ink label strip ── */
+[data-skin="vector"] :is(dialog,.newsdlg,.gatecard){border:0;border-radius:0;box-shadow:10px 10px 0 var(--vh-red);background:var(--panel)}
+[data-skin="vector"] .sheet{border:0;border-top:8px solid var(--vh-ink);border-radius:0;background:var(--panel)}
+:root[data-skin="vector"] :is(.dlg-h,.newshead){background:var(--vh-ink);color:var(--vh-on-ink);border-bottom:0}
+:root[data-skin="vector"] :is(.dlg-h h2,.newshead h2,.sheethd h2){font-family:var(--font-display);font-size:1.125rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+:root[data-skin="vector"] :is(.dlg-h h2,.newshead h2){color:var(--vh-on-ink)}
+:root[data-skin="vector"] :is(.dlg-h h2,.newshead h2)::after{content:"";display:inline-block;width:26px;height:10px;margin-left:12px;vertical-align:.08em;background:var(--vh-red);
+  -webkit-mask:var(--vh-chev) center/contain no-repeat;mask:var(--vh-chev) center/contain no-repeat}
+:root[data-skin="vector"] :is(.dlg-h,.newshead) .btn{--vh-bd:var(--vh-on-ink);background-color:transparent;color:var(--vh-on-ink)}
+:root[data-skin="vector"] :is(.dlg-h,.newshead) .btn:hover{--vh-bd:var(--vh-red);background-color:var(--vh-red);color:var(--vh-on-red)}
+:root[data-skin="vector"] .dlg-f{border-top:2px solid var(--vh-ink)}
+/* the Theme finder's preview has its own head: the same strip */
+:root[data-skin="vector"] .tfpvhead{background:var(--vh-ink);color:var(--vh-on-ink);border-bottom:0}
+:root[data-skin="vector"] .tfpvhead :is(h2,.tfpvcount){color:var(--vh-on-ink)}
+:root[data-skin="vector"] .tfpvhead .btn{--vh-bd:var(--vh-on-ink);background-color:transparent;color:var(--vh-on-ink)}
+:root[data-skin="vector"] .tfpvhead .btn:hover{--vh-bd:var(--vh-red);background-color:var(--vh-red);color:var(--vh-on-red)}
+:root[data-skin="vector"] .tfprev{border:0;border-radius:0;box-shadow:10px 10px 0 var(--vh-red)}
+:root[data-skin="vector"] :is(.field>label,.tbhead span,.ttday b,.adv>summary){font-family:var(--font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--text);font-size:.6875rem;font-weight:700}
+:root[data-skin="vector"] :is(.skinbtn,.rxpick,.origtile,.origtile i){border-radius:0}
+:root[data-skin="vector"] .skinbtn{border-color:var(--line)}
+:root[data-skin="vector"] .skinbtn[aria-pressed="true"]{border-color:var(--vh-ink);box-shadow:0 0 0 2px var(--vh-ink)}
+
+/* ── games ── */
+[data-skin="vector"] :is(.gamecard h2,.game h2,.tile .tname){font-family:var(--font-display);font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-size:.875rem}
+[data-skin="vector"] .stage{border:0;border-radius:0;box-shadow:none;background:var(--panel)}
+[data-skin="vector"] .lbbt{font-family:var(--font-display);letter-spacing:.14em}
+/* a leaderboard's score gives way (cut short) rather than push a phone's page wider than the screen: a page that changes
+   width as it arrives also cuts the page change short */
+[data-skin="vector"] .lbbr .v{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ── the timetable: flat planes of the subject's colour with its bar down the left, each cut at the top right; the
+      room an ink chip; the day's name in capitals over a heavy rule, today on a red tab; the class that's on stands out
+      of the grid on a flat ink block offset below and to its right, with chevrons in its corner ── */
+[data-skin="vector"] .dayhead{text-align:left;padding:4px 0 8px}
+[data-skin="vector"] .dayhead .dow{font:800 1rem/1.1 var(--font-display);letter-spacing:.06em;text-transform:uppercase}
+[data-skin="vector"] .dayhead .rule{height:4px;border-radius:0;opacity:1;background:var(--vh-ink);margin-top:6px}
+[data-skin="vector"] :is(.dayhead.today,.dayhead.focus) .dow{display:inline-block;color:var(--vh-on-red);
+  background:linear-gradient(to top left,transparent 50%,var(--vh-red) calc(50% + .5px)) right 0 top 0 / 14px 100% no-repeat,linear-gradient(var(--vh-red),var(--vh-red)) 0 0 / calc(100% - 14px) 100% no-repeat;
+  padding:3px 22px 3px 7px}
+[data-skin="vector"] :is(.dayhead.today,.dayhead.focus) .rule{height:4px;background:var(--vh-red);margin-top:4px}
+[data-skin="vector"] .dayhead:hover .dow{color:var(--accent)}
+[data-skin="vector"] :is(.dayhead.today,.dayhead.focus):hover .dow{color:var(--vh-on-red)}
+[data-skin="vector"] .lesson{border:0;border-left:var(--card-accent) solid var(--c,var(--accent));border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--c) var(--tint),var(--panel));
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}
+[data-skin="vector"] .lesson:hover{box-shadow:inset 0 0 0 2px var(--vh-ink)}
+[data-skin="vector"] .lesson .s{font-family:var(--font-display);font-weight:700;letter-spacing:.01em;font-size:.875rem}
+[data-skin="vector"] .lesson .r{display:block;width:fit-content;max-width:100%;margin:2px 0 1px;padding:1px 4px 0;background:var(--vh-ink);color:var(--vh-on-ink);opacity:1;
+  font-weight:600;letter-spacing:.08em;line-height:1.2}
+[data-skin="vector"] .lesson.current{outline:0;clip-path:none;box-shadow:4px 4px 0 var(--vh-ink),inset 0 0 0 2px var(--vh-ink)}
+[data-skin="vector"] .lesson.current::after{content:"";position:absolute;right:7px;top:8px;width:22px;height:9px;background:var(--vh-red);
+  -webkit-mask:var(--vh-chev) center/contain no-repeat;mask:var(--vh-chev) center/contain no-repeat}
+[data-skin="vector"] .breakbar{background:var(--panel-2);border:0;border-radius:0;opacity:1;color:var(--muted);letter-spacing:.12em}
+[data-skin="vector"] .breakbar span{font-family:var(--font-display);font-weight:700;color:var(--text)}
+[data-skin="vector"] .breakbar em{opacity:1}
+[data-skin="vector"] .breakbar.assembly{box-shadow:inset 4px 0 0 var(--vh-ink)}
+[data-skin="vector"] .weeklabel{font:800 1.125rem/1 var(--font-display);letter-spacing:.08em;text-transform:uppercase}
+[data-skin="vector"] .tmark{opacity:1}
+html.nooutline[data-skin="vector"] .lesson{background:var(--panel)!important}
+html[data-contrast="high"][data-skin="vector"] .lesson{box-shadow:inset 0 0 0 2px var(--vh-ink)}
+/* the week's switch on a strip: a band either side of it, cut towards the week, with two runs of chevrons pointing in */
+[data-skin="vector"] .weekswitch{gap:10px}
+[data-skin="vector"] .weekswitch::before,[data-skin="vector"] .weekswitch::after{content:"";flex:1 1 0;max-width:460px;height:14px;align-self:center}
+[data-skin="vector"] .weekswitch::before{order:-1;background:var(--vh-chevr) right 0 center / 30px 12px no-repeat,var(--vh-chevr) right 22px center / 30px 12px no-repeat,
+  linear-gradient(to top left,transparent 50%,var(--vh-ink) calc(50% + .5px)) calc(100% - 64px) 0 / 8px 100% no-repeat,
+  linear-gradient(var(--vh-ink),var(--vh-ink)) 0 0 / calc(100% - 72px) 100% no-repeat}
+[data-skin="vector"] .weekswitch::after{order:9;background:var(--vh-chevl) left 0 center / 30px 12px no-repeat,var(--vh-chevl) left 22px center / 30px 12px no-repeat,
+  linear-gradient(to bottom right,transparent 50%,var(--vh-ink) calc(50% + .5px)) 64px 0 / 8px 100% no-repeat,
+  linear-gradient(var(--vh-ink),var(--vh-ink)) right 0 top 0 / calc(100% - 72px) 100% no-repeat}
+
+/* ── the other pages' own parts ── */
+[data-skin="vector"] :is(.day,.card,.fpanel,.fc,.chip){border-radius:0}
+[data-skin="vector"] .ldspin,[data-skin="vector"] .ldinline::before{border-color:color-mix(in srgb,var(--text) 14%,transparent);border-top-color:var(--vh-red)}
+[data-skin="vector"] .fc.free{border:2px solid var(--vh-ink);background:var(--panel)}
+[data-skin="vector"] .fc.all{border:2px solid var(--vh-ink);background:var(--vh-red);color:var(--vh-on-red)}
+[data-skin="vector"] .fc.now{box-shadow:inset 0 -5px 0 var(--vh-red)}
+[data-skin="vector"] .fh.today{color:var(--accent)}
+[data-skin="vector"] .fpanel{border:0;border-radius:0;box-shadow:7px 7px 0 -2px var(--bg),7px 7px 0 0 var(--vh-echo)}
+[data-skin="vector"] :is(.fpp,.fchip){border-radius:0}
+[data-skin="vector"] .fpp[aria-pressed="true"]{border-color:var(--vh-ink);background:color-mix(in srgb,var(--vh-red) 14%,var(--panel))}
+[data-skin="vector"] .fpp[aria-pressed="true"] .t{color:var(--text)}
+[data-skin="vector"][data-pg="calendar"] .day{border:0;background:var(--panel)}
+[data-skin="vector"][data-pg="calendar"] .day:hover{background:var(--panel);box-shadow:inset 0 0 0 2px var(--vh-ink)}
+[data-skin="vector"][data-pg="calendar"] .day.out{opacity:.5}
+[data-skin="vector"][data-pg="calendar"] .day.today{box-shadow:inset 0 0 0 3px var(--vh-ink)}
+[data-skin="vector"][data-pg="calendar"] .day.today .dnum{display:inline-block;width:fit-content;color:var(--vh-on-red);background:var(--vh-red);padding:0 5px}
+[data-skin="vector"][data-pg="calendar"] .dow{color:var(--text);font-family:var(--font-display);letter-spacing:.14em;text-transform:uppercase;font-size:.6875rem}
+[data-skin="vector"][data-pg="calendar"] .tgwrap{border:0;border-radius:0}
+[data-skin="vector"][data-pg="calendar"] .card{border:0}
+[data-skin="vector"] .calbar h2{font-family:var(--font-display);text-transform:uppercase;font-weight:800;letter-spacing:.03em}
+[data-skin="vector"] .rvmode{border:2px solid var(--vh-ink);background:var(--panel);padding:0;gap:0}
+[data-skin="vector"] .rvmode button[aria-pressed="true"]{background:var(--vh-ink);color:var(--vh-on-ink);box-shadow:none}
+/* the pages' own pickers (Notes' subject, the calendar's view) */
+:root[data-skin="vector"] :is(.wrap select:not(.tfsort),#viewsel){border:2px solid var(--vh-ink);border-radius:0;background-color:var(--panel);color:var(--text)}
+[data-skin="vector"] .notesel{font-family:var(--font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--text);font-size:.6875rem}
+
+/* ── no rounding anywhere: flat cut shapes (a game in play keeps its own drawing); only what is meant to be round is ── */
+[data-skin="vector"] :not(.stage *,.jimmini *),
+[data-skin="vector"] :not(.stage *,.jimmini *)::before,
+[data-skin="vector"] :not(.stage *,.jimmini *)::after{border-radius:0!important}
+[data-skin="vector"] :is(.ldspin,.rvring,.rvring b,.rvdot,.mjdot,.dgcnav,.qtlives i,.rvlegend i){border-radius:50%!important}
+[data-skin="vector"] :is(.tsw i,.ldinline,.qttile.hint)::after,[data-skin="vector"] .ldinline::before{border-radius:50%!important}
+
+/* ── changing page (fx.js TR.vector): the page rides its margins' bars. It slides up and out along them (--vh-ux, --vh-uy:
+      the way up the left side's bars, each page's own, written by tools/vector/gen.mjs) and the next page comes up from
+      below along its own, fast, with a hard ease-out and never past its place; the margins stay where they are and
+      cross-fade. With a view transition (Chromium; theme.js opts in) fx.js vhReveal moves the browser's pictures of the two
+      pages and these rules only set the margins' cross-fade; otherwise the page itself moves, as here. Nothing leaves the
+      window sideways (no scroll bar for the moment). Reduce motion: a plain cross-fade. ── */
+html[data-skin="vector"]:is(.fx-out,.fx-enter),html[data-skin="vector"]:is(.fx-out,.fx-enter) body{overflow-x:clip}
+html[data-skin="vector"].fx-out .wrap{opacity:0;transform:translate(calc(var(--vh-ux) * 22vmax),calc(var(--vh-uy) * 22vmax));
+  transition:opacity .15s linear,transform .22s cubic-bezier(.4,0,.75,.35)}
+html[data-skin="vector"].fx-enter .wrap{animation:vhin .36s cubic-bezier(.16,1,.3,1) both,fxfade .18s cubic-bezier(.2,.6,.4,1) both}
+@keyframes vhin{from{transform:translate(calc(var(--vh-ux) * -33vmax),calc(var(--vh-uy) * -33vmax))}to{transform:none}}
+@media (prefers-reduced-motion:reduce){
+  html[data-skin="vector"].fx-out .wrap{transform:none;transition:opacity .12s ease}
+  html[data-skin="vector"].fx-enter .wrap{animation:fxfade .22s ease both}
+}
+html.vh-vt::view-transition-old(root),html.vh-vt::view-transition-new(root){animation-duration:.42s}

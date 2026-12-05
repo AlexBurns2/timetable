@@ -30,7 +30,7 @@ const set = (k, v) => {
 
 /* the version on the shared files this script loads itself (each theme's
    stylesheet in /skins, fx.js and its scenes); the pages carry the same one */
-const ASSET_V = '20261127n';
+const ASSET_V = '20261127o';
 
 /* Every theme, in the picker's order; `custom` last so it lands bottom-right.
    css:  its stylesheet, /skins/<css>.css (Plain, Classic and Glass are in theme.css)
@@ -75,8 +75,13 @@ const SKINS = [
   { id:'bauhaus',   name:'Bauhaus',   both:true, ic:'tile', is:'icons', css:'bauhaus', font:'family=Jost:wght@400;500;600;700;800' },
   { id:'destijl',   name:'De Stijl',  both:true, ic:'tile', is:'icons', css:'destijl', font:'family=Work+Sans:wght@400;500;600;800' },
   { id:'decon',     name:'Deconstructivism', both:true, ic:'accent', is:'icons', css:'decon', font:'family=Syne:wght@400;500;700;800' },
+  /* Vectorheart: late-90s techno flyers and game sleeves, flat: bundles of bars at 45/60 degrees, chevrons, rings, halftone,
+     panels cut at a corner with an outline echo (skins/vector.css; the margins' pictures from tools/vector/gen.mjs) */
+  { id:'vector',    name:'Vectorheart', mod:true, both:true, ic:'accent', is:'icons', css:'vector', font:'family=Tektur:wdth,wght@75..100,400..900&family=Bai+Jamjuree:ital,wght@0,400;0,500;0,600;0,700;1,400' },
   /* Surrealism: real landscapes with one unexplainable thing in each (skins/surreal.css, tools/surreal/render.py) */
   { id:'surreal',   name:'Surrealism', mod:true, both:true, only:'light', ic:'accent', is:'icons', css:'surreal', js:'surreal', font:'family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,300&family=IBM+Plex+Mono:wght@400;500' },
+  /* Acid Graphics: the rave flyer revived in 3D, one rendered chrome object a page on a smeared, grained field (skins/acid.css, tools/acid/) */
+  { id:'acid',      name:'Acid Graphics', mod:true, both:true, ic:'accent', is:'icons', css:'acid', font:'family=Anybody:wdth,wght@50..150,400..900' },
   /* Cities Collection: a digital postcard of one city each, all drawn by skins/cities.css (html[data-city]).
      city: its time zone, the locale its clock speaks, and its name as the city writes it. */
   { id:'sydney',    name:'Sydney',    both:true, ic:'accent', is:'icons', css:'cities', js:'cities', font:'family=Unbounded:wght@600;800',
@@ -262,6 +267,20 @@ const THUMBS = (() => {
       '<rect x="8" y="6" width="62" height="12" rx="3" fill="#160b26" fill-opacity=".86" stroke="#fff" stroke-opacity=".16" stroke-width=".6"/><rect x="8.8" y="17.3" width="60.4" height=".6" fill="#ff5fae"/>' +
       '<rect x="13" y="10.2" width="30" height="3.6" rx=".8" fill="url(#c)"/>' +
       [8, 41].map(x => '<rect x="' + x + '" y="23" width="29" height="17" rx="3" fill="#160b26" fill-opacity=".84" stroke="#fff" stroke-opacity=".14" stroke-width=".6"/><rect x="' + (x + 5) + '" y="28" width="6" height="6" rx="1.4" fill="#ff5fae"/>').join('')],
+    /* Acid Graphics: lilac with a band of acid green smeared down in streaks, a heart in black chrome with a wire round it
+       out to the right; rounded paper sheets outlined in ink, the head's sticker leading a rule to an arrowhead and its bottom edge dripping */
+    acid: ['#c4b3f7', '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bdf04a" stop-opacity="0"/><stop offset=".4" stop-color="#bdf04a"/><stop offset=".7" stop-color="#c8f27a" stop-opacity=".7"/><stop offset="1" stop-color="#bdf04a" stop-opacity="0"/></linearGradient>' +
+      '<radialGradient id="h" cx=".34" cy=".3" r=".8"><stop offset="0" stop-color="#6b6478"/><stop offset=".35" stop-color="#211c2b"/><stop offset=".8" stop-color="#0b0910"/><stop offset="1" stop-color="#3b3150"/></radialGradient></defs>' +
+      '<rect y="9" width="120" height="26" fill="url(#g)"/><g fill="#e9e3fd" fill-opacity=".45">' + [3, 11, 17, 28, 37, 49, 58, 66, 79, 86, 93, 104, 113].map((x, i) => '<rect x="' + x + '" y="' + (12 + i % 4 * 3) + '" width="' + (.5 + i % 3 * .4) + '" height="' + (22 + i % 5 * 4) + '"/>').join('') + '</g>' +
+      '<path d="M101 38.5C88.5 31 86.5 16.5 94.5 14.2C97.6 13.4 100.2 15.3 101 18.2C101.8 15.3 104.4 13.4 107.5 14.2C115.5 16.5 113.5 31 101 38.5Z" fill="url(#h)"/>' +
+      '<ellipse cx="94.6" cy="18.4" rx="2.6" ry="1.5" transform="rotate(-28 94.6 18.4)" fill="#fff" fill-opacity=".85"/><path d="M106.6 17.2Q109.6 19 109.7 23" fill="none" stroke="#c3f53c" stroke-width=".7" stroke-opacity=".8"/>' +
+      '<path d="M88 22.6L113.4 30.4M90.4 30.8L111.2 18.6" fill="none" stroke="#eceaf2" stroke-width=".55"/>' +
+      '<rect x="8" y="6" width="72" height="12" rx="2.6" fill="#f8f6fd" stroke="#0e0b14" stroke-width=".55"/><rect x="11" y="8.4" width="11" height="3" rx="1.5" fill="#c3f53c"/><path d="M24 9.9H66" stroke="#0e0b14" stroke-width=".4"/><path d="M66 8.9L68 9.9L66 10.9Z" fill="#0e0b14"/><rect x="11" y="12.6" width="42" height="3.2" fill="#0e0b14"/>' +
+      [[52, 1.6], [61, 2.6], [69, 1.2]].map(([x, l]) => '<path d="M' + (x - 1.6) + ' 18c.8 0 1 .4 1 1.2v' + l + 'a1.1 1.1 0 1 0 2.2 0v-' + l + 'c0-.8.2-1.2 1-1.2" fill="#f8f6fd" stroke="#0e0b14" stroke-width=".55"/>').join('') +
+      [8, 32.5, 57].map(x => '<rect x="' + x + '" y="24" width="21" height="16" rx="2.6" fill="#f8f6fd" stroke="#0e0b14" stroke-width=".55"/><rect x="' + (x + 3) + '" y="34.4" width="11" height="1.6" fill="#0e0b14"/>').join('')],
+    /* Vectorheart: the head a block pushed back at 45 degrees with its label strip, a numbered tab with chevrons, three tiles as blocks cut at
+       a corner; in the margin a red band and an ink rail out of the top corner and a machine of flat-shaded blocks at the foot, a ring */
+    vector: ['#e4e0d6', '<path d="M108 0H120L95 25V13Z" fill="#c9c4b8"/><path d="M124 4L96 32" stroke="#e0262b" stroke-width="7" stroke-linecap="round"/><path d="M126 14L102 38" stroke="#141414" stroke-width="4.4" stroke-linecap="round"/><path d="M118 34L106 46" stroke="#fbfaf6" stroke-width="3.2" stroke-linecap="butt"/><path d="M122 22L98 46" stroke="#141414" stroke-width="0.7" stroke-linecap="butt"/><circle cx="112" cy="28" r="1.3" fill="#fbfaf6"/><circle cx="109" cy="31" r="1.3" fill="#e0262b"/><path d="M100 4L102 6L100 8M103 4L105 6L103 8M106 4L108 6L106 8" fill="none" stroke="#141414" stroke-width="1.1"/><path d="M-2 12L5 5" stroke="#e0262b" stroke-width="3.4" stroke-linecap="round"/><path d="M-1 20L6 13" stroke="#141414" stroke-width="0.7" stroke-linecap="butt"/><circle cx="2" cy="40" r="5.2" fill="none" stroke="#141414" stroke-width="1"/><circle cx="2" cy="40" r="2.6" fill="none" stroke="#141414" stroke-width="1"/><circle cx="2" cy="40" r="1" fill="#e0262b"/><rect x="9.6" y="7.6" width="84" height="14" fill="none" stroke="#141414" stroke-width=".5"/><rect x="8" y="6" width="84" height="14" fill="#fbfaf6"/><rect x="8" y="17.6" width="84" height="2.4" fill="#141414"/><path d="M9.4 18.2L10.4 18.8L9.4 19.4M11 18.2L12 18.8L11 19.4" fill="none" stroke="#e0262b" stroke-width=".5"/><rect x="14" y="18.5" width="14" height=".6" fill="#fbfaf6"/><rect x="84" y="18.2" width="6" height="1.2" fill="#fbfaf6"/><rect x="12" y="8.4" width="4" height="1.8" fill="#e0262b"/><rect x="12" y="11.4" width="24" height="3.6" fill="#141414"/><path d="M58 8.4H85.6L88 10.8V15.2H58Z" fill="#e0262b"/><rect x="61" y="10.4" width="14" height="1.6" fill="#fbfaf6"/><rect x="8" y="23.6" width="3.4" height="3.4" fill="#e0262b"/><path d="M11.4 23.6H29L27 27H11.4Z" fill="#141414"/><path d="M30.6 23.8L32.2 25.3L30.6 26.8M33 23.8L34.6 25.3L33 26.8M35.4 23.8L37 25.3L35.4 26.8M37.8 23.8L39.4 25.3L37.8 26.8" fill="none" stroke="#e0262b" stroke-width=".9"/><path d="M9.2 31.2H33.2V44.2H11.8L9.2 41.6Z" fill="none" stroke="#141414" stroke-width=".45"/><path d="M8 30H32V43H10.6L8 40.4Z" fill="#fbfaf6"/><rect x="11" y="32.4" width="4" height="4" fill="none" stroke="#e0262b" stroke-width="1"/><rect x="11" y="39" width="11" height="1.4" fill="#141414"/><path d="M37.2 31.2H61.2V44.2H39.8L37.2 41.6Z" fill="none" stroke="#141414" stroke-width=".45"/><path d="M36 30H60V43H38.6L36 40.4Z" fill="#fbfaf6"/><rect x="39" y="32.4" width="4" height="4" fill="none" stroke="#e0262b" stroke-width="1"/><rect x="39" y="39" width="11" height="1.4" fill="#141414"/><path d="M65.2 31.2H89.2V44.2H67.8L65.2 41.6Z" fill="none" stroke="#141414" stroke-width=".45"/><path d="M64 30H88V43H66.6L64 40.4Z" fill="#fbfaf6"/><rect x="67" y="32.4" width="4" height="4" fill="none" stroke="#e0262b" stroke-width="1"/><rect x="67" y="39" width="11" height="1.4" fill="#141414"/>'],
     custom: ['#7ee8fa', '<defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5f6d"/><stop offset=".35" stop-color="#ffc371"/><stop offset=".68" stop-color="#7ee8fa"/><stop offset="1" stop-color="#a06cd5"/></linearGradient></defs><rect width="120" height="46" fill="url(#r)"/>' +
       '<g stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M34 13h52M34 23h52M34 33h52"/></g><g fill="#fff" stroke="#14121a" stroke-opacity=".35"><circle cx="50" cy="13" r="4.2"/><circle cx="74" cy="23" r="4.2"/><circle cx="42" cy="33" r="4.2"/></g>']
   };
@@ -527,6 +546,9 @@ const FAV = {
   surreal:   { shape:'square', ink:'#fff', bg(x, N){ const g = x.createLinearGradient(0, 0, 0, N); g.addColorStop(0, '#6f9fd0'); g.addColorStop(.55, '#dbe6ef'); g.addColorStop(.56, '#aebccb'); g.addColorStop(1, '#e8eef3');
                x.fillStyle = g; x.fillRect(0, 0, N, N); const o = x.createRadialGradient(N * .62, N * .24, 1, N * .66, N * .3, N * .2); o.addColorStop(0, '#fff'); o.addColorStop(.5, '#a9bdd0'); o.addColorStop(.56, '#56606c'); o.addColorStop(1, '#2a3038');
                x.fillStyle = o; x.beginPath(); x.arc(N * .68, N * .3, N * .18, 0, 7); x.fill(); } },
+  acid:      { shape:'square', ink:'#0e0b14', bg(x, N){ x.fillStyle = '#c4b3f7'; x.fillRect(0, 0, N, N);      // lilac, a band of acid green dragged down through it
+               const g = x.createLinearGradient(0, N * .3, 0, N * .78); g.addColorStop(0, 'rgba(195,245,60,0)'); g.addColorStop(.35, '#c3f53c'); g.addColorStop(1, 'rgba(195,245,60,0)');
+               x.fillStyle = g; x.fillRect(0, N * .3, N, N * .48); x.fillStyle = 'rgba(236,230,253,.5)'; [5, 13, 22, 37, 44, 51, 58].forEach((px, i) => x.fillRect(px, N * .3, 1 + i % 2, N * (.4 + i % 3 * .1))); } },
   synth:     { ink:'#fff', bg(x, N){ const g = x.createLinearGradient(0, 0, 0, N); g.addColorStop(0, '#1c0b30'); g.addColorStop(.6, '#5a1c5e'); g.addColorStop(1, '#c8406f');      // a dusk sky, the banded sun rising at the foot
                x.fillStyle = g; x.fillRect(0, 0, N, N); const s = x.createLinearGradient(0, N * .55, 0, N); s.addColorStop(0, '#ffd27a'); s.addColorStop(1, '#ff3f86');
                x.fillStyle = s; x.beginPath(); x.arc(N/2, N, N * .4, Math.PI, 0); x.fill(); x.save(); x.clip(); x.fillStyle = '#7a2160'; [N - 15, N - 9, N - 4].forEach((y, i) => x.fillRect(0, y, N, 1.5 + i)); x.restore(); } },      // (the gaps cut to the sun: they ran the whole width of the icon)
@@ -786,7 +808,7 @@ function paint(state){
   else root.classList.remove('xpmaxed');
   root.setAttribute('data-fx', fxOn() ? 'on' : 'off');
   /* (Windows XP: always, Animation on or off: its page change is an instant swap that only keeps the desktop from blinking) */
-  vtOptIn(((st.skin === 'y2k' || st.skin === 'aero' || st.skin === 'softclub') && fxOn()) || st.skin === 'xp');
+  vtOptIn(((st.skin === 'y2k' || st.skin === 'aero' || st.skin === 'softclub' || st.skin === 'paper' || st.skin === 'synth' || st.skin === 'vector') && fxOn()) || st.skin === 'xp');      /* (paper: Notebook's page turns over, fx.js ppTurn; synth: one scene dissolves into the next, fx.js pagereveal; vector: the page slides along the margins' bars, fx.js vhReveal) */
   const ic = iconsFor(st);
   root.setAttribute('data-tileicons', ic.colour);   // icons: a colour each (tile) or the theme's (accent)
   root.setAttribute('data-gameicons', ic.style);    // icons or emoji
@@ -1786,46 +1808,46 @@ const NEWS = [
     text:'Full Mahjong overhaul inspired by Lets Mahjong'},
   { id:'multiplayer', date:'2026-11-26', title:'Multiplayer overhaul', by:'mr burns & pugmeowla',
     text:'Multiplayer games now support direct peer to peer connection on the same WiFi network, with a Sydney based fallback. This means that multiplayer games should be up to 100 times faster than previously.' },
-  { id:'anticheat', date:'2026-11-25', title:'Anti-cheat update', by:'ryanfih',
+  { id:'anticheat', date:'2026-11-25', title:'Anti-cheat update', by:'ryanfish',
     text:'Snake, 2048 and Tetris scores now get checked before they go on the leaderboard. Bots can race on the new TAS boards instead.' },
   { id:'themes6', date:'2026-11-22', title:'Vaporwave splits into Synthwave', by:'mr burns',
     text:'Vaporwave has been separated into a new Synthwave theme. Both have been deslopified with real 3D models and lighting.' },
   { id:'themes5', date:'2026-11-21', title:'Theme finder and more new themes', by:'mr burns',
     text:'Themes have been moved to a new theme finder page. 10 unqiue new themes have been added including DORFic, Frutiger Eco, Deconstructivism, Coquette, Bauhaus and De Stijl. The Cities Collection includes Sydney, Tokyo, Hong Kong and Chongqing, with more coming soon.' },
-  { id:'reactavg', date:'2026-11-21', key:'game:react', tag:'Updated', title:'Reaction: the average of three', href:'games.html?play=react', by:'mr burns',
-    text:'Your time is now the average of three tries in a row, so one lucky click can’t top the board. The leaderboard has started again.' },
+  { id:'reactavg', date:'2026-11-21', key:'game:react', tag:'Updated', title:'Reaction time rebalance', href:'games.html?play=react', by:'mr burns',
+    text:'Your time is now the average of three tries in a row, so consistency is rewarded. The leaderboard has been wiped.' },
   { id:'reactfast', date:'2026-11-20', title:'Reaction time patch', href:'games.html?play=react', by:'mr burns',
     text:'The 60ms reaction time lower limit has been removed.' },
   { id:'yearboards', date:'2026-11-20', title:'Cohort leaderboards', by:'mr burns',
     text:'Leaderboards are separated into cohorts, and can be accessed with the drop down.' },
   { id:'whose', date:'2026-11-20', key:'game:whose', title:'Whose Timetable?', href:'games.html?play=whose', by:'mr burns',
-    text:'A new daily game: reveal a random classmate’s timetable period by period to guess who it is. Quartets has also become triplets with a palettable 3x3 grid.' },
+    text:'A new daily game: reveal a random classmate’s timetable period by period to guess who it is. Quartets has also become Triplets with a palettable 3x3 grid.' },
   { id:'study', date:'2026-11-19', title:'Study tracker', by:'mr burns',
     text:'On the revision page, you can now add timed tasks for each subject. Set a goal, and you will be reminded when the time is up.' },
   { id:'themes4', date:'2026-11-19', title:'Frutiger Aero', by:'mr burns',
-    text:'Frutiger Aero yams 12 o’clock... now available through the settings page. Dark mode hides another new theme.' },
+    text:'Frutiger Aero yams 12 o’clock... now available through the settings page. Dark mode hides another new theme. (:' },
   { id:'ghostlobbies', date:'2026-11-18', title:'No more ghost lobbies', by:'pugmeowla',
     text:'Public lobbies now close once everyone has left, even if someone’s device went to sleep or lost its connection. Empty lobbies drop off the list within a couple of minutes.' },
   { id:'themes3', date:'2026-11-17', title:'Gen X Soft Club', by:'mr burns',
     text:'Gen X Soft Club theme now available on the settings page for a moody 2000s aesthetic.' },
   { id:'themes2', date:'2026-11-14', title:'Themes overhaul', by:'mr burns',
-    text:'Nine themes have been rebuilt from the ground up, each with its own layout, transitions and backgrounds.' +
-         'Disable animations through the settings menu. New themes include: Skeuomorphism, Y2K Futurism, Vaporwave, Editorial, Art Deco and Maximalism.' +
+    text:'Nine themes have been rebuilt from the ground up, each with its own layout, transitions and backgrounds. ' +
+         'Disable animations through the settings menu. New themes include: Skeuomorphism, Y2K Futurism, Vaporwave, Editorial, Art Deco and Maximalism. ' +
          'Sci-fi is now Cyberpunk and Brutal is Neo Brutalism. Old themes are available in the settings page. Custom themes can now be shared as a code.' },
   { id:'favicons', date:'2026-11-12', title:'Dynamic favicons', by:'pugmeowla & mr burns',
     text:'Website favicon now dynamically update to match your selected theme.' },
   { id:'reactfix', date:'2026-11-12', title:'Reaction leaderboard fixed', by:'mr burns',
     text:'Reaction times under 80 ms were culled from the leaderboard to fix a bug.', href:'games.html?play=react' },
   { id:'qtdiff', date:'2026-11-12', key:'game:quartets', title:'How hard was today?', by:'mr burns',
-    text:'Quartets results now show how hard the day was for your year, group by group.', href:'games.html?play=quartets' },
+    text:'Quartets results now show roughly how hard the day was for your year, group by group.', href:'games.html?play=quartets' },
   { id:'quartets', date:'2026-11-10', key:'game:quartets', title:'Quartets', by:'mr burns',
     text:'A new daily puzzle: sort 16 people from your year into four groups of four.', href:'games.html?play=quartets' },
   { id:'multiplayer', date:'2026-11-10', title:'Multiplayer Tetris and Snake', by:'mr burns',
-    text:'Play Tetris Versus or Snake online against a friend.', href:'games.html?play=tetris' },
-  { id:'poll', date:'2026-11-09', title:'The weekly poll', by:'mr burns & pugmeowla',
-    text:'An anonymous question for your year every week, at the top of Home. Results on Friday at noon.', href:'home.html' },
+    text:'Play Tetris or Snake online with friends.', href:'games.html?play=tetris' },
+  { id:'poll', date:'2026-11-09', title:'Weekly polls', by:'mr burns & pugmeowla',
+    text:'Vote anonymously in a weekly poll. Every Friday, the winners are announced.', href:'home.html' },
   { id:'dgarchive', date:'2026-11-09', key:'game:dailyguess', title:'Daily Guess Who archive', by:'mr burns',
-    text:'Play past days from the calendar, and see how your year went each day.', href:'games.html?play=dailyguess' }
+    text:'Play previous games through the archive and see how your year went.', href:'games.html?play=dailyguess' }
 ];
 /* NEW tags that have no What's-new entry (the owner writes those): key and the day it came. Newest first. */
 const TAGS = [

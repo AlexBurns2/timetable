@@ -2789,6 +2789,131 @@ alter table poll add column if not exists tease text, add column if not exists t
 
 Until it's run (and for up to ten minutes after), the moderator page's "Fake question first" box stays off.
 
+## Weekly extras: a doodle or a bracket beside the poll (`api/_extra.js`)
+
+A week can have an extra on a tab beside the poll on Home: a **doodle** (one prompt, everyone draws, then judges pairs;
+the top three in each year are named on Friday) or a **bracket** (8 or 16 entries, a match or two each school day, the
+final on Friday). Set it per week in Games → Moderator → Polls, under "This week's extra".
+
+Run this in Supabase → SQL Editor. **Safe to run more than once**: it only creates what's missing. Nothing is dropped,
+and no existing table (the poll's included) is touched. Until it runs, Home is exactly as before and the planner says
+the tables are needed. The server looks for the tables every ten minutes, so allow up to ten minutes after running it.
+
+```sql
+-- Weekly extras (December 2026). Safe to run more than once: creates only what's missing; touches no existing table.
+create table if not exists weekly_extra (
+  week       date not null,                    -- the Monday it opens (the poll's week)
+  audience   text not null default 'all',      -- who it's for, as the poll: all, junior, senior, y12
+  kind       text not null,                    -- 'doodle' or 'bracket'
+  prompt     text not null,                    -- the doodle's prompt, or the bracket's question
+  entries    jsonb,                            -- the bracket's 8 or 16 entries, in seed order
+  time_limit int  not null default 0,          -- the doodle's drawing time in seconds (0: as long as you like)
+  created_by text not null,
+  created_at timestamptz not null default now(),
+  primary key (week, audience)
+);
+alter table weekly_extra drop constraint if exists weekly_extra_kind_check;
+alter table weekly_extra add constraint weekly_extra_kind_check check (kind in ('doodle','bracket'));
+alter table weekly_extra drop constraint if exists weekly_extra_audience_check;
+alter table weekly_extra add constraint weekly_extra_audience_check check (audience in ('all','junior','senior','y12'));
+
+create table if not exists doodle (
+  id         text primary key,
+  week       date not null,
+  audience   text not null default 'all',
+  scope      text not null,                    -- the artist's year ('11'), or 'senior:11' for a group's own prompt
+  email      text not null,                    -- the artist: shown only for the top three, and to moderators
+  strokes    jsonb not null,                   -- the drawing as strokes (never an image), 40 KB at most
+  status     text not null default 'ok',       -- ok, held (reported, waiting for a moderator), removed
+  cleared    boolean not null default false,   -- a moderator kept it: new reports don't hide it again
+  wins       int not null default 0,           -- head-to-head wins (a count, no names)
+  games      int not null default 0,           -- head-to-head appearances (a count, no names)
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (week, email)
+);
+create index if not exists doodle_week_scope_idx on doodle (week, scope, status);
+alter table doodle drop constraint if exists doodle_status_check;
+alter table doodle add constraint doodle_status_check check (status in ('ok','held','removed'));
+
+create table if not exists doodle_voter (      -- who has judged pairs, and how many: never which, never how
+  week  date not null,
+  email text not null,
+  votes int  not null default 0,
+  primary key (week, email)
+);
+create table if not exists doodle_report (     -- one report each; who reported isn't shown to anyone
+  doodle_id  text not null,
+  email      text not null,
+  created_at timestamptz not null default now(),
+  primary key (doodle_id, email)
+);
+create table if not exists bracket_tally (     -- counts only
+  week     date not null,
+  audience text not null default 'all',
+  match_no int  not null,
+  side     int  not null,                       -- 0: the upper entry, 1: the lower
+  votes    int  not null default 0,
+  primary key (week, audience, match_no, side)
+);
+create table if not exists bracket_voter (     -- just to stop a second vote on a match; nothing about the side
+  week     date not null,
+  email    text not null,
+  match_no int  not null,
+  primary key (week, email, match_no)
+);
+alter table weekly_extra  enable row level security;
+alter table doodle        enable row level security;
+alter table doodle_voter  enable row level security;
+alter table doodle_report enable row level security;
+alter table bracket_tally enable row level security;
+alter table bracket_voter enable row level security;
+
+-- judging pairs: first how many this person has judged (capped), then, separately and with no name, the counts
+create or replace function doodle_count(p_week date, p_email text, p_n int, p_max int)
+returns int language plpgsql security definer set search_path = public as $
+declare had int; ok int;
+begin
+  insert into doodle_voter (week, email, votes) values (p_week, p_email, 0) on conflict (week, email) do nothing;
+  select votes into had from doodle_voter where week = p_week and email = p_email for update;
+  ok := case when p_n < 0 then greatest(p_n, -had) else greatest(0, least(p_n, p_max - had)) end;
+  update doodle_voter set votes = votes + ok where week = p_week and email = p_email;
+  return ok;
+end $;
+create or replace function doodle_bump(p_win text[], p_lose text[])
+returns void language sql security definer set search_path = public as $
+  update doodle d set wins = d.wins + x.w, games = d.games + x.g
+  from (select id, sum(w)::int as w, count(*)::int as g
+          from (select unnest(p_win) as id, 1 as w union all select unnest(p_lose), 0) t
+         group by id) x
+  where d.id = x.id;
+$;
+create or replace function bracket_bump(p_week date, p_audience text, p_match int, p_side int)
+returns void language sql security definer set search_path = public as $
+  insert into bracket_tally (week, audience, match_no, side, votes) values (p_week, p_audience, p_match, p_side, 1)
+  on conflict (week, audience, match_no, side) do update set votes = bracket_tally.votes + 1;
+$;
+revoke execute on function doodle_count(date, text, int, int) from public, anon, authenticated;
+revoke execute on function doodle_bump(text[], text[]) from public, anon, authenticated;
+revoke execute on function bracket_bump(date, text, int, int) from public, anon, authenticated;
+grant execute on function doodle_count(date, text, int, int) to service_role;
+grant execute on function doodle_bump(text[], text[]) to service_role;
+grant execute on function bracket_bump(date, text, int, int) to service_role;
+```
+
+Then set the first week: Games → Moderator → Polls, pick the week (next week's Monday), and under "This week's extra"
+choose Doodle (a prompt; a time limit in minutes, 0 for as long as they like, or "3 minutes") or Bracket (a question
+and 8 or 16 entries, one per line, in seed order), then Save. It opens with the poll at 9:30 on Monday and locks then,
+like the question. No new host, storage bucket or environment variable is needed (the pairs' tokens are signed with
+`EXTRA_SECRET` if it's set, else with the service-role key).
+
+The times (Sydney): the doodle draws Monday 9:30 to Wednesday 3:15pm, judges pairs until Friday noon, and names the top
+three from Friday noon to Monday 9:30. The bracket's matches close at 3:15pm each school day (Monday's open at 9:30,
+the rest when the day before closes); 8 entries play 2, 2, 1, 1, 1 matches Monday to Friday, 16 entries 4, 4, 4, 2, 1.
+They're constants at the top of `api/_extra.js`. Bans: Games → Moderator → Bans has "Doodle" and "Bracket".
+
+---
+
 ## Quartets (`api/_conn.js`, `api/_connroute.js`, served by `/api/daily?conn=1`)
 
 A daily puzzle for each year: sixteen people, and four groups of four to find.

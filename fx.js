@@ -229,6 +229,20 @@ TR.terminal = fade(60, 360);                     // the screen clears, then the 
 TR.brutal = fade(120, 470);                      // the blocks are pressed flat; the next page's are stamped down in turn (brutal.css)
 TR.blueprint = fade(120, 440);                   // the sheet is plotted again, left to right (blueprint.css)
 TR.synth = fade(130, 420);                       // the page sets a few pixels like the sun; the next one rises into place out of a warm haze (synth.css). Only the page moves; the 3D scene behind is its own
+TR.acid = fade(110, 300);                        // the page fades out and back; the field and the object behind it stay put (acid.css)
+/* Vectorheart: the page rides its margins' bars: up and out along them, and the next one comes up from below along its own
+   (vector.css --vh-ux/--vh-uy, the way up the left side's bars, each page's own). Fast, a hard ease-out, never past its
+   place; the margins stay and cross-fade. With a view transition (Chromium; theme.js opts in) vhReveal, by the pagereveal
+   below, moves the browser's pictures of the two pages; otherwise vector.css moves the page itself (fx-out, fx-enter).
+   Reduce motion: a plain cross-fade. */
+const vhDir = () => { const cs = getComputedStyle(root), x = parseFloat(cs.getPropertyValue('--vh-ux')), y = parseFloat(cs.getPropertyValue('--vh-uy'));
+  return isFinite(x) && isFinite(y) && (x || y) ? [x, y] : [.707, -.707]; };
+const vhCalm = () => { try { return attr('data-motion') === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+TR.vector = {
+  outMs:230, inMs:460,
+  out(n, done){ if (vtArmed()){ n.vt = 1; done(); return; } root.classList.add('fx-out'); after(vhCalm() ? 120 : 220, done); },
+  in(n, done){ after(vhCalm() ? 230 : 420, done); }
+};
 
 /* Maximalism: bands of type slide in from alternate sides, carrying the name of the page ahead, and on through */
 TR.maximal = {
@@ -248,10 +262,128 @@ TR.skeuo = fade(300, 540);
 /* Notebook: a fresh sheet is laid over the page; the next page is written on it */
 TR.paper = {
   outMs:380, inMs:380,
-  out(n, done){ const L = layer('pp-sheet', '<i></i>'); void L.offsetWidth; L.classList.add('in'); after(360, done); },
+  out(n, done){ if (vtArmed()){ n.vt = 1; done(); ppPrep(); return; }      /* (with a view transition the page itself turns over: ppTurn, below) */
+    const L = layer('pp-sheet', '<i></i>'); void L.offsetWidth; L.classList.add('in'); after(360, done); },
   cover(){ layer('pp-sheet in now', '<i></i>'); },
   in(n, done){ const L = root.querySelector('.pp-sheet'); if (L) L.classList.add('go'); after(360, done); }
 };
+/* Notebook, where the browser has view transitions across pages (Chromium, Safari 18.2+; theme.js opts in): the page being left
+   turns over like a page in a book (the owner: "actually bend like a book page, not roll"). It is hinged at its left edge, the
+   spine: the side the timetable's red margin is on, and the way a page goes over as you read on. Its free edge lifts first and
+   the sheet bends in one wide curve as it swings up towards the spine, the page on it leaning and narrowing, the shade deepening
+   where it turns from the light; at the crest of the curve the plain back of the paper comes over as it passes upright, and it
+   is gone, the next page lying underneath, where its soft shadow draws back to the spine.
+   The browser's picture of a page is one flat image, and one flat plane turning reads as card, not paper. So as the page is left
+   (pageswap) it is copied into narrow upright strips side by side (ppStrips), each a picture of its own (pp-s0, pp-s1 ...), and on
+   the next page each strip is turned a little further than the one before it (ppTurn): together they bend. Only transforms,
+   filters and opacity change, so the browser runs it while the next page loads. Reduce motion, going back, or no strips: the
+   browser's short cross-fade. (paper.css: the strips, the paper's back, the shadow.) */
+const PP_MS = 720;
+const ppCalm = () => { try { return attr('data-motion') === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+function ppStrips(){
+  const b = document.body; if (!b) return null;
+  const src = [...b.getElementsByTagName('*')]; if (src.length > 6000) return null;      /* (a very long page: copying it would hold up the change) */
+  /* n strips, w wide (each copy costs a few ms of layout, so not too many); each but the first also reaches f px back over the one
+     before it, fading in across that (paper.css), so the shading and the turn blend from strip to strip instead of stepping */
+  const W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight, n = Math.max(6, Math.min(12, Math.round(W / 160))), w = Math.ceil(W / n), f = Math.round(Math.min(18, w * .15));      /* (wider, the two strips' copies of what is under it part and show double as they turn) */
+  /* one copy of the page, made ready: no scripts or styles (the page's own still apply), frames and media as empty boxes of their
+     size (a copy would load them again); what a copy loses (scroll positions inside the page, canvases' pictures) is put back below */
+  const tpl = b.cloneNode(true), cp = [...tpl.getElementsByTagName('*')], keep = [];
+  for (let i = 0; i < src.length; i++){
+    const el = src[i], c = cp[i], t = el.tagName;
+    if (t === 'SCRIPT' || t === 'STYLE' || t === 'LINK' || t === 'TEMPLATE' || t === 'NOSCRIPT'){ c.remove(); continue; }
+    if (t === 'IFRAME' || t === 'OBJECT' || t === 'EMBED' || t === 'VIDEO' || t === 'AUDIO'){
+      const r = el.getBoundingClientRect(), cs = getComputedStyle(el), ph = document.createElement('span');
+      ph.style.cssText = 'display:' + (cs.display === 'inline' ? 'inline-block' : cs.display) + ';box-sizing:border-box;width:' + r.width + 'px;height:' + r.height + 'px;margin:' + cs.margin +
+        ';position:' + cs.position + ';left:' + cs.left + ';top:' + cs.top + ';right:' + cs.right + ';bottom:' + cs.bottom + ';float:' + cs.cssFloat + ';vertical-align:' + cs.verticalAlign + ';background:var(--panel-2)';
+      c.replaceWith(ph); continue;
+    }
+    if (t === 'CANVAS' || el.scrollTop || el.scrollLeft){ c.setAttribute('data-ppk', keep.length); keep.push(el); }
+  }
+  tpl.style.background = 'none';      /* (the page's background is laid under it, fixed to the window as the page's own is) */
+  const hs = getComputedStyle(root), bs = getComputedStyle(b), bg = hs.backgroundImage !== 'none' || hs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? hs : bs;
+  const host = document.createElement('div'); host.className = 'pp-strips'; host.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < n; i++){
+    const x = i ? i * w - f : 0, sw = Math.min(W, (i + 1) * w + 2) - x;      /* (and 2 px past its end, so no seam opens) */
+    const s = document.createElement('div'), cb = document.createElement('div'), icb = document.createElement('div'), c = i < n - 1 ? tpl.cloneNode(true) : tpl;
+    s.className = 'pp-strip'; s.style.cssText = 'left:' + x + 'px;width:' + sw + 'px;height:' + H + 'px;view-transition-name:pp-s' + i + ';view-transition-class:pp-s';
+    /* the window (what the page's fixed things and background are placed in), then the page's own frame, scrolled as it was */
+    cb.className = 'pp-cb'; cb.style.cssText = 'left:' + (-x) + 'px;width:' + W + 'px;height:' + H + 'px';
+    ['backgroundColor', 'backgroundImage', 'backgroundSize', 'backgroundPosition', 'backgroundRepeat'].forEach(k => { cb.style[k] = bg[k]; });
+    icb.className = 'pp-icb'; icb.style.cssText = 'left:' + (-scrollX) + 'px;top:' + (-scrollY) + 'px;width:' + W + 'px;height:' + H + 'px';
+    icb.appendChild(c); cb.appendChild(icb); s.appendChild(cb); host.appendChild(s);
+  }
+  root.appendChild(host);
+  host.querySelectorAll('[data-ppk]').forEach(c => {
+    const el = keep[+c.getAttribute('data-ppk')]; if (!el) return;
+    if (el.scrollTop || el.scrollLeft){ c.scrollTop = el.scrollTop; c.scrollLeft = el.scrollLeft; }
+    if (el.tagName === 'CANVAS' && el.width && el.height) try { c.getContext('2d').drawImage(el, 0, 0); } catch {}
+  });
+  return { host, n, w, f, W, H };
+}
+/* The copies are made as the page is left (TR.paper.out: the next page is already on its way, so the work is done while it
+   comes), unseen until the browser takes its pictures (pageswap); a page left some other way makes them then. Still here a few
+   seconds later (the change didn't happen), they are taken away. */
+let ppKit = null;
+function ppPrep(){
+  if (ppKit || skin() !== 'paper' || !on() || ppCalm()) return;
+  try { ppKit = ppStrips(); } catch { ppKit = null; }
+  const k = ppKit; if (k) setTimeout(() => { if (ppKit === k){ k.host.remove(); ppKit = null; } }, 6000);
+}
+addEventListener('pageswap', e => {
+  try {
+    const ty = e.activation && e.activation.navigationType;
+    if (skin() !== 'paper' || !e.viewTransition || !on() || ppCalm() || ty === 'traverse' || ty === 'reload'){ if (ppKit){ ppKit.host.remove(); ppKit = null; } return; }      /* (going back: no page to turn) */
+    const k = ppKit || ppStrips(); ppKit = null; if (!k) return;
+    k.host.style.opacity = '1';
+    sessionStorage.setItem('msc.ppturn', JSON.stringify({ t:Date.now(), n:k.n, w:k.w, f:k.f, W:k.W, H:k.H }));
+    addEventListener('pageshow', () => k.host.remove(), { once:true });      // (back here from the cache)
+  } catch {}
+});
+function ppTurn(vt){
+  let k = null; try { k = JSON.parse(sessionStorage.getItem('msc.ppturn') || 'null'); sessionStorage.removeItem('msc.ppturn'); } catch {}
+  let back = false; try { back = navigation.activation.navigationType === 'traverse'; } catch {}
+  const turn = !!k && Date.now() - k.t < 10000 && !back && !ppCalm(), cls = turn ? 'pp-vt' : 'pp-vt-calm';
+  root.classList.add(cls);
+  const L = turn ? layer('pp-shade', '<i></i>') : null;      /* (the sheet's shadow on this page) */
+  if (L){ L.style.viewTransitionName = 'pp-shade'; root.style.setProperty('--pp-f', (+k.f || 0) + 'px'); }
+  vt.ready.then(() => { if (turn) try { ppRun(k); } catch { try { vt.skipTransition(); } catch {} } }, () => {});
+  vt.finished.finally(() => { if (L) L.remove(); root.classList.remove(cls); root.style.removeProperty('--pp-f'); });
+}
+function ppRun(k){
+  const n = k.n, w = k.w, W = k.W, H = k.H, cx = W / 2, cy = H / 2, D = 4 * W, R = Math.PI / 180, K = 36;
+  const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  /* at a time t (0 to 1): the sheet's angle at the spine, and how much further it has turned by the free edge (degrees). The edge
+     goes first and the curve deepens as the sheet swings up (a circular arc, the bend spread evenly along it); past upright, out
+     of sight, it eases off again */
+  const spine = t => 95 * Math.pow(t, 1.6), bend = t => 60 * sm(t / .35) * (1 - .7 * sm((t - .8) / .2));      /* (the sheet's edge then sweeps to the spine evenly, gone at t = .9) */
+  /* the light comes from above, a little from the right: the sheet darkens as it turns away from it; its back (past upright)
+     is lit, brightest at the crest */
+  const lit = th => {
+    const f = th > Math.PI / 2 ? .45 * Math.sin(th) - Math.cos(th) : Math.cos(th) - .45 * Math.sin(th);
+    return Math.max(.84, 1 + .17 * (f / 1.0966 - .912)) + .07 * Math.exp(-Math.pow((th / R - 95) / 18, 2));
+  };
+  const proj = (x, z) => cx + (x - cx) * D / (D - z);
+  const sheet = [...Array(n)].map(() => []), face = [...Array(n)].map(() => []), shade = [];
+  for (let j = 0; j <= K; j++){
+    const t = j / K, a = spine(t) * R, c = bend(t) * R;
+    let x = 0, z = 0, far = 0, top = 0;
+    for (let i = 0; i < n; i++){
+      const u0 = i * w / W, u1 = Math.min(1, (i + 1) * w / W), th = a + c * (u0 + u1) / 2;
+      sheet[i].push({ offset:t, transform:'translate(' + cx + 'px,' + cy + 'px) perspective(' + D + 'px) translate(' + (-cx) + 'px,' + (-cy) + 'px) translate3d(' + x.toFixed(1) + 'px,0,' + z.toFixed(1) + 'px) rotateY(' + (-th / R).toFixed(2) + 'deg)' + (i ? ' translateX(' + (-k.f) + 'px)' : ''),
+        filter:'brightness(' + lit(th).toFixed(3) + ')' });
+      face[i].push({ offset:t, opacity:th > Math.PI / 2 ? 0 : 1 });      /* (past upright the strip shows its back: the plain paper behind it, paper.css) */
+      x += (u1 - u0) * W * Math.cos(th); z += (u1 - u0) * W * Math.sin(th);
+      far = Math.max(far, proj(x, z)); top = Math.max(top, z);
+    }
+    /* the shadow reaches a little past the sheet, further and fainter the higher the sheet is, and goes with it */
+    const reach = Math.max(0, far) + W * (.04 + .1 * Math.min(1, top / W));
+    shade.push({ offset:t, transform:'scaleX(' + Math.min(1.5, reach / W).toFixed(4) + ')', opacity:((1 - .45 * Math.min(1, top / W)) * (1 - sm((t - .72) / .28))).toFixed(3) });
+  }
+  const o = { duration:PP_MS, easing:'linear', fill:'both' }, pe = s => Object.assign({ pseudoElement:'::view-transition-' + s }, o);
+  for (let i = 0; i < n; i++){ root.animate(sheet[i], pe('group(pp-s' + i + ')')); root.animate(face[i], pe('old(pp-s' + i + ')')); }
+  root.animate(shade, pe('group(pp-shade)'));
+}
 
 /* Y2K Futurism: the page fades; on the next one a wave of liquid chrome crosses the screen once, on a
    slant, and the page is left behind it (y2k.css clips the page to a line inside the wave's solid part,
@@ -899,9 +1031,45 @@ function xpReveal(vt){
     wait();
   }, () => {});
 }
+/* Vectorheart's view transition (TR.vector): the page being left names its column (vh-out) and notes which way its bars
+   run; the new page names its own (vh-in). The old picture slides up and out along the old page's bars, the new one comes
+   up from below along its own; the rest (the margins) cross-fades (vector.css vh-vt). Reduce motion: the browser's own
+   cross-fade of the whole page. */
+addEventListener('pageswap', e => {
+  try {
+    if (skin() !== 'vector' || !e.viewTransition || !on() || vhCalm()) return;
+    const w = document.querySelector('.wrap'); if (!w) return;
+    const d = vhDir(); sessionStorage.setItem('msc.vhout', JSON.stringify({ x:d[0], y:d[1], t:Date.now() }));
+    w.style.viewTransitionName = 'vh-out';
+    addEventListener('pageshow', () => { w.style.viewTransitionName = ''; }, { once:true });      // (back here from the cache)
+  } catch {}
+});
+function vhReveal(vt){
+  let o = null; try { o = JSON.parse(sessionStorage.getItem('msc.vhout') || 'null'); sessionStorage.removeItem('msc.vhout'); } catch {}
+  const w = document.querySelector('.wrap');
+  root.classList.add('vh-vt');
+  vt.finished.finally(() => { root.classList.remove('vh-vt'); if (w) w.style.viewTransitionName = ''; });
+  if (vhCalm() || !w) return;
+  w.style.viewTransitionName = 'vh-in';
+  vt.ready.then(() => {
+    const d = vhDir(), od = o && Date.now() - o.t < 10000 ? [o.x, o.y] : d, D = Math.hypot(innerWidth, innerHeight), pe = n => '::view-transition-' + n;
+    const mv = (k, f) => 'translate(' + (k[0] * f * D).toFixed(1) + 'px,' + (k[1] * f * D).toFixed(1) + 'px)';
+    /* the old page accelerates away and is gone (faded) before the new one is far in, so the two are barely seen together */
+    const A = (k, f, o) => { try { root.animate(f, Object.assign({ fill:'both', pseudoElement:pe(k) }, o)); } catch {} };
+    A('old(vh-out)', [{ transform:'none' }, { transform:mv(od, .2) }], { duration:220, easing:'cubic-bezier(.4,0,.75,.35)' });
+    A('old(vh-out)', [{ opacity:1 }, { opacity:0 }], { duration:150, easing:'linear' });
+    A('new(vh-in)', [{ transform:mv(d, -.3) }, { transform:'none' }], { duration:360, delay:100, easing:'cubic-bezier(.16,1,.3,1)' });
+    A('new(vh-in)', [{ opacity:0 }, { opacity:1 }], { duration:180, delay:100, easing:'cubic-bezier(.2,.6,.4,1)' });
+  }, () => {});
+}
 addEventListener('pagereveal', e => {
   const vt = e.viewTransition; if (!vt) return;
   if (skin() === 'xp'){ xpReveal(vt); return; }
+  if (skin() === 'paper' && on()){ ppTurn(vt); return; }
+  /* Synthwave: the page goes and comes as before (TR.synth, synth.css); behind it the last page's scene dissolves into this
+     one's still (synth.css sy-vt). Without it the scene was cut, and for a frame the screen went dark while the still was decoded */
+  if (skin() === 'synth' && on()){ root.classList.add('sy-vt'); vt.finished.finally(() => root.classList.remove('sy-vt')); return; }
+  if (skin() === 'vector' && on()){ vhReveal(vt); return; }
   if ((skin() !== 'y2k' && skin() !== 'aero' && skin() !== 'softclub') || !on()){ try { vt.skipTransition(); } catch {} return; }
   if (skin() === 'softclub'){                        /* Gen X Soft Club: both pages wash out and back, the light running past over them */
     root.classList.add('sc-vt');

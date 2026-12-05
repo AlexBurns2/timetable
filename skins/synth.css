@@ -9,10 +9,9 @@
    :is([data-mode]), so they hold whichever mode is saved. Until the scene
    is ready, and whenever it won't run (Animation off, Reduce motion, a
    weak device, no WebGL 2), a still picture of the same scene:
-   images/synth/<scene>-night
-   (-p: the tall one, for any screen that is upright; -m, the street
-   only: the 4 : 3 one, for a tablet on its side), rendered from
-   fx/synth.js.
+   images/synth/<scene>-night<shape> (one for each kind of window,
+   rendered from fx/synth.js, which then draws exactly the same view:
+   see the stills' rules below).
    On top, one palette (magenta, orange, deep violet) and restraint:
      · panels of dark smoked glass, a hairline round them; the only
        blur is on the bar at the head of the page;
@@ -23,7 +22,7 @@
      · everything else in Saira, plain and readable.
    Changing page: the page sets a few pixels, like the sun; the next one
    rises into place out of a warm haze (TR.synth in fx.js). The 3D
-   scene behind is never covered.
+   scene behind is never covered; it dissolves into the next page's.
    ══════════════════════════════════════════════════════════════════ */
 [data-skin="synth"]{
   --bg:#3a1446;
@@ -46,29 +45,74 @@
   --sy-glass:rgba(14,6,26,.62); --sy-btn:rgba(26,12,44,.82); --sy-btn-hi:rgba(44,20,68,.88);
   --sy-chrome:linear-gradient(180deg,#ffffff 0%,#f3eaff 24%,#d6b4ff 46%,#2a0d46 48.5%,#5a1d6e 52%,#ff4f9a 74%,#ffa0c8 100%);
 }
-/* ── the still picture of each page's scene (and the colour under it while it loads). Dark only. One picture a scene for a
-      screen on its side (16 : 9) and one for an upright screen (-p), each cut to the screen's own shape. An upright tablet takes
-      the tall one too: it used to take the wide one, of which it saw the middle half. And the street has a third between them
-      (-m, 4 : 3, a tablet on its side): the wide one cut to that shape lost the edge of the sun and the end of the cinema. ── */
-[data-skin="synth"]{--bg-img:url(../images/synth/street-night.webp)}
-[data-skin="synth"]:is([data-pg="notes"],[data-pg="resources"],[data-pg="mahjong"]){--bg-img:url(../images/synth/shore-b-night.webp)}
-[data-skin="synth"][data-pg="games"]{--bg-img:url(../images/synth/drive-night.webp)}
-[data-skin="synth"][data-pg="timetable"]{--bg-img:url(../images/synth/bay-night.webp)}
-[data-skin="synth"]:is([data-pg="finder"],[data-pg="calendar"],[data-pg="free"],[data-pg="revision"]){--bg-img:url(../images/synth/pyramid-night.webp)}
-@media (min-aspect-ratio:1001/1000) and (max-aspect-ratio:13/8){
-  [data-skin="synth"]{--bg-img:url(../images/synth/street-night-m.webp)}
+/* ── the still picture of each page's scene (and the colour under it while it loads). Dark only.
+      The live scene (fx/synth.js) fades in over it, drawn as exactly the part of the still's view that shows here, so the two line
+      up and the change is a plain cross-fade (the owner, December 2026: "the scene awkwardly rescales as the still is replaced").
+      So these rules are fx/synth.js's FRAMES, in CSS: change one, change the other (and tools/synth/stills.mjs makes the stills).
+      Each scene has a still for each kind of window, picked by the window's shape (the last rule that matches wins), and laid in
+      it by background-size and -position:
+        the street (Home, and any page not named below): a tall one (-p) for a phone, zoomed to nine tenths of its width and eased
+          out to all of it at 3 : 4; -t and -m (a tablet upright and on its side) and the 16 : 9 one, each the full width, the
+          16 : 9 one a little above its middle (a laptop's window); the owner's wide view (-l, -u: the same view, the car parked as
+          for a laptop and as for an ultrawide) closed in on from 2.1 : 1 and whole from 2.78 : 1;
+        the others (-p, -t, -s, -m, the 2.4 : 1 one, -u): each cut to the window (cover), the road's a little to the right.
+      It is drawn by body::before, not the body's own background, so it fills the same box as the scene's canvas (100vw x 100lvh;
+      a fixed background missed the scrollbar's strip, and iOS doesn't fix backgrounds). The stills have no vignette: the one the
+      live picture has is laid over them here (--sy-vig, multiplied). ── */
+[data-skin="synth"]{--bg-img:var(--sy-still);--sy-px:50%;--sy-py:50%;--sy-still:url(../images/synth/street-night-p.webp);--sy-size:111.11% auto;
+  --sy-vig:radial-gradient(#fff 0%,#fefefe 20%,#fafafa 40%,#f4f4f4 60%,#ebebeb 80%,#dfdfdf 100%)}
+@media (min-aspect-ratio:1/2){ [data-skin="synth"]{--sy-size:calc(77.78vw + 16.67vh) auto} }
+@media (min-aspect-ratio:3/4){ [data-skin="synth"]{--sy-still:url(../images/synth/street-night-t.webp);--sy-size:100% auto} }
+@media (min-aspect-ratio:6/5){ [data-skin="synth"]{--sy-still:url(../images/synth/street-night-m.webp)} }
+@media (min-aspect-ratio:16/9){ [data-skin="synth"]{--sy-still:url(../images/synth/street-night.webp);--sy-py:27.5%} }
+@media (min-aspect-ratio:21/10){ [data-skin="synth"]{--sy-still:url(../images/synth/street-night-l.webp);--sy-size:auto calc(173.06vh - 26.28vw);--sy-px:calc(50% - 17.8vw + 49.48vh);--sy-py:calc(50% - 6.12vw + 17.01vh)} }
+@media (min-aspect-ratio:49/20){ [data-skin="synth"]{--sy-still:url(../images/synth/street-night-u.webp)} }
+@media (min-aspect-ratio:139/50){ [data-skin="synth"]{--sy-size:cover;--sy-px:50%;--sy-py:50%} }
+[data-skin="synth"]:is([data-pg="timetable"],[data-pg="games"],[data-pg="finder"],[data-pg="calendar"],[data-pg="free"],[data-pg="revision"],[data-pg="notes"],[data-pg="resources"],[data-pg="mahjong"]){--sy-size:cover;--sy-px:50%;--sy-py:50%}
+[data-skin="synth"][data-pg="timetable"]{--sy-still:url(../images/synth/bay-night-p.webp)}
+[data-skin="synth"][data-pg="games"]{--sy-still:url(../images/synth/drive-night-p.webp)}
+[data-skin="synth"]:is([data-pg="finder"],[data-pg="calendar"],[data-pg="free"],[data-pg="revision"]){--sy-still:url(../images/synth/pyramid-night-p.webp)}
+[data-skin="synth"]:is([data-pg="notes"],[data-pg="resources"],[data-pg="mahjong"]){--sy-still:url(../images/synth/shore-b-night-p.webp)}
+@media (min-aspect-ratio:67/100){
+  [data-skin="synth"][data-pg="timetable"]{--sy-still:url(../images/synth/bay-night-t.webp)}
+  [data-skin="synth"][data-pg="games"]{--sy-still:url(../images/synth/drive-night-t.webp)}
+  [data-skin="synth"]:is([data-pg="finder"],[data-pg="calendar"],[data-pg="free"],[data-pg="revision"]){--sy-still:url(../images/synth/pyramid-night-t.webp)}
+  [data-skin="synth"]:is([data-pg="notes"],[data-pg="resources"],[data-pg="mahjong"]){--sy-still:url(../images/synth/shore-b-night-t.webp)}
 }
-@media (max-aspect-ratio:1/1){
-  [data-skin="synth"]{--bg-img:url(../images/synth/street-night-p.webp)}
-  [data-skin="synth"]:is([data-pg="notes"],[data-pg="resources"],[data-pg="mahjong"]){--bg-img:url(../images/synth/shore-b-night-p.webp)}
-  [data-skin="synth"][data-pg="games"]{--bg-img:url(../images/synth/drive-night-p.webp)}
-  [data-skin="synth"][data-pg="timetable"]{--bg-img:url(../images/synth/bay-night-p.webp)}
-  [data-skin="synth"]:is([data-pg="finder"],[data-pg="calendar"],[data-pg="free"],[data-pg="revision"]){--bg-img:url(../images/synth/pyramid-night-p.webp)}
+@media (min-aspect-ratio:95/100){
+  [data-skin="synth"][data-pg="timetable"]{--sy-still:url(../images/synth/bay-night-s.webp)}
+  [data-skin="synth"][data-pg="games"]{--sy-still:url(../images/synth/drive-night-s.webp)}
+  [data-skin="synth"]:is([data-pg="finder"],[data-pg="calendar"],[data-pg="free"],[data-pg="revision"]){--sy-still:url(../images/synth/pyramid-night-s.webp)}
+  [data-skin="synth"]:is([data-pg="notes"],[data-pg="resources"],[data-pg="mahjong"]){--sy-still:url(../images/synth/shore-b-night-s.webp)}
 }
-html[data-skin="synth"][data-pg="hkmahjong"]{--bg-img:none}
-[data-skin="synth"] body{background-size:cover;background-position:center;background-repeat:no-repeat;color-scheme:dark}
+@media (min-aspect-ratio:127/100){
+  [data-skin="synth"][data-pg="timetable"]{--sy-still:url(../images/synth/bay-night-m.webp)}
+  [data-skin="synth"][data-pg="games"]{--sy-still:url(../images/synth/drive-night-m.webp);--sy-px:55.85%}
+  [data-skin="synth"]:is([data-pg="finder"],[data-pg="calendar"],[data-pg="free"],[data-pg="revision"]){--sy-still:url(../images/synth/pyramid-night-m.webp)}
+  [data-skin="synth"]:is([data-pg="notes"],[data-pg="resources"],[data-pg="mahjong"]){--sy-still:url(../images/synth/shore-b-night-m.webp)}
+}
+@media (min-aspect-ratio:8/5){
+  [data-skin="synth"][data-pg="timetable"]{--sy-still:url(../images/synth/bay-night.webp)}
+  [data-skin="synth"][data-pg="games"]{--sy-still:url(../images/synth/drive-night.webp);--sy-px:59%}
+  [data-skin="synth"]:is([data-pg="finder"],[data-pg="calendar"],[data-pg="free"],[data-pg="revision"]){--sy-still:url(../images/synth/pyramid-night.webp)}
+  [data-skin="synth"]:is([data-pg="notes"],[data-pg="resources"],[data-pg="mahjong"]){--sy-still:url(../images/synth/shore-b-night.webp)}
+}
+@media (min-aspect-ratio:12/5){
+  [data-skin="synth"][data-pg="timetable"]{--sy-still:url(../images/synth/bay-night-u.webp)}
+  [data-skin="synth"][data-pg="games"]{--sy-still:url(../images/synth/drive-night-u.webp)}
+  [data-skin="synth"]:is([data-pg="finder"],[data-pg="calendar"],[data-pg="free"],[data-pg="revision"]){--sy-still:url(../images/synth/pyramid-night-u.webp)}
+  [data-skin="synth"]:is([data-pg="notes"],[data-pg="resources"],[data-pg="mahjong"]){--sy-still:url(../images/synth/shore-b-night-u.webp)}
+}
+html[data-skin="synth"][data-pg="hkmahjong"]{--bg-img:none;--sy-still:none}
+html[data-skin="synth"] body{background-image:none;color-scheme:dark}
+html[data-skin="synth"] body::before{content:"";position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;z-index:-2;pointer-events:none;
+  background:var(--sy-vig),var(--sy-still) var(--sy-px) var(--sy-py)/var(--sy-size) no-repeat,var(--bg);background-blend-mode:multiply,normal}
+html.zen[data-skin="synth"] body::before,html[data-skin="synth"][data-pg="hkmahjong"] body::before{display:none}
 :root[data-skin="synth"] select option{background:#1c0b2a;color:#f7efff}
 [data-skin="synth"] ::selection{background:#ff5fae;color:#1a0616}
+/* from page to page (a view transition: Chromium, Safari 18.2+; fx.js pagereveal): the last page's scene, its page already gone,
+   dissolves into this page's still while this page rises (TR.synth). The browser's own cross-fade, a little slower */
+html.sy-vt::view-transition-old(root),html.sy-vt::view-transition-new(root){animation-duration:.36s;animation-timing-function:ease}
 /* the scene fades in over the still once its first frame is drawn (fx/synth.js takes sy-wait off) */
 html[data-skin="synth"] .fx-bg{transition:opacity .9s ease}
 html[data-skin="synth"] .fx-bg.sy-wait{opacity:0}

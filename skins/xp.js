@@ -715,6 +715,13 @@ function home(X){
   if (desktop){ pw = pagesOn({ off, on, task, fit, act, S, undesk, sync:() => sync(), homeFront:() => { if (wm) wm.show(); } }); sync(); }
   on(mq, 'change', sync);
   on(desk, 'click', deskToggle);
+  /* A click on the desktop itself (the wallpaper, or an icon on it) takes the focus from every window, as on XP: no title bar lit,
+     no button on the taskbar pressed in. (Its button then brings that window back to the front; it was minimising it.) */
+  on(D, 'pointerdown', e => {
+    if (e.button !== 0 || !S.cur) return;
+    const t = e.target;
+    if (t === R || t === body || (t.matches && t.matches('.wrap.hub')) || (t.closest && t.closest('.qtiles'))) S.front(null);
+  });
   const bo = new MutationObserver(sync); bo.observe(body, { attributes:true, attributeFilter:['class'] }); off.push(() => bo.disconnect());
   off.push(() => { if (wm){ wm.off(); wm = null; } });
   deskItems.home = () => wm ? [{ label:'Arrange windows', act:wm.reset }, { label:'Show the desktop', act:deskToggle }, { sep:true }] : [];

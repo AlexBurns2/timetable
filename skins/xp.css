@@ -215,6 +215,10 @@ html.zen[data-skin="xp"] body::before,[data-skin="xp"][data-pg="hkmahjong"] body
 #xptb .xptask[hidden]{display:none}
 #xptb .xptask:hover{filter:brightness(1.12)}
 #xptb .xptask[aria-pressed="true"]{background:var(--xp-tbbtn-on);box-shadow:inset 1px 1px 2px rgba(0,0,0,.55);border-color:rgba(0,15,70,.8)}
+/* XP's taskbar, as it was: a button for every open window, whether it is on the screen or minimised; the one in front pressed in
+   (darker, sunk); every other one raised, minimised or not (XP had no mark for a minimised window); the mouse held down on one
+   presses it in too. Clicking the pressed one minimises its window; any other comes to the front (xp.js taskClick) */
+#xptb .xptask:active{background:var(--xp-tbbtn-on);box-shadow:inset 1px 1px 2px rgba(0,0,0,.55);border-color:rgba(0,15,70,.8);filter:none}
 #xptb .xptask:focus-visible{outline:1px dotted #fff;outline-offset:-4px}
 [data-mode="dark"] #xptb .xptask{border-color:#000}
 [data-mode="dark"] #xptb .xpql{box-shadow:inset 2px 0 0 -1px #000,inset 3px 0 0 -1px rgba(255,255,255,.12),inset -2px 0 0 -1px #000,inset -3px 0 0 -1px rgba(255,255,255,.12)}

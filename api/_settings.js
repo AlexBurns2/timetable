@@ -22,7 +22,8 @@
  *
  * Polls and poll suggestions (3 December 2026: the owner, after a run of racist, homophobic, transphobic and sexual
  * suggestions): two more things in the same list, "poll" (no voting) and "suggest" (no suggesting questions). They're
- * never part of "*" (every game): each has to be picked on its own.
+ * never part of "*" (every game): each has to be picked on its own. The weekly extras (December 2026) add two more
+ * the same way: "doodle" (no drawing, voting or reporting) and "bracket" (no voting).
  *
  * Table (Supabase → SQL editor):
  *   create table site_setting (
@@ -43,7 +44,9 @@ let bans = new Map();         // email → Set of game ids (kept as it was if a 
 /* the games a moderator can ban someone from: the ones whose results the server records */
 export const BAN_GAMES = ["snake", "g2048", "typing", "react", "tetris", "hkmj", "chain", "oddone", "classroom",
   "dailyguess", "whose", "quartets", "fours", "jimall"];
-export const BAN_EXTRA = [{ id: "poll", name: "Polls" }, { id: "suggest", name: "Poll suggestions" }];
+/* (doodle: no drawing, voting or reporting in the weekly doodle; bracket: no voting in the weekly bracket. api/_extra.js) */
+export const BAN_EXTRA = [{ id: "poll", name: "Polls" }, { id: "suggest", name: "Poll suggestions" },
+  { id: "doodle", name: "Doodle" }, { id: "bracket", name: "Bracket" }];
 const EXTRA = new Set(BAN_EXTRA.map(x => x.id));
 const BAN_OK = new Set([...BAN_GAMES, ...EXTRA, "*"]);
 const covers = (b, what) => b.g.has(what) || (b.g.has("*") && !EXTRA.has(what));     // "*" is every game, not the polls

@@ -8,7 +8,10 @@
    headings are handwritten and underlined by hand; buttons are
    sketched; the card under the pointer has its name highlighted. The timetable keeps its red margin, with the lessons set
    on the page at a slight angle. Nothing is drawn in the margins.
-   Changing page, a fresh sheet is laid over.
+   Changing page, the page you leave turns over like a page in a book,
+   hinged at its left edge, bending as it goes, and the next page is
+   underneath (fx.js ppTurn); where the browser can't, a fresh sheet is
+   laid over.
    ══════════════════════════════════════════════════════════════════ */
 [data-skin="paper"]{
   --hl:rgba(255,214,0,.42); --pen:#3d4f9f; --redpen:#c8443c; --pp-scrib:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='8' viewBox='0 0 120 8' preserveAspectRatio='none' fill='none'%3E%3Cpath stroke='%23c8443c' stroke-width='2' stroke-linecap='round' d='M2 5c12-4 20 3 32-1s22 3 34 0 24-2 34 1 12 0 16-1'/%3E%3C/svg%3E"); --pp-torn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='9' viewBox='0 0 76 9'%3E%3Cpath fill='%23f7f3e8' d='M0 9V5l3-2 4 3 3-4 5 3 3-2 4 4 4-5 5 3 4-2 5 3 3-3 4 4 5-5 4 3 3-1 4 3 4-4 4 2 0 5z'/%3E%3C/svg%3E");
@@ -94,3 +97,24 @@
 .pp-sheet.go i{opacity:0;transition:opacity .22s ease}
 html.fx-enter[data-skin="paper"] .wrap{animation:ppink .38s ease both}
 @keyframes ppink{from{opacity:0;transform:translateY(5px)}}
+/* ── the page turning over (fx.js ppStrips, ppTurn; a view transition across pages: Chromium, Safari 18.2+). As the page is left
+      it is copied into upright strips side by side (pp-strips: each a window onto its own copy of the page, as it was on screen),
+      each the browser's picture of its own; on the next page each turns a little further than the one before, so the sheet bends.
+      Its back is plain paper, a shade darker; under it a soft shadow (pp-shade) on the next page. Reduce motion, or going back:
+      the browser's own short cross-fade instead. ── */
+[data-skin="paper"]{--pp-back:#e9e2cf}
+[data-skin="paper"][data-mode="dark"]{--pp-back:#1b1814}
+.pp-strips{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483600;pointer-events:none;overflow:hidden;contain:strict;opacity:0}      /* (unseen until the browser takes its pictures: fx.js) */
+.pp-strips .pp-strip{position:absolute;top:0;overflow:hidden;contain:strict}
+.pp-strips .pp-cb{position:absolute;top:0;contain:paint;background-attachment:scroll}
+.pp-strips .pp-icb{position:absolute}
+.pp-strips *{animation-delay:-60s!important;animation-play-state:paused!important;transition:none!important}      /* (a copy starts its animations again: show them as they ended) */
+html.pp-vt::view-transition-group(*),html.pp-vt::view-transition-image-pair(*),html.pp-vt::view-transition-old(*),html.pp-vt::view-transition-new(*){animation:none;mix-blend-mode:normal}
+html.pp-vt::view-transition-old(root){display:none}
+html.pp-vt::view-transition-group(pp-shade){z-index:1;transform-origin:0 0}
+html.pp-vt::view-transition-group(*.pp-s){z-index:2;transform-origin:0 0;background:var(--pp-paper) var(--pp-back);
+  -webkit-mask:linear-gradient(to right,transparent,#000 var(--pp-f,0px));mask:linear-gradient(to right,transparent,#000 var(--pp-f,0px))}      /* (fading in over the one before) */
+html.pp-vt::view-transition-group(pp-s0){-webkit-mask:none;mask:none}
+html.pp-vt-calm::view-transition-old(root),html.pp-vt-calm::view-transition-new(root){animation-duration:.2s}
+.pp-shade i{position:absolute;inset:0;background:linear-gradient(to right,rgba(60,45,20,.3),rgba(60,45,20,.2) 60%,rgba(60,45,20,0))}
+[data-mode="dark"] .pp-shade i{background:linear-gradient(to right,rgba(0,0,0,.5),rgba(0,0,0,.34) 60%,rgba(0,0,0,0))}

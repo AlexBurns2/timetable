@@ -5862,4 +5862,15 @@ The owner, 3 December 2026, after asking how secure the calendar is: "remove bir
   per-person block would be the next step if that's abused.)
 - Checked: the real `_subjectcal.js` and `calendar.js` against a stand-in database (scratchpad `caltest/`), and the calendar page's
   new prompt in the local preview (the mock now answers `/api/calendar` with two made-up events).
-- Next free stamp: `20261127o` / v146.
+- Next free stamp: `20261127o` / v146 (taken by 8.226).
+
+## 8.226 Theme finder: a line on what inspired each theme (version `20261127o`, `CACHE_VERSION` v146)
+
+- The owner, 5 December 2026: a short description of each theme, "to express my personal references and inspiration", written by
+  them. In the preview only (not under the cards, which stay easy to scan): a muted line under the theme's name, `#tfpvabout`,
+  from `ABOUT` near the top of themes.html's script (every theme listed, all empty; an empty one shows nothing). The graphically
+  intensive warning stays where it is, in the footer.
+- The preview now fits the window's height as well as its width (`fit()`: the page shrinks and centres when the dialog would be
+  taller than the window), and refits when moving between themes, since lines differ in length. Before, at 900 px tall the
+  footer's buttons were already cut off; checked at 1200x900, 1366x700, 1920x1080 and a phone with a sample line.
+- Next free stamp: `20261127p` / v147.

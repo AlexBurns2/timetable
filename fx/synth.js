@@ -68,8 +68,60 @@ const mm = q => { try { return matchMedia(q).matches; } catch { return false; } 
 const SMALL = mm('(pointer:coarse)') || mm('(max-width:700px)');
 /* STILL: the stills in images/synth are this file's own frames, taken with the page hidden (sessionStorage synth.still = 1,
    synth.t = the moment). Nothing else uses it. */
-let STILL = false, STILL_T = 0;
-try { STILL = sessionStorage.getItem('synth.still') === '1'; STILL_T = +sessionStorage.getItem('synth.t') || 0; } catch {}
+/* T_STILL: the moment the stills are taken at (stills.mjs --t, 40 by default). The live picture starts from that same moment
+   on each page (render's clock, below), so the sun's bands, the road's grid, the water and the palms are where the still has
+   them as the live picture fades in over it. */
+const T_STILL = 40;
+let STILL = false, STILL_T = T_STILL, ANCHOR = '';
+try { STILL = sessionStorage.getItem('synth.still') === '1'; STILL_T = +sessionStorage.getItem('synth.t') || T_STILL; ANCHOR = sessionStorage.getItem('synth.anchor') || ''; } catch {}
+/* ═══ one framing for the still and the live picture (December 2026, the owner: "the scene awkwardly rescales as the still is
+   replaced by the actual image"). The still (images/synth/<scene>-night<suffix>.webp, laid in the window by skins/synth.css) is
+   on the screen first and the live picture fades in over it, so the two must line up exactly. They didn't: the still was a 16 : 9
+   (or a tall) picture cut to the window's shape, while the live camera took in more or less of the scene with the window's shape,
+   and stood elsewhere for in-between shapes; on the owner's ultrawide the still was half as big again as the live picture.
+   Now the stills are the framings (ANCHORS: a camera at a shape A, the still drawn at that shape), and for each window FRAMES says,
+   by the window's shape (the stylesheet's own media queries, tried in order, the last that matches wins), which still it gets
+   and how it is laid in the window: q, the least shape (width : height, as the media query's fraction); s, the still; size,
+   'cover' or the still's width [a, b] = a x the window's width + b x its height (CSS background-size) or {h:[a, b]} its height;
+   pos, for x and y, [p, a, b] = p x (window - still) + a x width + b x height (CSS background-position: calc(p% + a vw + b vh)).
+   The live camera is then the still's camera, taking exactly that part of its view (setViewOffset). So whatever the window, the
+   live picture is the still, moving. A shape between two stills sees a part of the nearer one, cut to fit (as a cover crop), not
+   a view of its own any more.
+   Keep in step: skins/synth.css (the same rules, in CSS) and tools/synth/stills.mjs (each still's size). ═══ */
+const FR_STD = [      /* the bay, the road, the pyramid, the shore: a phone, a tablet upright, about square, a tablet on its side, a
+                         computer (16 : 10 to 2.4 : 1, where the live camera's view only widens, so the 2.4 : 1 still holds it all),
+                         an ultrawide. Each laid as a cover crop; the road's centred on its own lens shift (look.shift) */
+  { q:null, s:'-p' }, { q:[67, 100], s:'-t' }, { q:[95, 100], s:'-s' }, { q:[127, 100], s:'-m' }, { q:[8, 5], s:'' }, { q:[12, 5], s:'-u' }];
+const AN_STD = { '-p':.56, '-t':.81, '-s':1.1, '-m':1.46, '':2.4, '-u':3.6 };
+const FR_STREET = [   /* the street: one camera from a phone to 16 : 9 (the 16 : 9 view from side to side, and more sky and ground the
+                         taller the window; a phone takes in nine tenths of it, eased up to all of it at 3 : 4); wider, to 2.1 : 1 (a
+                         laptop's window) the same, its upper part (it used to tilt up a touch, so the lamp's head stayed in); wider
+                         still, the owner's wide view (WIDE, the shop and the plaza's far side) closed in on, until 2.78 : 1 and on it
+                         is all there. -l and -u are the same view; the car in each is parked as for a laptop's window and for the
+                         owner's ultrawide (STREET_REP) */
+  { q:null, s:'-p', size:[1.1111, 0] }, { q:[1, 2], s:'-p', size:[.7778, .1667] }, { q:[3, 4], s:'-t', size:[1, 0] }, { q:[6, 5], s:'-m', size:[1, 0] },
+  { q:[16, 9], s:'', size:[1, 0], pos:[[.5, 0, 0], [.275, 0, 0]] },
+  { q:[21, 10], s:'-l', size:{ h:[-.2628, 1.7306] }, pos:[[.5, -.178, .4948], [.5, -.0612, .1701]] },
+  { q:[49, 20], s:'-u', size:{ h:[-.2628, 1.7306] }, pos:[[.5, -.178, .4948], [.5, -.0612, .1701]] },
+  { q:[139, 50], s:'-u' }];
+const AN_STREET = { '-p':.4, '-t':.75, '-m':1.2, '':16 / 9, '-l':3.6, '-u':3.6 };
+/* a still of the street holds the car parked as for one window, the one it is mostly seen in (a phone, an iPad upright and on its
+   side, a 1080p screen, a laptop, the owner's ultrawide): see look.place */
+const STREET_REP = { '-p':[390, 760], '-t':[768, 950], '-m':[1024, 700], '':[1920, 1000], '-l':[1536, 730], '-u':[3440, 1235] };
+const FRAMES = kind => kind === 'street' ? FR_STREET : FR_STD, ANCHORS = kind => kind === 'street' ? AN_STREET : AN_STD;
+const frMq = {}, frQ = q => q ? (frMq[q.join('/')] || (frMq[q.join('/')] = matchMedia('(min-aspect-ratio:' + q[0] + '/' + q[1] + ')'))) : null;
+/* the rule for this window (the media queries, as the stylesheet sees them), or for a shape given as a number */
+const frRule = (kind, a) => { let r = null; for (const f of FRAMES(kind)) if (!f.q || (a != null ? a >= f.q[0] / f.q[1] - 1e-9 : frQ(f.q).matches)) r = f; return r; };
+/* where the still lies in a window w x h (CSS pixels): its size (sw, sh) and the window's top left corner in it (x, y). A still
+   whose camera's lens is shifted (shift: the road's look.shift) is centred on its own centre of view by default: x at 50% + shift */
+function frLay(f, A, w, h, shift){
+  let sw, sh;
+  if (!f.size || f.size === 'cover'){ const k = Math.max(w / A, h); sh = k; sw = k * A; }
+  else if (f.size.h){ sh = f.size.h[0] * w + f.size.h[1] * h; sw = sh * A; }
+  else { sw = f.size[0] * w + f.size[1] * h; sh = sw / A; }
+  const P = (d, i, win, img) => d ? d[i][0] * (win - img) + d[i][1] * w + d[i][2] * h : (.5 + (i ? 0 : shift || 0)) * (win - img);
+  return { sw, sh, x:-P(f.pos, 0, w, sw), y:-P(f.pos, 1, h, sh) };
+}
 const PAGE = { timetable:'bay', home:'street', games:'drive', finder:'pyramid',
                calendar:'pyramid', free:'pyramid', revision:'pyramid', notes:'shoreB', resources:'shoreB', mahjong:'shoreB', hkmahjong:'shoreB' };      // (2026-11-23, the owner: the cinema on Home, the road on Games, the pyramid moved on)
 const MODELS = { bay:['towers'], street:['towers', 'cinema'] };      // the models a scene can't be drawn without (the road's car and the palms are built here)
@@ -643,13 +695,13 @@ const UP_F = 'uniform sampler2D tSrc; uniform vec2 uTx; uniform float uW; varyin
   'void main(){ vec3 c = texture2D(tSrc, vUv + vec2(-2. * uTx.x, 0.)).rgb + texture2D(tSrc, vUv + vec2(2. * uTx.x, 0.)).rgb + texture2D(tSrc, vUv + vec2(0., -2. * uTx.y)).rgb + texture2D(tSrc, vUv + vec2(0., 2. * uTx.y)).rgb;\n' +
   '  c += (texture2D(tSrc, vUv + uTx * vec2(-1., 1.)).rgb + texture2D(tSrc, vUv + uTx).rgb + texture2D(tSrc, vUv - uTx).rgb + texture2D(tSrc, vUv + uTx * vec2(1., -1.)).rgb) * 2.;\n' +
   '  gl_FragColor = vec4(c * uW / 12., 1.); }';
-const COMP_F = 'uniform sampler2D tScene, tBloom; uniform float uBloom, uExp, uGrain, uSeed, uVig; uniform vec2 uSide; varying vec2 vUv;\n' + SANE +
+const COMP_F = 'uniform sampler2D tScene, tBloom; uniform float uBloom, uExp, uGrain, uSeed, uVig; uniform vec2 uSide, uSideM; varying vec2 vUv;\n' + SANE +
   'vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }\n' +
   'void main(){\n' +
   '  vec3 c = sane(texture2D(tScene, vUv).rgb) + sane(texture2D(tBloom, vUv).rgb) * uBloom;\n' +
   '  c = aces(c * uExp);\n' +
   '  vec2 q = vUv - .5; c *= 1. - uVig * dot(q, q);\n' +
-  '  c *= 1. - uSide.y * smoothstep(uSide.x, 1., abs(q.x) * 2.);\n' +      /* a scene's own darkening of the far sides on a very wide window (look.sideA) */
+  '  c *= 1. - uSide.y * smoothstep(uSide.x, 1., abs(vUv.x * uSideM.x + uSideM.y - .5) * 2.);\n' +      /* a scene's own darkening of the far sides on a very wide window (look.sideA), across its still's picture (uSideM: where this window lies in it) */
   '  c = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));\n' +
   '  vec3 h3 = fract(vec3(gl_FragCoord.xy, uSeed) * .1031); h3 += dot(h3, h3.zyx + 31.32); c += (fract((h3.x + h3.y) * h3.z) - .5) * uGrain;\n' +
   '  gl_FragColor = vec4(c, 1.);\n}';
@@ -761,7 +813,7 @@ async function build(canvas, kind, dark){
          still smooths how the water shows it. (The camera's own shift is put back before the main picture goes on.) */
       const drawMirror = sea.onBeforeRender;
       sea.onBeforeRender = function(r, s, cam){ if (!(jitX || jitY)) return drawMirror.call(this, r, s, cam);
-        cam.setViewOffset(W, H, viewX, 0, W, H); drawMirror.call(this, r, s, cam); cam.setViewOffset(W, H, viewX + jitX, jitY, W, H); };
+        view(0, 0); drawMirror.call(this, r, s, cam); view(jitX, jitY); };
       if (u.uPlaza){ u.uPlaza.value = new T.Vector4(1, 1, 0, 0); u.uPave.value = new T.Color(0, 0, 0); }      // (no plaza, until a scene lays one)
       if (u.uShTex){ const wt = keep(new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1)); wt.needsUpdate = true; u.uShTex.value = wt; u.uShBox.value = new T.Vector4(0, 0, 1, 1); u.uSunC.value = new T.Color(0, 0, 0); u.uSunL.value = new T.Vector3(0, 1, 0); }      /* (no shadows until a scene draws them) */
       if (u.uRT){ u.uRT.value = new T.Vector2(256, 256);          /* the street: the mirror's picture with its softened copies (mipmaps), for smearing; and a flat grey until the ground's scans come */
@@ -2075,13 +2127,26 @@ async function build(canvas, kind, dark){
         const X = Math.min(CAR.x + .5, kerbR - .45 - .25 - tyreOut), Z0 = CAR.z, Z1 = CAR.z + 3.4, GAP_L = .03, GAP_R = .012;
         const span = z => { let lo = 9, hi = -9; for (let i = 0; i < N; i++){ _p.set(X - P.getX(i), P.getY(i), z - P.getZ(i)).project(camera); if (_p.x < lo) lo = _p.x; if (_p.x > hi) hi = _p.x; } return [lo * .5 + .5, hi * .5 + .5]; };      // its left and right ends on the screen, as shares of the width
         const solve = f => { let a = Z0, b = Z1; for (let i = 0; i < 14; i++){ const m = (a + b) / 2; if (f(span(m)) < 0) a = m; else b = m; } return (a + b) / 2; };      // (both ends move right as it comes towards us)
+        /* where along the kerb, for a window whose page column's right-hand edge is at edge (a share of the width), with the nose to
+           clear L and the tail to stay within R (shares of this picture) */
+        const zFor = (edge, L, R) => { const t = clamp((1 - edge) / .1, 0, 1); return t > 0 ? lerp(Z0, Math.min(solve(q => q[0] - L), solve(q => q[1] - R)), t) : Z0; };      /* (t: no margin beside the page, a phone or a tablet: the model's place) */
         look.place = () => {
           let edge = .5 + 480 / Math.max(1, innerWidth);            // the page column's right-hand edge, as a share of the width
           try { const w = document.querySelector('.wrap'); if (w){ const r = w.getBoundingClientRect(); if (r.width > 0) edge = (r.right - (parseFloat(getComputedStyle(w).paddingRight) || 0)) / Math.max(1, innerWidth); } } catch {}
-          const t = clamp((1 - edge) / .1, 0, 1);                   // no margin beside the page (a phone, a tablet): the model's place
           camera.updateMatrixWorld();
-          const z = t > 0 ? Math.min(solve(q => q[0] - (edge + GAP_L)), solve(q => q[1] - (1 - GAP_R))) : Z0;
-          car.position.set(X, 0, lerp(Z0, z, t)); car.updateMatrixWorld(); if (puddle) puddle.at(); taaN = 0;
+          /* The still holds the car parked as for the window it is made for (STREET_REP: a column 960 px wide, centred), carried into
+             this picture (this window is a part of the still's). A still is drawn that way; and the live picture parks it there too
+             whenever that is clear of this window's column and has the tail in the picture, so the car doesn't double as the live
+             picture fades in over the still. Otherwise, the rule: as near the model's place as clears the column, tail in. */
+          const rep = STREET_REP[FC.s]; let zs = null;
+          if (rep){ const f = frRule(kind, rep[0] / rep[1]), g = frLay(f, ANCHORS(kind)[f.s], rep[0], rep[1]), G = FC.g;
+            const win = s => ((g.x + s * rep[0]) / g.sw * G.sw - G.x) / FC.bw, e = (Math.min(rep[0], 1000) / 2 - 20 + rep[0] / 2) / rep[0];      /* (a share of the rep's window, into the still, into this window) */
+            zs = zFor(e, win(e + GAP_L), win(1 - GAP_R)); }
+          let z;
+          if (STILL) z = zs == null ? Z0 : zs;
+          else { z = zFor(edge, edge + GAP_L, 1 - GAP_R);
+            if (zs != null && edge < 1 && zs >= z - 1e-3 && zs <= solve(q => q[1] - (1 - GAP_R)) + 1e-3) z = zs; }
+          car.position.set(X, 0, z); car.updateMatrixWorld(); if (puddle) puddle.at(); taaN = 0;
         };
       }
     }
@@ -2168,16 +2233,17 @@ async function build(canvas, kind, dark){
            margins on a laptop is the sun and the cinema's neon, not the shop's wall.
          · Wider than that the view opens out, mostly to the right, until at WIDE.a and beyond (the owner's own screen) the whole shop
            is in it, and the park's wall beyond the sun.
-       These are fitted by eye to the model as it is: if the cinema moves or grows, YAW and FOV want looking at again. ── */
+       These are fitted by eye to the model as it is: if the cinema moves or grows, YAW and FOV want looking at again.
+       (December 2026: the shapes in between are now parts of the stills' views, FR_STREET at the top, so that the still and the live
+       picture line up. There are two cameras: the 16 : 9 one, taller or shorter (the stills -p, -t, -m and the 16 : 9 one), and WIDE
+       (-l, -u). The phone's nine tenths, the laptop's upper part and the opening out to WIDE are crops of those, fitted to the views
+       described above: within a few pixels of them; a phone turns .3 of a degree less than it did.) ── */
     const yaw = (px, pz, deg, y) => { const a = deg * Math.PI / 180; return [px + Math.sin(a) * 30, y, pz - Math.cos(a) * 30]; };      // a point 30 m off, that many degrees right of the street's line
     const cx = EYE0[0], cz = EYE0[2], EYE = EYE0;
-    const AT_Y = 3.55, FOV = 25.5, YAW = 14.5, LAP = 2.1, LAP_Y = 4.02, WIDE = { a:2.78, yaw:17, fov:25.5 }, PHONE = .9;
+    const AT_Y = 3.55, FOV = 25.5, YAW = 14.5, WIDE = { a:2.78, yaw:17, fov:25.5 };
     const T0 = Math.tan(FOV * Math.PI / 360) * 16 / 9;                      // half the view from side to side at 16 : 9, as a tangent
     const fovFor = (a, k) => 2 * Math.atan(T0 * k / a) * 180 / Math.PI;      // the lens that gives k of that view on a screen of shape a
-    look.cam = a => {
-      if (a >= LAP){ const t = clamp((a - LAP) / (WIDE.a - LAP), 0, 1); return { pos:EYE, at:yaw(cx, cz, lerp(YAW, WIDE.yaw, t), lerp(LAP_Y, AT_Y, t)), fov:lerp(fovFor(LAP, 1), WIDE.fov, t) }; }
-      const u = clamp((a - .5) / .25, 0, 1), v = clamp((a - 16 / 9) / (LAP - 16 / 9), 0, 1);      // u: 0 on a phone, 1 from an upright tablet on. v: 0 up to 16 : 9, 1 at a laptop's shape
-      return { pos:EYE, at:yaw(cx, cz, lerp(YAW - .3, YAW, u), lerp(AT_Y, LAP_Y, v)), fov:fovFor(a, lerp(PHONE, 1, u)) }; };
+    look.cam = A => A >= WIDE.a ? { pos:EYE, at:yaw(cx, cz, WIDE.yaw, AT_Y), fov:WIDE.fov } : { pos:EYE, at:yaw(cx, cz, YAW, AT_Y), fov:fovFor(A, 1) };      /* (a still's camera, at the still's shape A) */
     cams = { L:{ pos:EYE, at:yaw(cx, cz, YAW, AT_Y), fov:FOV } }; cams.P = cams.L;      // (16 : 9, for anything that asks; frame() goes by look.cam)
 
     /* ── what moves on the cinema's side of the picture, besides the moths (above). The owner, 2026-11-23: "the
@@ -2197,8 +2263,9 @@ async function build(canvas, kind, dark){
        None of it is in the still pictures. ── */
     { const hsh = x => { const q = Math.sin(x * 127.1 + 31.7) * 43758.5453; return q - Math.floor(q); }, ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
       const CH = { lo:.58, step:.36, ramp:.3, hold:2.6, fade:.9, rest:.7 }, NC = flick.chase.length; CH.off = (NC - 1) * CH.step + CH.ramp + CH.hold; CH.period = CH.off + CH.fade + CH.rest;
+      /* (the round is timed so the live picture starts with every band lit and holding, as in the still it fades in over) */
       flick.chase.forEach(e => { let k = -1, best = .4; rings.forEach((q, i) => { const d = Math.abs(q.c[1] - e.y); if (d < best){ best = d; k = i; } }); e.ri = k; if (k >= 0) e.g0 = glowU.uRingC.value[k].clone(); e.lv = 1; });
-      const chaseAt = (t, i) => { const u = t % CH.period; return CH.lo + (1 - CH.lo) * ease((u - i * CH.step) / CH.ramp) * (1 - ease((u - CH.off) / CH.fade)); };
+      const chaseAt = (t, i) => { const u = (((t - T_STILL + CH.off - CH.hold) % CH.period) + CH.period) % CH.period; return CH.lo + (1 - CH.lo) * ease((u - i * CH.step) / CH.ramp) * (1 - ease((u - CH.off) / CH.fade)); };
       const dip = (t, per, seed) => { const n = Math.floor(t / per), u = t - (n + hsh(n + seed) * (1 - 1.8 / per)) * per; return u < 0 || u > 1.5 ? 1 : u < .3 ? .3 : u < .48 ? 1 : u < .95 ? .25 : u < 1.08 ? .85 : u < 1.3 ? .4 : 1; };
       /* (2026-11-29, the owner: "you shouldn't be able to see much, just the light in window maybe periodically cycling through different
          noise patterns with random cuts. The light could also come from one corner ... quite subtle so its not distracting". The cuts
@@ -2252,7 +2319,7 @@ async function build(canvas, kind, dark){
   const preM = pass(PRE_F, { tSrc:{ value:null }, uTx:{ value:new T.Vector2() }, uThr:{ value:hdr ? 1 : .8 }, uKnee:{ value:.5 } });
   const downM = pass(DOWN_F, { tSrc:{ value:null }, uTx:{ value:new T.Vector2() } });
   const upM = pass(UP_F, { tSrc:{ value:null }, uTx:{ value:new T.Vector2() }, uW:{ value:.75 } }, { blending:T.AdditiveBlending, transparent:true });       // uW < 1: the widest halo is the faintest
-  const compU = { tScene:{ value:mainRT.texture }, tBloom:{ value:LV[0].texture }, uBloom:{ value:.6 }, uExp:{ value:1 }, uGrain:{ value:1.5 / 255 }, uSeed:{ value:0 }, uVig:{ value:.55 }, uSide:{ value:new T.Vector2(1, 0) } };
+  const compU = { tScene:{ value:mainRT.texture }, tBloom:{ value:LV[0].texture }, uBloom:{ value:.6 }, uExp:{ value:1 }, uGrain:{ value:1.5 / 255 }, uSeed:{ value:0 }, uVig:{ value:STILL ? 0 : .55 }, uSide:{ value:new T.Vector2(1, 0) }, uSideM:{ value:new T.Vector2(1, 0) } };      /* (no vignette in a still: the stylesheet lays the same one over it, centred on the window, as the live picture's is) */
   const compM = pass(COMP_F, compU);
   const taaM = pass(TAA_F, { tCur:{ value:mainRT.texture }, tHist:{ value:null }, uTx:{ value:new T.Vector2() }, uK:{ value:1 }, uCl:{ value:look.taaClip || 1.6 } });      /* (uCl: how many standard deviations the history may stray. A scene can allow more: look.taaClip) */
   /* ═══ SEP: in a steadied scene the sky and the sun are drawn on their own, unshifted and not steadied, and the steadied picture
@@ -2305,11 +2372,11 @@ async function build(canvas, kind, dark){
     sky.visible = sun.visible = bakeQuad.visible = false; for (const o of DYN) o.visible = false; for (const o of TRANS) o.visible = false; showAll(true);
     renderer.setRenderTarget(acc); renderer.setClearColor(0x000000, 0); renderer.clear();
     [[-.25, -.25], [.25, -.25], [-.25, .25], [.25, .25]].forEach(([jx, jy], i) => {
-      camera.setViewOffset(W, H, viewX + jx / k, jy / k, W, H);
+      view(jx / k, jy / k);
       renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
       if (!i){ bakeDM.uniforms.tD.value = rt.depthTexture; bakeDM.uniforms.uO.value.set(.25 * k / bw, .25 * k / bh); blit(bakeDM, bakeD); }
       accM.uniforms.tC.value = rt.texture; blit(accM, acc); });
-    if (viewX) camera.setViewOffset(W, H, viewX, 0, W, H); else { camera.clearViewOffset(); camera.updateProjectionMatrix(); }
+    view(0, 0);
     showAll(false); for (const o of DYN) o.visible = true; for (const o of TRANS) o.visible = true; sky.visible = bakeQuad.visible = true; sun.visible = sunR > 0;
     bakeCM.uniforms.tC.value = acc.texture; bakeCM.uniforms.uO.value.set(.25 * k / bw, .25 * k / bh); blit(bakeCM, bakeC);
     rt.depthTexture.dispose(); rt.dispose(); acc.dispose(); taaN = 0; bakeCam[0].copy(camera.matrixWorld); bakeCam[1].copy(camera.projectionMatrix); };
@@ -2323,17 +2390,33 @@ async function build(canvas, kind, dark){
 
   /* ═══ the camera: one framing for a wide screen, one for a tall one, and in between; or, where a scene has to keep particular
      things in the picture whatever the screen's shape (the street), its own account of where to stand for each shape (look.cam) ═══ */
-  let W = 2, H = 2, viewX = 0;
+  let W = 2, H = 2;
+  /* a still's camera, at its shape A (the stills are the framings: FRAMES at the top) */
+  const anchorCam = A => {
+    if (look.cam) return Object.assign({ shift:0 }, look.cam(A));
+    const k = clamp((A - .56) / (1.6 - .56), 0, 1), L = cams.L, P = cams.P, Wc = cams.W || L, kw = cams.W ? clamp((A - 1.78) / (2.8 - 1.78), 0, 1) : 0;      // W: a framing for a very wide window, if the scene has one
+    const f = i => [lerp(lerp(P.pos[i], L.pos[i], k), Wc.pos[i], kw), lerp(lerp(P.at[i], L.at[i], k), Wc.at[i], kw)];
+    return { pos:[0, 1, 2].map(i => f(i)[0]), at:[0, 1, 2].map(i => f(i)[1]), fov:lerp(lerp(P.fov, L.fov, k), Wc.fov, kw), shift:look.shift ? look.shift(A) : 0 };      /* (look.shift: a scene moves its picture sideways, a share of its width, to the right) */
+  };
+  /* this window's part of its still's view (fit, on every resize): the still's camera (FC) and the part, in the canvas's pixels (FV) */
+  let FC = null; const FV = { fw:2, fh:2, ox:0, oy:0 };
+  const view = (jx, jy) => camera.setViewOffset(FV.fw, FV.fh, FV.ox + (jx || 0), FV.oy + (jy || 0), W, H);      /* (jx, jy: the steadying's fraction of a pixel) */
+  const fit = () => {
+    const bw = canvas.clientWidth || innerWidth, bh = canvas.clientHeight || innerHeight;      // the box the still is laid in (100vw x 100lvh, as the canvas)
+    const f = STILL ? null : frRule(kind), s = STILL ? ANCHOR : f.s, A = ANCHORS(kind)[s] || bw / bh;
+    const c = anchorCam(A), g = STILL ? { sw:bw, sh:bh, x:0, y:0 } : frLay(f, A, bw, bh, c.shift), kx = W / bw, ky = H / bh;
+    FC = Object.assign(c, { A, s, g, bw });
+    FV.fw = g.sw * kx; FV.fh = g.sh * ky; FV.ox = (g.x - FC.shift * g.sw) * kx; FV.oy = g.y * ky;
+    /* the street's far sides fade to dark past the owner's own view (look.sideA): in the WIDE still's picture, from the edges of the
+       2.85 : 1 view to its own edges, so the live picture fades just where its still does (uSide; uSideM: the window into the still) */
+    if (look.sideA){ const on = A > 3; compU.uSide.value.set(Math.min(.999, look.sideA / A), on ? .95 : 0); compU.uSideM.value.set(bw / g.sw, g.x / g.sw); }
+  };
   const frame = () => {
-    const a = W / H, k = clamp((a - .56) / (1.6 - .56), 0, 1), L = cams.L, P = cams.P, Wc = cams.W || L, kw = cams.W ? clamp((a - 1.78) / (2.8 - 1.78), 0, 1) : 0;      // W: a framing for a very wide window, if the scene has one
-    const own = look.cam ? look.cam(a) : null;
-    const pos = i => own ? own.pos[i] : lerp(lerp(P.pos[i], L.pos[i], k), Wc.pos[i], kw), at = i => own ? own.at[i] : lerp(lerp(P.at[i], L.at[i], k), Wc.at[i], kw);
-    camera.position.set(pos(0), pos(1), pos(2));
-    camera.fov = own ? own.fov : lerp(lerp(P.fov, L.fov, k), Wc.fov, kw); camera.aspect = a;
-    if (sea && sea.material.uniforms && sea.material.uniforms.uCot) sea.material.uniforms.uCot.value = 1 / Math.tan(camera.fov * Math.PI / 360);
-    viewX = look.shift ? -Math.round(look.shift(a) * W) : 0;    // a scene can move its picture sideways (look.shift: a fraction of the width, to the right)
-    if (viewX) camera.setViewOffset(W, H, viewX, 0, W, H); else { camera.clearViewOffset(); camera.updateProjectionMatrix(); }
-    camera.lookAt(at(0), at(1), at(2));
+    if (!FC) fit();
+    camera.position.set(FC.pos[0], FC.pos[1], FC.pos[2]); camera.fov = FC.fov; camera.aspect = FC.A;
+    if (sea && sea.material.uniforms && sea.material.uniforms.uCot) sea.material.uniforms.uCot.value = (FV.fh / H) / Math.tan(camera.fov * Math.PI / 360);      /* (as for this window's part of the view) */
+    view(0, 0);
+    camera.lookAt(FC.at[0], FC.at[1], FC.at[2]);
   };
 
   /* ═══ dusk or night ═══ */
@@ -2367,23 +2450,22 @@ async function build(canvas, kind, dark){
     for (const rt of [bgRT, combRT, bakeC, bakeD]) if (rt) rt.setSize(w, h);
     LV.forEach((rt, i) => rt.setSize(Math.max(1, Math.round(w / Math.pow(2, i + 1))), Math.max(1, Math.round(h / Math.pow(2, i + 1)))));
     if (sea && sea.getRenderTarget){ const rw = Math.max(64, Math.round(w * .5)), rh = Math.max(64, Math.round(h * .5)); sea.getRenderTarget().setSize(rw, rh); if (sea.material.uniforms.uRT) sea.material.uniforms.uRT.value.set(rw, rh); }
-    frame(); if (look.place) look.place(); placeSun();
-    /* look.sideA: wider than this, the scene's far sides fade smoothly to dark (the street: what lies past the owner's own screen's
+    fit(); frame(); if (look.place) look.place(); placeSun();
+    /* (look.sideA: wider than this, the scene's far sides fade smoothly to dark: the street, what lies past the owner's own screen's
        view is not built for looking at; the owner, 2026-11-29: "add black bars (blended for a smooth vignette) if you go past
-       3440x1440 resolution"). From the edges of the view at that shape outwards, eased in as the window widens */
-    if (look.sideA){ const a = w / Math.max(1, h), k = clamp((a - look.sideA) / (look.sideA * .15), 0, 1); compU.uSide.value.set(Math.min(.999, look.sideA / a), .95 * k); }
+       3440x1440 resolution". Set in fit, in the WIDE still's own picture, so it comes on gradually as the window widens) */
   };
   const render = t => {
     renderer.info.reset();
     frame(); update(t); camera.updateMatrixWorld();
     placeSun();
-    sunU.uT.value = STILL ? 0 : (t * SUN_RISE) % 1; palmU.value = t % 3600;             // the gaps in the sun rise (the owner asked): slowly, and not in the still pictures
+    sunU.uT.value = Math.max(0, (t - T_STILL) * SUN_RISE) % 1; palmU.value = t % 3600;             /* the gaps in the sun rise (the owner asked): slowly, from where the still has them (t starts at T_STILL on each page: see create) */
     if (sea && sea.material.uniforms && sea.material.uniforms.uTime) sea.material.uniforms.uTime.value = t % 1000;
     if (look.shadows && shDirty){ shDirty = false; look.shadows(); bakeDirty = true; }
     if (BAKE && (bakeDirty || !bakeCam[0].equals(camera.matrixWorld) || !bakeCam[1].equals(camera.projectionMatrix))) bakeIt();      /* (from the unshifted camera) */
     if (SEP){ bgSky.position.copy(sky.position); bgSun.position.copy(sun.position); bgSun.quaternion.copy(sun.quaternion); bgSun.scale.copy(sun.scale); bgSun.visible = sunR > 0;
       renderer.setRenderTarget(bgRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(bgScene, camera); }      /* the sky and the sun, unshifted */
-    if (TAA){ const j = JIT[taaN % 16]; jitX = j[0]; jitY = j[1]; camera.setViewOffset(W, H, viewX + j[0], j[1], W, H); }      /* a fraction of a pixel off from the last frame */
+    if (TAA){ const j = JIT[taaN % 16]; jitX = j[0]; jitY = j[1]; view(j[0], j[1]); }      /* a fraction of a pixel off from the last frame */
     renderer.setRenderTarget(mainRT); renderer.setClearColor(0x000000, SEP ? 0 : 1); renderer.clear();
     if (SEP){ sky.visible = sun.visible = false;
       renderer.render(scene, camera);      /* (in the street: what moves and is solid, then the baked layer where it is nearer, then what blends: bakeQuad) */
@@ -2395,7 +2477,7 @@ async function build(canvas, kind, dark){
     if (SEP){ combM.uniforms.tA.value = src.texture; combM.uniforms.tB.value = bgRT.texture; blit(combM, combRT); src = combRT; }
     /* what is drawn over the steadied picture (the street's moths): small things that move a pixel or more a frame. Folded in with
        the rest, each would be held at a sixteenth of its brightness, i.e. not there. Drawn from the unshifted camera */
-    if (overlay && TAA){ if (viewX) camera.setViewOffset(W, H, viewX, 0, W, H); else camera.clearViewOffset(); renderer.setRenderTarget(src); renderer.render(overlay, camera); }
+    if (overlay && TAA){ view(0, 0); renderer.setRenderTarget(src); renderer.render(overlay, camera); }
     compU.tScene.value = src.texture; bloom(src.texture);
     compU.uSeed.value = 0;                                      // no film grain (the owner found it noise, worst in the dark): only a still dither, a level and a half deep, so the night sky doesn't band
     blit(compM, null);
@@ -2438,19 +2520,27 @@ FX.scenes.synth = {
     if (STILL){ root.classList.add('sy-still'); const s = document.createElement('style'); s.textContent = 'html.sy-still body{visibility:hidden}html.sy-still .fx-bg{transition:none!important;opacity:1!important}'; document.head.appendChild(s); }
     const fail = err => { st = 'failed'; if (R) try { R.dispose(); } catch {} R = null; canvas.classList.add('sy-wait'); root.classList.remove('synth-live'); if (err){ console.warn('synth:', err && err.message || err); FX.why = 'failed'; if (STILL) window.__synthErr = String(err && err.stack || err); } };      // (FX.why: Settings says the background couldn't start)
     canvas.addEventListener('webglcontextlost', ev => { ev.preventDefault(); fail('context lost'); }, { once:true });
+    /* The scene's clock starts at the still's moment (T_STILL) when the live picture is first drawn, so it fades in over the still
+       with everything where the still has it, and goes on from there. And it fades in only once a few frames are drawn: the first
+       is not yet steadied (TAA), and its fine edges would shimmer as it came in. (fx.js's own clock, FX.now, runs on across
+       pages, but this scene is made new on every page, over a still taken at T_STILL.) */
+    let t0 = null, drawn = 0;
+    const clock = t => STILL ? STILL_T : T_STILL + (t0 == null ? (t0 = t, 0) : t - t0);
+    const shown = () => { if (++drawn !== (kind === 'drive' ? 2 : 8)) return; requestAnimationFrame(() => { if (R){ canvas.classList.remove('sy-wait'); root.classList.add('synth-live'); } }); };
     const start = () => {
       if (st !== 'idle') return; st = 'loading';
       build(canvas, kind, e.dark).then(r => {
         if (st !== 'loading'){ r.dispose(); return; }
         R = r; st = 'ready'; R.resize(W, H);
-        R.render(STILL ? STILL_T : FX.now());
-        if (STILL){ window.__synthStats = () => R && R.stats(); window.__synthBench = n => R && R.bench(n || 20); }
-        requestAnimationFrame(() => { canvas.classList.remove('sy-wait'); root.classList.add('synth-live'); if (STILL) window.__synthReady = true; });
+        R.render(clock(FX.now()));
+        if (STILL){ window.__synthStats = () => R && R.stats(); window.__synthBench = n => R && R.bench(n || 20);
+          requestAnimationFrame(() => { canvas.classList.remove('sy-wait'); root.classList.add('synth-live'); window.__synthReady = true; }); }
+        else shown();
       }, fail);
     };
     if (e.animate || STILL) start();
     return {
-      frame(t){ if (R) try { R.render(STILL ? STILL_T : t); } catch (err) { fail(err); } },
+      frame(t){ if (R) try { R.render(clock(t)); if (!STILL) shown(); } catch (err) { fail(err); } },
       resize(w, h){ W = w; H = h; if (R) R.resize(w, h); },
       env(n){ const was = e; e = n; if ((n.animate || STILL) && st === 'idle') start(); if (R && n.dark !== was.dark) R.mode(n.dark); },
       dispose(){ st = 'gone'; if (R) R.dispose(); R = null; root.classList.remove('synth-live'); }

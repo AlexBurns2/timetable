@@ -21,6 +21,9 @@
  *   GET  /api/forum?scans=1     → moderators: QR scans by code
  *   POST /api/forum {action:'pollvote' | 'pollsuggest' | 'pollset' | 'pollsubjects' | 'polldel' | 'suggestdel' | 'featuresuggest', …}
  *   GET  /poll  (rewritten to /api/forum?og=1) → the share link's preview page
+ * And this week's extra beside the poll, a doodle or a bracket (see _extra.js): its summary comes with the poll
+ * (`extra`), the tab's own data with GET ?extra=doodle | bracket | gallery when it's opened, and
+ *   POST {action:'doodledraw' | 'doodlevote' | 'doodlereport' | 'bracketvote' | 'doodlemod' | 'extrabatch', …}
  *
  * Same identity model as the rest of the site: whoami() re-verifies the school
  * credentials already being sent, and the display name is derived server-side.
@@ -75,6 +78,7 @@ import { pollGet, pollPost, pollPreview, pollClock, pickFor, hasAudience } from 
 import { resolveYear } from "./_daily.js";
 import { fetchAsOwner } from "./timetable.js";
 import { noticeGet, noticePost, noticeSent } from "./_notice.js";
+import { extraFor, extraGet, extraPost } from "./_extra.js";
 
 /* ── who a thread is for ─────────────────────────────────────────────── */
 let scopeCol = { at: 0, ok: null };
@@ -276,9 +280,18 @@ export default async function handler(req, res) {
     return res.status(200).json({ days, codes: [...by.values()].map(c => ({ ...c, days: days.map(d => c.days[d]) })).sort((a, b) => b.scans - a.scans) });
   }
 
+  /* this week's extra beside the poll (a doodle or a bracket, _extra.js): its summary rides on the poll's answer; the
+     doodle is students' own, so staff don't get it (as the forum) */
+  const staffOnly = isStaff(me) && !isOwner;
+  const extraAlong = (kind, clock) => extraFor(kind, me, clock, NAMES, { staff: staffOnly });
   if (req.method === "GET" && req.query.poll) {
     if (!me.year) me.year = await yearOf(me);
-    return pollGet(req, res, me, NAMES);
+    return pollGet(req, res, me, NAMES, extraAlong);
+  }
+  /* the extra's tab, when it's opened: GET ?extra=doodle | bracket | gallery */
+  if (req.method === "GET" && req.query.extra) {
+    if (!me.year) me.year = await yearOf(me);
+    return extraGet(req, res, me, NAMES, pollClock(), { staff: staffOnly });
   }
   if (req.method === "GET" && req.query.notices) {
     if (req.query.notices !== "sent") return noticeGet(req, res, me);
@@ -293,7 +306,7 @@ export default async function handler(req, res) {
     try {
       if (!me.year) me.year = await yearOf(me);
       const cap = { code: 200, body: null, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, setHeader() {} };
-      await pollGet({ query: { poll: "1" } }, cap, me, NAMES);
+      await pollGet({ query: { poll: "1" } }, cap, me, NAMES, extraAlong);
       return cap.code === 200 ? cap.body : null;
     } catch (e) { console.error("poll with forum:", e.message); return null; }
   })();
@@ -430,6 +443,11 @@ export default async function handler(req, res) {
     if (/^(poll|suggestdel$|featuresuggest$)/.test(String(body.action || ""))) {
       if (!me.year) me.year = await yearOf(me);
       return pollPost(body, res, me, NAMES);
+    }
+    /* this week's extra: drawing, judging pairs, reporting, the bracket's votes; moderators' extrabatch and doodlemod */
+    if (/^(doodle(draw|vote|report|mod)|bracketvote|extrabatch)$/.test(String(body.action || ""))) {
+      if (!me.year) me.year = await yearOf(me);
+      return extraPost(body, res, me, NAMES, pollClock(), { staff: staffOnly });
     }
     /* everything below is the forum itself: students only */
     if (isStaff(me) && !isOwner) return res.status(403).json({ error: "The forum is for students." });

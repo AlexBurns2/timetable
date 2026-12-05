@@ -218,24 +218,45 @@ Re-make them after changing anything in `fx/synth.js` that changes the picture.
    ```
 
    - Needs Node 22 or later and Chrome. Pass `--chrome <path>` if Chrome isn't in the usual place.
-   - Writes 11 files to `images/synth`: `drive`, `bay`, `pyramid`, `street` and `shore-b`, each as
-     `-night` (1600 × 900) and `-night-p` (a phone, 430 × 932 at 1.5×); and `street-night-m`
-     (1200 × 900), the street for a tablet on its side. Synthwave is dark only, so
-     there are no `-dusk` stills any more.
-   - `--only drive,bay` does just those scenes; `--out <folder>` writes somewhere else.
-   - `--t 40` sets the moment in the scene; `--quality 70` sets the WebP quality.
+   - Writes 30 files to `images/synth`: six for each of `drive`, `bay`, `pyramid`, `street` and `shore-b` (below).
+     Synthwave is dark only, so there are no `-dusk` stills any more.
+   - `--only drive,bay` does just those scenes; `--suf -u,w` just those stills (`w`: the one with no suffix); `--out <folder>`
+     writes somewhere else. `--gpu d3d11` (or `metal`, `gl`) draws on the machine's own graphics card: two minutes instead of
+     a long wait in the software one.
+   - `--t 40` sets the moment in the scene. Keep it at 40: the live scene starts each page from that moment (`T_STILL` in
+     `fx/synth.js`), so that it fades in over the still with everything where the still has it. `--quality 70` sets the WebP quality.
    - The road scene's dense grid compresses poorly, so its stills were made with
-     `--only drive --quality 58` (about 100 KB on a computer, 40 KB on a phone).
+     `--only drive --quality 58`.
 
 The page opens with `sessionStorage synth.still = 1`, which is `fx/synth.js`'s still mode: the
 page itself is hidden and time is fixed (there is no film grain any more, only a still dither). localStorage gets only the theme,
 light or dark, and the moderator flag a mod-only theme needs, so no account or real data is used.
-A still only matches its scene if the cameras in `fx/synth.js` are unchanged.
+`synth.anchor` says which still is being drawn.
 
-`skins/synth.css` picks the still by the screen's shape, and the browser cuts it to fit: `-p` for
-anything upright (as tall as it is wide, or taller), the 16 : 9 one for the rest; and for the
-street `-m` between them (up to 13 : 8), because the 16 : 9 picture cut to a tablet's shape loses
-the edge of the sun and the end of the cinema.
+**The stills are the framings** (December 2026; the owner: "the scene awkwardly rescales as the still is replaced by the actual
+image"). The still is on the screen first and the live scene fades in over it, so they must line up exactly. Before, the still
+was a 16 : 9 or a tall picture cut to the window, while the live camera saw more or less with the window's shape (on the owner's
+ultrawide the still was half as big again as the live picture, and the street's laptop view sat 30 px lower). Now:
+
+- Each still is drawn at its own shape with its own camera (`ANCHORS` in `fx/synth.js`): the bay, the road, the pyramid and the
+  shore at .56 (`-p`, a phone), .81 (`-t`, a tablet upright), 1.1 (`-s`), 1.46 (`-m`, a tablet on its side), 2.4 (no suffix, a
+  computer) and 3.6 : 1 (`-u`, an ultrawide); the street at .4 (`-p`), .75 (`-t`), 1.2 (`-m`), 16 : 9 (no suffix) and its wide view
+  at 3.6 : 1 twice (`-l`, `-u`: the car parked as for a laptop's window and for the owner's ultrawide, `STREET_REP`).
+- `skins/synth.css` picks one by the window's shape and lays it in the window with `background-size` and `-position` (a cover crop
+  for most; for the street a zoom on a phone, the 16 : 9 one a little above its middle on a laptop, and from 2.1 : 1 the wide view
+  closed in on until 2.78 : 1). `FRAMES` in `fx/synth.js` holds the same rules as numbers, and the live camera takes exactly that
+  part of that still's view (`setViewOffset`). The two must be changed together; `stills.mjs`'s sizes are the stills' shapes.
+- So a window between two stills' shapes sees a part of one of them, cut to fit, rather than a view of its own (on a tablet or
+  a half-width window the live view changed a little; at the shapes the stills are drawn at, and from 1.6 : 1 up for the scenes
+  other than the street, it is exactly what it was).
+- The still is drawn by `body::before` in the canvas's own box (100vw x 100lvh), not the body's fixed background (which missed the
+  scrollbar's strip, and which iOS doesn't fix). The stills have no vignette: the stylesheet multiplies the live picture's vignette
+  over them. The street's far sides fade to dark in the wide still's own picture, so they fade at the same place live.
+- The live scene fades in only after eight frames (the first are not yet steadied), from the still's moment, with the marquee's
+  round starting with every band lit, as the still has them.
+- To check a change: shoot the still alone and the live picture alone in the same window (hide the page, then the canvas) and
+  compare (the scratchpad's `synthcmp.mjs` and `cmp.py` did this: every size came out within a pixel or two and a few tenths of a
+  per cent in scale). The road's grid and the pyramid move, so compare the sun or the planet there.
 
 ## The street on every shape of screen
 

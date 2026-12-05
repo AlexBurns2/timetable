@@ -1247,7 +1247,7 @@ html[data-motion="reduced"] .jimflash,html[data-motion="reduced"] .jimlive i{ani
 .lbbr{display:flex;align-items:baseline;gap:7px;font-size:0.84375rem;min-width:0}
 .lbbr i{font-style:normal;width:1em;font-size:0.71875rem;font-weight:800;color:var(--muted)}
 .lbbr .w{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.lbbr .v{flex:none;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+.lbbr .v{flex:0 1 auto;min-width:0;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
 .lbbr.me .w{color:var(--accent)}
 .lbbr:first-child .w::after{content:" 👑";font-size:.8em}
 .lbbempty{font-size:0.8125rem;color:var(--muted)}

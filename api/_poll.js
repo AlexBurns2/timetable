@@ -156,8 +156,8 @@ function sydney(d = new Date()) {
   return { y: +p.year, m: +p.month, d: +p.day, h: +p.hour % 24, min: +p.minute, sec: +p.second || 0, dow };
 }
 const iso = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
-const addDays = (s, n) => { const t = new Date(s + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
-const isMonday = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(s + "T00:00:00Z").getUTCDay() === 1;
+export const addDays = (s, n) => { const t = new Date(s + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+export const isMonday = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(s + "T00:00:00Z").getUTCDay() === 1;
 
 /* NSW public school terms (Eastern division) from now: the students' first and last days, and the Monday the
    school calls Week 1 where that comes first (the same dates as the timetable's TERMS in index.html, from the
@@ -204,6 +204,13 @@ function wallSince(monday, t) {
   const s = sydney(new Date(t));
   const days = Math.round((Date.UTC(s.y, s.m - 1, s.d) - Date.parse(monday + "T00:00:00Z")) / 86400e3);
   return days * 86400 + s.h * 3600 + s.min * 60 + s.sec;
+}
+/* the instant (epoch ms) of a Sydney wall-clock moment `target` seconds after `week`'s Monday 00:00, for the weekly
+   extras' own times (api/_extra.js). A first guess at UTC+10, then corrected (twice covers a daylight-saving change). */
+export function weekAt(week, target) {
+  let t = Date.parse(week + "T00:00:00Z") - 10 * 3600e3 + target * 1000;
+  for (let i = 0; i < 2; i++) t += (target - wallSince(week, t)) * 1000;
+  return t;
 }
 export function pollClock(d = new Date()) {
   const s = sydney(d);
@@ -413,9 +420,13 @@ async function hasVoted(week, email) {
 }
 
 /* ── GET ────────────────────────────────────────────────────────────── */
-export async function pollGet(req, res, me, NAMES) {
+export async function pollGet(req, res, me, NAMES, more) {
   const what = String(req.query.poll || "1");
   const clock = pollClock();
+  /* this week's extra (a doodle or a bracket, api/_extra.js), handed in by forum.js so this file needn't know it:
+     added to the card's answer and the planner's. If it fails, the poll comes back as it always did. */
+  const plus = async (o, kind) => { if (!more) return o;
+    try { Object.assign(o, await more(kind, clock)); } catch (e) { console.error("poll extra:", e.message); } return o; };
   try {
     if (what === "history") {
       const { data, error } = await db.from("poll").select(await cols("week, question, kind, choices, pick, pickexact"))
@@ -444,7 +455,7 @@ export async function pollGet(req, res, me, NAMES) {
         count.set(k, (count.get(k) || 0) + (v.votes || 0)); }
       /* every school week from this one to Year 12's last term (the planner's list) */
       const plan = schoolWeeks(clock.week), weeks = plan.map(w => w.week);
-      return res.status(200).json({
+      return res.status(200).json(await plus({
         clock, weeks, schoolWeeks: plan, planEnd: PLAN_END, audiences, fakes,
         polls: (polls || []).map(p => ({ week: p.week, audience: audOf(p), question: p.question, kind: p.kind, anim: p.anim || "surprise",
           celebrate: p.celebrate || "surprise", reveal: p.reveal || "", tease: p.tease || "", teaseYears: teaseYears(p),
@@ -459,7 +470,7 @@ export async function pollGet(req, res, me, NAMES) {
         /* name changes asked for (also from Home's footer): the name now, and the one wanted */
         names: (sugg || []).filter(s => s.kind === "name").map(s => ({ id: s.id, want: s.question, at: s.created_at,
           by: withName(NAMES, s.email, titleCase(userOf(s.email).replace(/[._]+/g, " ").replace(/\d+$/, ""))) }))
-      });
+      }, "admin"));
     }
 
     /* this week's poll, as this person sees it */
@@ -471,7 +482,7 @@ export async function pollGet(req, res, me, NAMES) {
       const brk = breakOf(clock.week);
       let lookback = null;
       if (brk) try { lookback = await lookbackFor(brk, clock, me, NAMES); } catch (e) { console.error("poll look back:", e.message); }
-      if (lookback) return res.status(200).json({ clock, poll: null, last: null, lookback });
+      if (lookback) return res.status(200).json(await plus({ clock, poll: null, last: null, lookback }, "poll"));
       /* nothing this week: the most recent finished one instead, if any */
       const { data: before } = await db.from("poll").select(await cols("week, question, kind, choices, pick"))
         .lt("week", clock.week).order("week", { ascending: false }).limit(16);
@@ -482,7 +493,7 @@ export async function pollGet(req, res, me, NAMES) {
         const r = scope ? await resultsOf(last, scope, NAMES, 8) : { total: 0, results: null };
         lastOut = { week: last.week, question: last.question, kind: last.kind, pick: last.pick || 1, total: r.total, results: r.results, others: r.others || 0 };
       }
-      return res.status(200).json({ clock, poll: null, last: lastOut });
+      return res.status(200).json(await plus({ clock, poll: null, last: lastOut }, "poll"));
     }
     const scope = scopeOf(poll.kind, me, audOf(poll)), open = clock.phase === "open";
     /* everything the card might need, asked for at once rather than one after
@@ -530,7 +541,7 @@ export async function pollGet(req, res, me, NAMES) {
     }
     const ms = Date.now() - t0;
     if (ms > 1500) console.warn("poll slow: " + ms + "ms (" + poll.kind + ")");
-    return res.status(200).json({ clock, poll: out });
+    return res.status(200).json(await plus({ clock, poll: out }, "poll"));
   } catch (e) {
     console.error("poll read:", e.message);
     return res.status(502).json({ error: /does not exist|relation|schema cache|could not find/i.test(e.message) ? "The poll isn't set up yet." : "Couldn't load the poll." });
@@ -714,7 +725,7 @@ async function lookbackFor(brk, clock, me, NAMES) {
    request runs that long), so a save can't land as the first votes do. A question can still be
    set for this week if it has none (a new row; nothing to change). Returns why, or "". */
 const LOCK_AHEAD = 2 * 60e3;
-function lockedWeek(week, clock) {
+export function lockedWeek(week, clock) {
   if (week <= clock.week) return week === clock.week ? "This week's question is live, so it can't be changed." : "That week has been and gone.";
   if (week === addDays(clock.week, 7) && clock.nextAt - Date.now() < LOCK_AHEAD) return "That question opens in a moment, so it's locked now.";
   return "";
