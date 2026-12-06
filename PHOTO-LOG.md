@@ -311,3 +311,31 @@ with `python -I`. The photo is the one exception to "Commons only": the owner ch
   scratchpad for the poster lettering; no font file is in the repo. Bahnschrift and Consolas are Windows' own.
 - **Everything else** (the cheek plate, its bolts and mechanism, the X-ray parts, the hidden lens eye) is modelled in code and
   rendered in a separate, headless Blender 4.2 (`tools/dystopia/face.py`); the owner's own Blender and its add-on were not used.
+
+## Cybergrunge, round 2: Home's two plates, the wall, the names (2026-12-07, HANDOFF 8.238)
+
+Nothing was downloaded for this round. What is new in `images/grunge/`, and where each file comes from:
+
+| Date | What | Source | Licence | Downloaded | Used |
+|---|---|---|---|---|---|
+| 2026-12-07 | `home.webp` (1400 x 583, 226 KB), `home-s.webp` (800 x 333, 77 KB) | The Unsplash photo logged under "Dystopia (planned)" above (d2kbYL6aHV8, Alexander Krivitskiy, https://unsplash.com/photos/womans-face-in-grayscale-d2kbYL6aHV8), cropped from her eyebrows to her nose, with the camera, socket and plates of `tools/dystopia/` round 7 rendered onto it: `home-raw7.png` (3847 x 1603, greyscale, `comp7.py`'s composite, kept in the session scratchpad, `agentF/out7/`). Printed in one ink by `tools/grunge/plate.py` | Unsplash License | Nothing new (the photo: 6 December) | **Yes, in the site:** Home's plate (moderators only, like the theme). Credited in About → Photo credits |
+| 2026-12-07 | `eye.webp` (468 x 180, 21 KB), `eye-s.webp` (300 x 115, 10 KB) | Our own render: `tools/grunge/eyeball.py` (a scene of geometry, lamps and procedural materials in a separate, headless Blender 4.2; the owner's Blender and its add-on were not used), framed 2 : 1 and faded to black by `tools/grunge/eyeball_print.py` (`eyeball-2x1-fade.png`, 2400 x 1200, session scratchpad `eyeball2/out/`; since 8.239 the lens is sunk in a well), cut to 2.6 : 1 and printed by `tools/grunge/plate.py --lift` | Ours | Nothing | **Yes:** Home's second, small plate |
+| 2026-12-07 | `margin-d.webp`, `margin-l.webp` (1024 px tiles, 26 and 46 KB) | `images/synth/ground-concrete.webp`, already in the repo (Poly Haven Concrete Floor Worn 001 and Scuffed Cement, both CC0: "Synthwave street" above), re-laid, stained and toned by `tools/grunge/margin.py` | CC0 | Nothing | **Yes:** the wall beside the sheet, 1040 px and wider. Both scans are already in About → 3D credits |
+| 2026-12-07 | `card.webp` (960 x 320, 34 KB), `sleeve-l.webp`, `sleeve-r.webp` (2 KB each) | Noise, `tools/grunge/textures.py` | Ours | Nothing | **Yes:** Now's card on Home; the sleeve's glints down the sheet's edges |
+| 2026-12-07 | `w-home.svg` … `w-tas.svg` (twelve, 3 to 9.4 KB) | The page names set in Anybody (Etcetera Type Co, SIL Open Font License 1.1, Google Fonts) at its narrowest and heaviest inside headless Chrome (`tools/grunge/words.mjs`; Chrome fetched the face from `fonts.gstatic.com` as a page would, no font file was downloaded or kept), then squeezed, every corner rounded and traced to outlines by `tools/grunge/words.py` | OFL 1.1 (the face); the outlines are artwork, not a font | Nothing | **Yes:** the giant names, as masks filled with the sheet's ink |
+
+- **The picture has no generated pixels.** `tools/dystopia/README.md` (rounds 6 and 7) records that the two ChatGPT edits the
+  owner mixed were tracing references only; everything in `home-raw7.png` is the photo or a render of those scripts. Nothing
+  from `dyst-concept/hero-*.png` or `mix/` is used.
+- **About:** one line added to Photo credits for the photo (title, Alexander Krivitskiy, Unsplash License, "cropped and added
+  to"), the way Surrealism's photos are listed while that theme is moderators only. The paragraph above that list still
+  says the photographs are from Wikimedia Commons and museum collections and that the edited versions are shared under the
+  same licences; the Unsplash License is not one of those (free use, no attribution required, but not a Creative Commons
+  licence). The owner's wording to decide.
+- **Typefaces now:** Anton (headings) and Sofia Sans Semi Condensed (body), loaded from Google Fonts as before. Six Caps is
+  no longer loaded: the names are the masks above. Anybody is not loaded by the theme either.
+- **The site's own QR** (`images/msc-qr.svg`, already in the repo; it reads `https://www.mscunofficial.com/`) is shown on
+  Home as the poster's code block. No other code on the sheet is real or scannable: the barcode strips are CSS stripes, and
+  the marks on the plates inside the two pictures (plain bars, numbers, tags of random cells) are rendered by their
+  scripts and are not codes of any standard.
+- The round 1 files stay: `grain-d.webp`, `grain-l.webp` (`tools/grunge/grain.py`).

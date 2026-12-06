@@ -198,3 +198,34 @@ photo-pixel traces of the target's seams, plates, the opening and the module.
 
 Order: `scene6.py aux` and `s0` into one folder (copy round 5's `expo.json` there), `scene6.py clash`, `scene6.py s1` into
 another, then `comp6.py`.
+
+## Round 7: the nose seam's end, and a socket that holds the camera
+
+Two changes from the owner: the seam's end at her nose, and more detail, mostly in the socket (the camera looked as if it
+floated in a black hole) and on the metal plates (too clean). Round 6's scripts are unchanged; round 7's import them.
+
+- `parts7.py`: the module's mounting made whole. A U yoke (a left arm now carries the tilt shaft's other end in a bearing
+  boss; the crossbar under the camera joins the two arms and turns on the pan hub); the encoder shorter, inboard of the
+  left arm; a tilt park lock on the left arm (a notched ring on the tilt shaft, a pawl pivoted on the arm, a small
+  open-frame solenoid above it whose plunger is pinned to the pawl through a clevis, a return spring on the plunger:
+  unpowered, the spring holds the pawl in a notch and the head cannot droop; powered, the solenoid lifts it); and the pan
+  hub's L-bracket, its upright bolted to the back wall through four rubber bobbin mounts (the dampers, wider than the
+  upright's ears so the rubber shows), its shelf under the hub, two gussets.
+- `socket7.py`: the pocket is a casting painted mid-dark grey (round 6's was near black), the ledge the plates stand on a
+  dark rubber seal (a corner of it shows where two plates meet at the opening), with ribs cast on its back wall (two
+  uprights from the roof down to the bracket's upper mounts, out from there to the side walls, one across the upper
+  left); the board on the roof has a second, two-pin connector, and the park lock's pair runs to it in a loose loop (the
+  lock pans with the yoke), held by a clip on the roof.
+- `marks7.py` (run by `scene7.py`): the metal plates' markings and an access cover, none of it on her skin. On the lower
+  plate the part number engraved under the barcode, a data-matrix tag beside it (random cells inside the standard
+  finder edges: it encodes nothing), and an access cover screwed over the socket floor's service connector; on the
+  temple plate an invented maker's mark (a hexagon with a triangle in it, no letters) and the plate's serial; on the
+  cheekbone plate an inspection stamp (a ring and a number). Numbers only, no words.
+- `scene7.py`: `scene6.py` with the above (same modes, plus `vis`: a map of what of the back wall shows through the
+  opening, used to place the ribs; the clash test now also lists the module's own joints in `s1`). Writes `seams7.json`.
+- `comp7.py`: `comp6.py` with one change at her nose. Where the bridge plate's seam comes down to her nose's outline the
+  plate thins to a sliver along the outline, and s1 shows that edge's shading on her skin beside it, inside the outline:
+  the hook the owner saw. In a band along the outline there her skin and the plate are the photo as it is, so only the
+  drawn groove shows the seam, and the photo's outline cuts it (it runs on behind her nose).
+
+Order: as round 6, with `scene7.py` and `comp7.py` (the round 6 `aux`/`s0` folder serves: the head is unchanged).

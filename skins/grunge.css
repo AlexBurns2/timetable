@@ -1,24 +1,35 @@
 /* ══════════════════════════════════════════════════════════════════
-   CYBERGRUNGE — the grungier counterpart to Cyberpunk: a proof sheet
-   of a poster issued by some ministry. A near-black sheet (a pale,
-   sickly one by day), one pale yellow ink, one red. Nothing on it says
-   anything: no slogans, no messages; it only looks manufactured.
-   Each page is a sheet with a plate across its head: a rounded picture
-   plate printed as a one-ink halftone, with the page's name in giant
-   ultra-condensed capitals (Six Caps) cut into its lower edge, and a
-   small label chip (SHEET 02 / TIMETABLE). Home's is the tall poster
-   plate, its name hanging far below it beside the greeting; the other
-   pages get a band, so nothing real is pushed down (a strip while a
-   game is open). That name is the page's heading: its own h1 stays
-   for a screen reader, unseen. With room, the plate runs to the
-   window's edges and the sheet's marks go in the margins (crosses, a
-   strip of bars, a slug); a very wide window has a tint plate printed
-   down each side as well, so the column is not alone on the sheet.
-   The pictures are not made yet. Every plate is a placeholder drawn
-   here: a flat halftone field, registration crosses in its corners,
-   and a stamp, PLATE PENDING. Each page's picture is one custom
-   property, --gr-plate (see "the plates" below): give it a url() and
-   the placeholder is covered.
+   CYBERGRUNGE — the grungier counterpart to Cyberpunk: a poster issued
+   by some ministry, in its plastic sleeve, on a concrete wall. A
+   near-black sheet (a pale, sickly one by day), one pale yellow ink,
+   one red. Nothing on it says anything: no slogans, no messages; it
+   only looks manufactured.
+   THE SHEET. The page is one sheet of a fixed width at most (--gr-S),
+   centred. Everything printed belongs to the sheet and scrolls with it
+   as one piece: its colour, grain and sleeve (body's own background),
+   the plate, the marks, the labels. Nothing of it is fixed. Outside
+   the sheet is the wall: worn concrete, fixed to the window (html's
+   background), with the sheet's edge and shadow on it. A window
+   narrower than the sheet has no wall: the sheet fills it.
+   THE PLATE. Each page has a rounded picture plate across its head,
+   printed as a one-ink halftone, with the page's name cut into its
+   foot and a label chip (SHEET 02 / TIMETABLE). The name is not type:
+   it is a mask (images/grunge/w-<page>.svg, made by tools/grunge/
+   words.mjs + words.py from Anybody, squeezed, every corner rounded so
+   the letters go with the plate's own corner), filled with the sheet's
+   ink. That name is the page's heading: its own h1 stays for a screen
+   reader, unseen. Home's plate is the picture (images/grunge/home.webp,
+   printed by tools/grunge/plate.py), and so is its second, small one
+   (eye.webp); the other eleven pages' plates are placeholders
+   drawn here (a flat halftone field, registration crosses, a stamp,
+   PLATE PENDING) until their pictures are made: each is one custom
+   property, --gr-plate (see "the plates" below).
+   HOME is the whole poster on one screen (700px and wider): the plate,
+   HOME hanging far below it, and beside and under that the page's own
+   things set as the poster's blocks (the greeting beside the site's
+   code, a data block, the pages in a ruled box, Now on a marbled card,
+   today's games as numbered rows, a second small plate). The poll, the
+   forum and the foot follow below the fold. See "Home: the poster".
    The site is set on the sheet as a form is: open ruled boxes, square
    corners, a crosshair rule under each head (a line with a tick near
    each end), sections numbered, rows ruled. Headings and figures in a
@@ -26,9 +37,13 @@
    reading text in a plain DIN-like sans (Sofia Sans Semi Condensed).
    Red is for the plates, for Now and today, and for large type only:
    it is about 3.7:1 on the dark sheet and 4.1:1 on the light one, so
-   small words are never set in it; on red they are near-white.
-   Nothing moves: no scene, no script, no transition of its own (the
-   page changes at once, as Plain does).
+   small words that are meant to be read are never set in it; on red
+   they are near-white. The tiny technical text is texture: it is all
+   in pseudo-elements with empty alternative text, and no information
+   is kept in it.
+   Nothing moves: no scene, no transition of its own (the page changes
+   at once, as Plain does). skins/grunge.js only fills in the date, and
+   Home's data block; without it the sheet prints fixed figures.
    (Cyberpunk is a HUD with neon and calibration marks; Swiss is order
    on white. This is print: ink, halftone, a sheet with its marks.)
    ══════════════════════════════════════════════════════════════════ */
@@ -41,31 +56,44 @@
   --font-display:"Anton","Sofia Sans Semi Condensed",Impact,"Arial Narrow",sans-serif;
   --font-num:ui-monospace,"Cascadia Mono","SF Mono",Consolas,Menlo,monospace;
   --gr-mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,Menlo,monospace;
-  --gr-six:"Six Caps","Gr Six Fb","Gr Six Fb2",sans-serif;
   --card-radius:0px; --radius:0px; --tint:10%; --card-accent:5px;
   --card-border:1px solid var(--line); --shadow:none; --shadow-hi:none;
   --display-tt:uppercase; --display-ls:.015em; --display-w:400;
+  /* the wall behind the sheet, the sheet's edge on it, and how the sleeve's glints are laid on the paper */
+  --gr-wall:#272625; --gr-wall-img:url("/images/grunge/margin-d.webp");
+  --gr-edge:0 0 0 1px #4d4c40,0 0 0 2px rgba(0,0,0,.5),0 8px 60px 6px rgba(0,0,0,.62);
+  --gr-sleeve:screen; --gr-qb:#ecec9a;
   /* a registration cross, in the sheet's ink and in the plate's */
   --gr-plus:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6.5 0v13M0 6.5h13' stroke='%23ecec9a'/%3E%3C/svg%3E");
   --gr-plus-p:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6.5 0v13M0 6.5h13' stroke='%23fff3e6'/%3E%3C/svg%3E");
   /* the placeholder's stamp: a register target and PLATE PENDING on a chip of sheet */
   --gr-stamp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='164' height='30'%3E%3Crect width='164' height='30' fill='%230c0b0a'/%3E%3Cg fill='none' stroke='%23ecec9a'%3E%3Ccircle cx='17' cy='15' r='5.5'/%3E%3Cpath d='M17 6v18M8 15h18'/%3E%3C/g%3E%3Ctext x='34' y='18.6' font-family='ui-monospace,Cascadia Mono,SF Mono,Consolas,Menlo,monospace' font-size='10' letter-spacing='2' fill='%23ecec9a'%3EPLATE PENDING%3C/text%3E%3C/svg%3E");
+  /* the mark in Home's ruled box: a square on its corner, a second inside it, and their diagonals */
+  --gr-diamond:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 70' fill='none' stroke='%23ecec9a' stroke-width='1.5'%3E%3Cpath d='M35 2 68 35 35 68 2 35zM35 16 54 35 35 54 16 35zM35 2v66M2 35h66M18.5 18.5l33 33M51.5 18.5l-33 33'/%3E%3C/svg%3E");
+  /* the scale down the sheet's edges: a tick every 10px (a 50px tile) */
+  --gr-scale:linear-gradient(var(--line) 0 1px,transparent 1px 10px,var(--line) 10px 11px,transparent 11px 20px,var(--line) 20px 21px,transparent 21px 30px,var(--line) 30px 31px,transparent 31px 40px,var(--line) 40px 41px,transparent 41px);
   /* a crosshair rule: a line with a tick near each end (painted as a background 17px high) */
   --gr-xrule:linear-gradient(var(--text),var(--text)) 0 8px/100% 1px no-repeat,linear-gradient(var(--text),var(--text)) 22px 0/1px 17px no-repeat,linear-gradient(var(--text),var(--text)) calc(100% - 22px) 0/1px 17px no-repeat;
-  /* a strip of bars */
-  --gr-bars:repeating-linear-gradient(90deg,var(--text) 0 2px,transparent 2px 4px,var(--text) 4px 5px,transparent 5px 8px,var(--text) 8px 11px,transparent 11px 12px,var(--text) 12px 13px,transparent 13px 15px);
+  /* a strip of bars, across and down */
+  --gr-bars:repeating-linear-gradient(90deg,var(--gr-bc,var(--text)) 0 2px,transparent 2px 4px,var(--gr-bc,var(--text)) 4px 5px,transparent 5px 8px,var(--gr-bc,var(--text)) 8px 11px,transparent 11px 12px,var(--gr-bc,var(--text)) 12px 13px,transparent 13px 15px);
+  --gr-barsv:repeating-linear-gradient(180deg,var(--text) 0 2px,transparent 2px 4px,var(--text) 4px 5px,transparent 5px 8px,var(--text) 8px 11px,transparent 11px 12px,var(--text) 12px 13px,transparent 13px 15px);
   /* the halftone screen: two lattices of dots, the second set half a step across and down */
   --gr-dots:radial-gradient(circle at 50% 50%,var(--gr-red) 0 1.9px,transparent 2.4px) 0 0/6px 6px,radial-gradient(circle at 50% 50%,var(--gr-red) 0 1.9px,transparent 2.4px) 3px 3px/6px 6px;
 
   /* ── the plates: each page's picture. none = not made yet: the placeholder shows.
-        To drop in a finished one, set it for that page (and, if the two differ, for the light sheet), e.g.
-          [data-skin="grunge"][data-pg="home"]{--gr-plate:url("/images/grunge/home.webp")}
-          [data-skin="grunge"][data-mode="light"][data-pg="home"]{--gr-plate:url("/images/grunge/home-light.webp")}
+        To drop in a finished one, print it (py -I tools/grunge/plate.py <grey image> <name>) and set it for that page, e.g.
+          [data-skin="grunge"][data-pg="games"]{--gr-plate:url("/images/grunge/games.webp")}
+          @media (max-width:699px){ [data-skin="grunge"][data-pg="games"]{--gr-plate:url("/images/grunge/games-s.webp")} }
         It is laid over the placeholder, cut to the plate (center / cover; --gr-plate-pos moves the part kept).
-        The halftone and the ink belong in the picture itself: nothing here screens it. ── */
-  --gr-plate:none; --gr-plate-pos:50% 50%;
+        The halftone and the ink belong in the picture itself: nothing here screens it.
+        --gr-eye is Home's second, small plate, the same way (its box is 2.6 : 1; see "Home: the poster"). ── */
+  --gr-plate:none; --gr-plate-pos:50% 50%; --gr-eye:none;
 
   /* ── the sheet's measures (the plate and the name are cut from these) ── */
+  --gr-S:1480px;                           /* the sheet, at its widest */
+  --gr-vw:calc(100vw / var(--ui-zoom,1)); --gr-vh:calc(100vh / var(--ui-zoom,1));   /* the window, in the sheet's own px (the Zoom setting scales <body>) */
+  --gr-sw:min(var(--gr-vw),var(--gr-S));   /* the sheet's width (a window with a scrollbar is a little narrower than this says: nothing exact is cut from it) */
+  --gr-sl:max(0px,calc(50% - var(--gr-S) / 2));   /* wall left of the sheet (as a `left`: body::before, ::after stand against the window) */
   --gr-col:1000px;                         /* the page's column: .wrap's max-width */
   --gr-pad:20px;                           /* and its padding at each side */
   --gr-pl:max(var(--gr-pad),env(safe-area-inset-left,0px)); --gr-pr:max(var(--gr-pad),env(safe-area-inset-right,0px));
@@ -75,20 +103,19 @@
   --gr-R:20px;                             /* its corners */
   --gr-t:22px;                             /* plate left above the name */
   --gr-g:10px;                             /* sheet between the plate and the name's letters */
-  --gr-em:1;                               /* the name's width in ems of Six Caps (each page's below) */
-  /* the height of the name's capitals: what the plate leaves, but never so tall that the name outgrows a narrow window */
-  --gr-cap:min(calc(var(--gr-H) - var(--gr-t) - var(--gr-g)),calc((100vw - 2 * var(--gr-pad) - 96px) * .84375 / var(--gr-em)));
+  --gr-ar:1;                               /* the name's width / height (each page's below, from tools/grunge/words.py) */
+  /* the height of the name: what the plate leaves, but never so tall that the name outgrows a narrow window */
+  --gr-cap:min(calc(var(--gr-H) - var(--gr-t) - var(--gr-g)),calc((var(--gr-sw) - 2 * var(--gr-pad) - 96px) / var(--gr-ar)));
   --gr-c:calc(var(--gr-cap) + var(--gr-g));/* the cut: how far up from the plate's foot the name's space goes */
-  --gr-fs:calc(var(--gr-cap) / .84375);    /* so its size (Six Caps' capitals are .84375 of it) */
-  --gr-w:calc((var(--gr-em) - .047) * var(--gr-fs) + var(--gr-g));   /* the cut's width: the name, and the gap */
-  /* A window with less than 100px of sheet beside the column's text: the plate is exactly as wide as that text and the
-     name's space is cut from its corner. A wider one: the plate runs to 40px from each edge of the window and the
-     space is a bite out of its foot, where the column starts. One set of formulas does both (no breakpoints, so it
-     holds for any column and under the Zoom setting): "x * 9999" is a switch, huge or below zero either side of 0. */
-  --gr-cl:max(var(--gr-pl),calc(50% - var(--gr-col) / 2 + var(--gr-pad)));   /* where the column's text starts, from the left (as a `left`) */
+  --gr-w:calc(var(--gr-cap) * var(--gr-ar) + var(--gr-g));   /* the cut's width: the name, and the gap */
+  /* A sheet with less than 100px of itself beside the column's text: the plate is exactly as wide as that text and the
+     name's space is cut from its corner. A wider one: the plate runs to 40px from each edge of the sheet and the space
+     is a bite out of its foot, where the column starts. One set of formulas does both (no breakpoints, so it holds for
+     any column and under the Zoom setting): "x * 9999" is a switch, huge or below zero either side of 0. */
+  --gr-cl:max(var(--gr-pl),calc(50% - var(--gr-col) / 2 + var(--gr-pad)));   /* where the column's text starts, from the window's left (as a `left`) */
   --gr-cr:max(var(--gr-pr),calc(50% - var(--gr-col) / 2 + var(--gr-pad)));   /* and how far it ends from the right */
-  --gr-inl:min(var(--gr-cl),max(40px,calc((100px - var(--gr-cl)) * 9999)));  /* the plate's left edge: the text's, or 40px once there is room */
-  --gr-inr:min(var(--gr-cr),max(40px,calc((100px - var(--gr-cr)) * 9999)));
+  --gr-inl:min(var(--gr-cl),max(calc(var(--gr-sl) + 40px),calc((100px + var(--gr-sl) - var(--gr-cl)) * 9999)));  /* the plate's left edge: the text's, or 40px into the sheet once there is room */
+  --gr-inr:min(var(--gr-cr),max(calc(var(--gr-sl) + 40px),calc((100px + var(--gr-sl) - var(--gr-cr)) * 9999)));
   --gr-l:max(0px,calc(50% - (var(--gr-col) - 2 * var(--gr-pad)) / 2));       /* plate left of the name's space (in the mask: a share of the plate) */
   --gr-aw:min(calc(var(--gr-l) * 9999),calc(var(--gr-l) + var(--gr-R)));     /* that part's inner corner (none when there is no such part) */
   --gr-px:max(16px,calc(var(--gr-w) + 16px - var(--gr-l) * 9999));           /* the plate's top-left cross: in its corner, or clear of the name */
@@ -96,6 +123,9 @@
      less the stamp, so --gr-l comes out 82px short there; half of that is put back) */
   --gr-sx:calc(50% + var(--gr-w) / 2 + min(calc(41px + var(--gr-l) / 2),calc(var(--gr-l) * 9999)));
   --gr-r:calc(100% - var(--gr-l) - var(--gr-w));
+  /* the sheet's own marks stand in the sheet beside the column, when there is that much sheet: --gr-mk is 0 then, and far
+     off the sheet otherwise (it is added to their places) */
+  --gr-mk:min(0px,calc(((var(--gr-sw) - var(--gr-col)) / 2 - 38px) * 9999));
 }
 [data-skin="grunge"][data-mode="light"]{
   --gr-ink:#0d0c0b; --gr-sheet:#e6e3c4; --gr-tone:#d2cfae;
@@ -103,44 +133,61 @@
   --panel:#e6e3c4; --panel-2:#d9d6b5; --line:#9a9884;
   --text:#0d0c0b; --muted:#55534a; --accent:#0d0c0b; --accent-ink:#e6e3c4;
   --tint:9%;
+  --gr-wall:#8b8b82; --gr-wall-img:url("/images/grunge/margin-l.webp");
+  --gr-edge:0 0 0 1px rgba(13,12,11,.5),0 6px 54px 4px rgba(0,0,0,.45);
+  --gr-sleeve:difference; --gr-qb:#e6e3c4;
   --gr-plus:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6.5 0v13M0 6.5h13' stroke='%230d0c0b'/%3E%3C/svg%3E");
   --gr-plus-p:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6.5 0v13M0 6.5h13' stroke='%230d0c0b'/%3E%3C/svg%3E");
   --gr-stamp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='164' height='30'%3E%3Crect width='164' height='30' fill='%23e6e3c4'/%3E%3Cg fill='none' stroke='%230d0c0b'%3E%3Ccircle cx='17' cy='15' r='5.5'/%3E%3Cpath d='M17 6v18M8 15h18'/%3E%3C/g%3E%3Ctext x='34' y='18.6' font-family='ui-monospace,Cascadia Mono,SF Mono,Consolas,Menlo,monospace' font-size='10' letter-spacing='2' fill='%230d0c0b'%3EPLATE PENDING%3C/text%3E%3C/svg%3E");
+  --gr-diamond:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 70' fill='none' stroke='%230d0c0b' stroke-width='1.5'%3E%3Cpath d='M35 2 68 35 35 68 2 35zM35 16 54 35 35 54 16 35zM35 2v66M2 35h66M18.5 18.5l33 33M51.5 18.5l-33 33'/%3E%3C/svg%3E");
 }
+@supports (height:100svh){ [data-skin="grunge"]{--gr-vh:calc(100svh / var(--ui-zoom,1))} }   /* a tablet's toolbars: the poster fits the part of the window that is always there */
 
-/* the name's face when Six Caps has not arrived (or never does): the device's own narrowest heavy face, set small
-   enough that the whole name still fits the space cut for it */
-@font-face{font-family:"Gr Six Fb";src:local("Impact"),local("Arial Narrow Bold"),local("ArialNarrow-Bold"),local("Arial Narrow"),local("HelveticaNeue-CondensedBold"),local("Roboto Condensed Bold"),local("RobotoCondensed-Bold");size-adjust:40%}
-@font-face{font-family:"Gr Six Fb2";src:local("Arial"),local("Helvetica"),local("Roboto"),local("Noto Sans");size-adjust:30%}
-
-/* each page's sheet: its number, its name, and the name's width in ems of Six Caps (measured; the cut is made to it).
-   --gr-on switches the plate on: a page not listed here (a game's own page in a frame) has none, as its content would be
-   invalid without it. */
-[data-skin="grunge"][data-pg="home"]{--gr-on:"";--gr-n:"01";--gr-name:"HOME";--gr-em:1}
-[data-skin="grunge"][data-pg="timetable"]{--gr-on:"";--gr-n:"02";--gr-name:"TIMETABLE";--gr-em:1.919;--gr-col:1400px}
-[data-skin="grunge"][data-pg="games"]{--gr-on:"";--gr-n:"03";--gr-name:"GAMES";--gr-em:1.188}
-[data-skin="grunge"][data-pg="calendar"]{--gr-on:"";--gr-n:"04";--gr-name:"CALENDAR";--gr-em:1.813}
-[data-skin="grunge"][data-pg="free"]{--gr-on:"";--gr-n:"05";--gr-name:"FREE PERIODS";--gr-em:2.459}
-[data-skin="grunge"][data-pg="revision"]{--gr-on:"";--gr-n:"06";--gr-name:"REVISION";--gr-em:1.656}
-[data-skin="grunge"][data-pg="resources"]{--gr-on:"";--gr-n:"07";--gr-name:"RESOURCES";--gr-em:2.063}
-[data-skin="grunge"][data-pg="notes"]{--gr-on:"";--gr-n:"08";--gr-name:"NOTES";--gr-em:1.125}
-[data-skin="grunge"][data-pg="themes"]{--gr-on:"";--gr-n:"09";--gr-name:"THEME FINDER";--gr-em:2.538}
-[data-skin="grunge"][data-pg="finder"]{--gr-on:"";--gr-n:"10";--gr-name:"STUDENT FINDER";--gr-em:2.975}
-[data-skin="grunge"][data-pg="mahjong"]{--gr-on:"";--gr-n:"11";--gr-name:"MAHJONG CLUB";--gr-em:2.834}
-[data-skin="grunge"][data-pg="tas"]{--gr-on:"";--gr-n:"12";--gr-name:"TAS";--gr-em:.654}
+/* each page's sheet: its number, its name, the name's mask and that mask's width / height (tools/grunge/words.py prints
+   them). --gr-on switches the plate on: a page not listed here (a game's own page in a frame) has none, as its content
+   would be invalid without it. */
+[data-skin="grunge"][data-pg="home"]{--gr-on:"";--gr-n:"01";--gr-name:"HOME";--gr-ar:1.1553;--gr-word:url("/images/grunge/w-home.svg")}
+[data-skin="grunge"][data-pg="timetable"]{--gr-on:"";--gr-n:"02";--gr-name:"TIMETABLE";--gr-ar:2.1251;--gr-word:url("/images/grunge/w-timetable.svg");--gr-col:1400px}
+[data-skin="grunge"][data-pg="games"]{--gr-on:"";--gr-n:"03";--gr-name:"GAMES";--gr-ar:1.4319;--gr-word:url("/images/grunge/w-games.svg")}
+[data-skin="grunge"][data-pg="calendar"]{--gr-on:"";--gr-n:"04";--gr-name:"CALENDAR";--gr-ar:2.0711;--gr-word:url("/images/grunge/w-calendar.svg")}
+[data-skin="grunge"][data-pg="free"]{--gr-on:"";--gr-n:"05";--gr-name:"FREE PERIODS";--gr-ar:2.6894;--gr-word:url("/images/grunge/w-free.svg")}
+[data-skin="grunge"][data-pg="revision"]{--gr-on:"";--gr-n:"06";--gr-name:"REVISION";--gr-ar:1.8938;--gr-word:url("/images/grunge/w-revision.svg")}
+[data-skin="grunge"][data-pg="resources"]{--gr-on:"";--gr-n:"07";--gr-name:"RESOURCES";--gr-ar:2.2615;--gr-word:url("/images/grunge/w-resources.svg")}
+[data-skin="grunge"][data-pg="notes"]{--gr-on:"";--gr-n:"08";--gr-name:"NOTES";--gr-ar:1.2906;--gr-word:url("/images/grunge/w-notes.svg")}
+[data-skin="grunge"][data-pg="themes"]{--gr-on:"";--gr-n:"09";--gr-name:"THEME FINDER";--gr-ar:2.9409;--gr-word:url("/images/grunge/w-themes.svg")}
+[data-skin="grunge"][data-pg="finder"]{--gr-on:"";--gr-n:"10";--gr-name:"STUDENT FINDER";--gr-ar:3.3956;--gr-word:url("/images/grunge/w-finder.svg")}
+[data-skin="grunge"][data-pg="mahjong"]{--gr-on:"";--gr-n:"11";--gr-name:"MAHJONG CLUB";--gr-ar:3.3287;--gr-word:url("/images/grunge/w-mahjong.svg")}
+[data-skin="grunge"][data-pg="tas"]{--gr-on:"";--gr-n:"12";--gr-name:"TAS";--gr-ar:.7380;--gr-word:url("/images/grunge/w-tas.svg")}
 /* the timetable's band is slimmer: Now and the top of the week stay on the first screen */
 [data-skin="grunge"][data-pg="timetable"]{--gr-H:clamp(96px,14vh,150px);--gr-gap:14px}
 /* and with a game open the band is a strip, so the game has the window */
 [data-skin="grunge"]:is([data-pg="games"],[data-pg="revision"]):has(#gamestage:not([hidden])){--gr-H:clamp(58px,9vh,80px);--gr-t:12px;--gr-g:7px;--gr-gap:10px;--gr-R:14px}
 
-/* ── the sheet ── */
+/* ── the wall and the sheet. Not in Zen (the page is see-through there), nor in a page shown inside another (a game in a
+      frame), which is on its parent's sheet already. The wall is html's own background, fixed to the window; the sheet is
+      <body>, which keeps its place in the flow (it is not positioned: what the site places against the page still is)
+      and paints, bottom to top: its colour, its grain, the sleeve's glints (two bands, one down each edge, fading out towards
+      the middle, which is left clean for reading), a scale of ticks down each edge and a registration
+      cross in each corner (the scale and the crosses only where there is sheet beside the column for them: --gr-mk). ── */
+[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen){background:var(--gr-wall)}
+/* the wall's picture only where a margin can show: the sheet is 1480px at the most, 1036px at the smallest zoom */
+@media (min-width:1040px){ [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen){background:var(--gr-wall) var(--gr-wall-img) 50% 0/1024px 1024px repeat fixed} }
+[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) body{max-width:var(--gr-S);margin:0 auto;box-shadow:var(--gr-edge);
+  background-color:var(--bg);
+  background-image:var(--gr-plus),var(--gr-plus),var(--gr-plus),var(--gr-plus),var(--gr-scale),var(--gr-scale),url("/images/grunge/sleeve-l.webp"),url("/images/grunge/sleeve-r.webp"),var(--bg-img);
+  background-position:calc(13px + var(--gr-mk)) 13px,calc(100% - 13px - var(--gr-mk)) 13px,calc(13px + var(--gr-mk)) calc(100% - 13px),calc(100% - 13px - var(--gr-mk)) calc(100% - 13px),
+    var(--gr-mk) 40px,calc(100% - var(--gr-mk)) 40px,0 0,100% 0,0 0;
+  background-size:13px 13px,13px 13px,13px 13px,13px 13px,5px 50px,5px 50px,min(420px,36%) 1024px,min(420px,36%) 1024px,auto;
+  background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,repeat-y,repeat-y,repeat-y,repeat-y,repeat;
+  background-blend-mode:normal,normal,normal,normal,normal,normal,var(--gr-sleeve),var(--gr-sleeve),normal;
+  background-attachment:scroll}
 [data-skin="grunge"]:not([data-pg="vault"]) body{line-height:1.5;font-synthesis-weight:none;counter-reset:grsec}
 [data-skin="grunge"]:not([data-pg="vault"]) ::selection{background:var(--gr-red);color:var(--gr-on-red)}
 [data-skin="grunge"] .wrap{padding-left:var(--gr-pl);padding-right:var(--gr-pr)}
 
 /* ── the plate: a rounded picture plate across the head of the sheet (body::before), cut for the page's name
-      (.wrap::before, which stands in the cut), with its label chip at the column's right (.wrap::after).
-      Not in Zen (the page paints nothing there), nor in a page shown inside another (a game in a frame). ── */
+      (.wrap::before, which stands in the cut), with its label chip at the column's right (.wrap::after). It is placed
+      against the window (body is not positioned) but not fixed to it: it is part of the sheet and scrolls with it. ── */
 [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap{padding-top:calc(var(--gr-top) + var(--gr-H) + var(--gr-gap))}
 [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) body::before{content:var(--gr-on);position:absolute;z-index:0;pointer-events:none;
   top:var(--gr-top);left:var(--gr-inl);right:var(--gr-inr);height:var(--gr-H);
@@ -170,47 +217,38 @@
     linear-gradient(#000,#000) right bottom/max(0px,calc(var(--gr-r) - var(--gr-R) + 1px)) var(--gr-c) no-repeat,
     linear-gradient(to right,#000 0 calc(var(--gr-R) + 1px),transparent calc(var(--gr-R) + 1px)) right 0 bottom calc(var(--gr-R) - 1px)/var(--gr-r) calc(var(--gr-c) - var(--gr-R) + 1px) no-repeat,
     radial-gradient(circle at var(--gr-R) 0,#000 calc(var(--gr-R) - .5px),transparent var(--gr-R)) right bottom/var(--gr-r) var(--gr-R) no-repeat}
-/* the name: its capitals stand on the plate's foot (Home's hang far below it), their left edge on the column's */
-[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::before{content:var(--gr-name);position:absolute;z-index:0;pointer-events:none;
-  left:var(--gr-pl);top:calc(var(--gr-top) + var(--gr-H) - var(--gr-c) + var(--gr-g) + var(--gr-cap) - .947 * var(--gr-fs));
-  margin-left:calc(-.031 * var(--gr-fs));max-width:calc(var(--gr-w) - var(--gr-g) + .06 * var(--gr-fs));overflow:hidden;
-  font:400 var(--gr-fs)/1 var(--gr-six);letter-spacing:0;text-transform:none;white-space:nowrap;color:var(--text)}
-/* its label: a chip of sheet on the plate, at the column's right */
-[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::after{content:"SHEET " var(--gr-n) " / " var(--gr-name);position:absolute;z-index:0;pointer-events:none;
+/* the name: the page's mask, filled with the sheet's ink. It stands on the plate's foot (Home's hangs far below it), its
+   left edge on the column's. Should the mask not arrive the label beside it still names the page. */
+[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::before{content:var(--gr-on);position:absolute;z-index:0;pointer-events:none;
+  left:var(--gr-pl);top:calc(var(--gr-top) + var(--gr-H) - var(--gr-c) + var(--gr-g));
+  width:calc(var(--gr-cap) * var(--gr-ar));height:var(--gr-cap);background:var(--text);
+  -webkit-mask:var(--gr-word) 0 0/100% 100% no-repeat;mask:var(--gr-word) 0 0/100% 100% no-repeat}
+/* (a browser with no masks sets the name as type instead: the heading face, cut off at the cut's width) */
+@supports not ((mask-image:none) or (-webkit-mask-image:none)){
+  [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::before{content:var(--gr-name);background:none;overflow:hidden;white-space:nowrap;color:var(--text);
+    font:400 calc(var(--gr-cap) * 1.06)/var(--gr-cap) var(--font-display);letter-spacing:0;text-transform:uppercase}
+}
+/* its label: a chip of sheet on the plate, at the column's right; under the sheet's number, the date (skins/grunge.js) */
+[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::after{content:"SHEET " var(--gr-n) " / " var(--gr-name) var(--gr-dl,"");position:absolute;z-index:0;pointer-events:none;
   right:calc(var(--gr-pr) + 14px);top:calc(var(--gr-top) + 12px);padding:4px 8px 4px 9px;background:var(--bg);color:var(--text);
-  font:400 .59375rem/1.3 var(--gr-mono);letter-spacing:.2em;text-transform:uppercase;white-space:nowrap}
+  font:400 .59375rem/1.45 var(--gr-mono);letter-spacing:.2em;text-transform:uppercase;white-space:pre;text-align:right}
 /* (a screen reader is told the page's name by its own heading, not twice more by these) */
 @supports (content:"a" / ""){
-  [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::before{content:var(--gr-name) / ""}
-  [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::after{content:"SHEET " var(--gr-n) " / " var(--gr-name) / ""}
+  [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::after{content:"SHEET " var(--gr-n) " / " var(--gr-name) var(--gr-dl,"") / ""}
 }
 
-/* the sheet's own marks, in the margins once there are margins (fixed, so they stay as the page is read): a registration
-   cross in each corner of the window, a strip of bars at the foot of the right margin, and the sheet's slug up the left
-   one. With no margin (the plate at the column's width) the whole thing is moved off the window. */
+/* the sheet's own marks, printed on the sheet beside the column once there is 100px of sheet there, and scrolling with
+   it: the sheet's slug down the left of it and a strip of bars down the right, both from just under the plate. With no
+   such room the whole thing is moved off the sheet. (The crosses in the sheet's corners are in body's background.) */
 [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) body::after{content:"MSC/UN-26 \00B7  SHEET " var(--gr-n) " \00B7  " var(--gr-name) " \00B7  PROOF";
-  position:fixed;inset:0;z-index:0;pointer-events:none;writing-mode:vertical-rl;padding:58px 14px 0 0;
-  transform:translateX(min(0px,calc((var(--gr-cl) - 100px) * 9999))) rotate(180deg);
+  position:absolute;z-index:0;pointer-events:none;box-sizing:border-box;top:0;left:var(--gr-sl);right:var(--gr-sl);height:calc(var(--gr-top) + var(--gr-H) + 560px);max-height:var(--gr-vh);overflow:hidden;
+  writing-mode:vertical-lr;padding:calc(var(--gr-top) + var(--gr-H) + 30px) 0 0 44px;
+  transform:translateX(min(0px,calc((50% - var(--gr-col) / 2 - 100px) * 9999)));
   font:400 .5625rem/1 var(--gr-mono);letter-spacing:.34em;text-transform:uppercase;white-space:nowrap;color:var(--muted);
-  background:var(--gr-plus) 12px 12px/13px 13px no-repeat,var(--gr-plus) calc(100% - 12px) 12px/13px 13px no-repeat,
-    var(--gr-plus) 12px calc(100% - 12px)/13px 13px no-repeat,var(--gr-plus) calc(100% - 12px) calc(100% - 12px)/13px 13px no-repeat,
-    var(--gr-bars) 14px 58px/9px 150px no-repeat}
+  background:var(--gr-barsv) calc(100% - 44px) calc(var(--gr-top) + var(--gr-H) + 30px)/9px 150px no-repeat}
 @supports (content:"a" / ""){
   [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) body::after{content:"MSC/UN-26 \00B7  SHEET " var(--gr-n) " \00B7  " var(--gr-name) " \00B7  PROOF" / ""}
 }
-
-/* a very wide window (300px or more of sheet each side of the column): the margins are printed too. A tint plate down
-   each side (html::before, ::after), the picture plate's shape and set to its edges, in a coarse screen of the sheet's
-   own ink. They are fixed and lie under everything: the page is read between them, and at its head the picture plate
-   covers their tops. (They are outside <body>, so the Zoom setting is put in by hand; narrower than 220px they have no
-   width at all.) */
-[data-skin="grunge"]{--gr-z:var(--ui-zoom,1);--gr-sw:calc(50% - (var(--gr-col) / 2 + 80px) * var(--gr-z))}
-[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen)::before,
-[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen)::after{content:var(--gr-on);position:fixed;z-index:-1;pointer-events:none;
-  top:calc(var(--gr-top) * var(--gr-z));bottom:calc(16px * var(--gr-z));left:calc(40px * var(--gr-z));
-  width:min(var(--gr-sw),max(0px,calc((var(--gr-sw) - 220px * var(--gr-z)) * 9999)));border-radius:calc(var(--gr-R) * var(--gr-z));
-  background:radial-gradient(circle at 50% 50%,var(--gr-tone) 0 2.2px,transparent 2.8px) 0 0/10px 10px,radial-gradient(circle at 50% 50%,var(--gr-tone) 0 2.2px,transparent 2.8px) 5px 5px/10px 10px}
-[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen)::after{left:auto;right:calc(40px * var(--gr-z))}
 
 /* a phone or a small tablet: a shorter band, tighter corners, the label down to the sheet's number */
 @media (max-width:699px){
@@ -222,22 +260,286 @@
     var(--gr-stamp) calc(100% - 10px) calc(100% - 9px)/131px 24px no-repeat,var(--gr-dots),linear-gradient(var(--bg),var(--bg))}
 }
 
-/* ── Home: the poster. A tall plate; on a wide window the name hangs far below it, the greeting and Now beside it ── */
-[data-skin="grunge"][data-pg="home"]{--gr-col:1240px;--gr-H:clamp(200px,32vh,320px);--gr-R:22px;--gr-g:12px;--gr-c:calc(var(--gr-H) * .56);--gr-cap:calc(var(--gr-c) - var(--gr-g))}
+/* ══ Home: the poster ══════════════════════════════════════════════════════════════════════════════════════════════
+   Home's plate is the picture. On a phone (and whenever Home is not the poster: Zen, or the poll's own view,
+   home.html?poll=1) it is a tall band at the head of the page as on the other sheets, and the page runs under it as the
+   site lays it out. */
+[data-skin="grunge"][data-pg="home"]{--gr-col:1240px;--gr-H:clamp(170px,30vh,300px);--gr-R:22px;--gr-g:11px;--gr-c:calc(var(--gr-H) * .5);--gr-cap:calc(var(--gr-c) - var(--gr-g));
+  --gr-plate:url("/images/grunge/home.webp");--gr-plate-pos:50% 46%}
 [data-skin="grunge"][data-pg="home"] .wrap.hub{max-width:var(--gr-col)}
-:root[data-skin="grunge"][data-pg="home"]{--gr-sx:50%;--gr-px:16px}
-@media (max-width:699px){ [data-skin="grunge"][data-pg="home"]{--gr-H:clamp(150px,26vh,220px);--gr-R:16px;--gr-g:9px;--gr-c:calc(var(--gr-H) * .6)} }
-@media (min-width:1100px){
-  [data-skin="grunge"][data-pg="home"]{--gr-H:clamp(260px,46vh,600px);--gr-R:26px;--gr-g:14px;--gr-c:clamp(64px,11vh,116px);--gr-cap:clamp(290px,46vh,440px)}
-  [data-skin="grunge"][data-pg="home"]:not(.zen) .hubbar{margin-left:calc(var(--gr-w) + 14px);min-height:calc(var(--gr-cap) + var(--gr-g) - var(--gr-c) - var(--gr-gap) + 32px);display:flex;flex-direction:column}
-  [data-skin="grunge"][data-pg="home"]:not(.zen) .hubin{flex:1 1 auto;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"id btn" "now now";grid-template-rows:auto minmax(0,1fr);align-items:start;gap:18px 16px}
-  [data-skin="grunge"][data-pg="home"]:not(.zen) .hubnow{height:auto;min-height:7rem;align-self:stretch}
-  [data-skin="grunge"][data-pg="home"]:not(.zen) .hubin>.headbtns{flex-direction:row;align-self:start}
-  [data-skin="grunge"][data-pg="home"]:not(.zen) .hubid h1{font-size:clamp(2rem,6.2cqi,3.25rem);white-space:normal}
-  [data-skin="grunge"][data-pg="home"]:not(.zen) .hubnow .nowcard{justify-content:flex-end;padding:1.1rem 1.3rem}
-  [data-skin="grunge"][data-pg="home"]:not(.zen) .hubnow .nowcard .subj{font-size:clamp(1.75rem,5.4cqi,2.75rem)}
-  /* the rule under the head starts back under the name */
-  :root[data-skin="grunge"][data-pg="home"]:not(.zen) .hubbar::after{left:calc(-1 * (var(--gr-w) + 14px))}
+@media (max-width:699px){
+  /* the part of the picture kept: her eye clear of the name, the camera whole */
+  [data-skin="grunge"][data-pg="home"]{--gr-H:clamp(150px,26vh,220px);--gr-R:16px;--gr-g:9px;--gr-c:calc(var(--gr-H) * .46);
+    --gr-plate:url("/images/grunge/home-s.webp");--gr-plate-pos:10% 50%}
+}
+
+/* 700px and wider: the poster. The whole composition is one screen tall (--gr-ph: the window's height, between 540px
+   and 1440px), and everything in it is sized from that height and the sheet's width, so a short laptop gets the same
+   poster re-proportioned (a shorter plate, a smaller name), not a narrow column. .wrap is the grid; the header, its
+   inner box, the page's own wrappers are opened up (display:contents) so that their children, and their ::before and
+   ::after, are the grid's items:
+
+     strip    the site's name (left), the date and week (right), Settings and Timetable         .sitemark, .hubsub, .headbtns
+     plate    body::before, with a caption chip (body::after) and the sheet's label (.wrap::after)
+     name     HOME, from the plate's foot down the left                                         .wrap::before
+     code     the site's own address as a QR (images/msc-qr.svg: https://www.mscunofficial.com/) .hubbar::before
+     id       the greeting, and under it the sheet's small print                                .hubid, .hubid::after
+     data     week / date / day / time, and the week's five days as bars (skins/grunge.js)       .hubin::before, ::after
+     links    the eight pages, in a ruled box with the sheet's diamond                           .qtiles
+     now      Now and Next, on the marbled card                                                 #hubnow
+     band     TODAY, the daily games as numbered rows, and the second, small plate               .hubrest::after, .hubnav::before, #hubtoday, .hubnav::after
+     rules    a crosshair rule above the band and under it (the fold)                            .hubrest::before, .hubbar::after
+   then the poll, the forum and the foot, each the sheet's full width. The poll is drawn below the pages though it
+   comes before them in the page's own order (a keyboard reaches it first).
+
+   Three arrangements, by the shape of the sheet's first screen:
+     wide      (the default)  name | two columns: code + greeting, data / links, Now; the band is one row
+     tall      (about as tall as wide: 3440 x 1235, 2560 x 1300)  the concept: name | code, greeting / data, links / Now
+     portrait  (a tablet held upright)  name | code + greeting / data; links and Now run the full width under them */
+@media (min-width:700px){
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)){--gr-col:calc(var(--gr-sw) - 2 * var(--gr-gut));
+    --gr-gut:clamp(18px,2.7vw,40px);                                   /* sheet either side of the poster */
+    --gr-ph:clamp(540px,var(--gr-vh),1440px);                          /* the poster: one screen */
+    --gr-W:calc(var(--gr-sw) - 2 * var(--gr-gut));                     /* its width, near enough */
+    --gr-strip:clamp(36px,calc(var(--gr-ph) * .052),46px);             /* the strip over the plate */
+    --gr-rule:clamp(21px,calc(var(--gr-ph) * .034),33px);              /* a crosshair rule's row */
+    --gr-rg:clamp(9px,calc(var(--gr-ph) * .015),18px);                 /* between the blocks, down */
+    --gr-cg:clamp(16px,calc(var(--gr-W) * .02),28px);                  /* and across */
+    --gr-g:clamp(9px,calc(var(--gr-ph) * .012),14px);
+    --gr-R:clamp(18px,calc(var(--gr-ph) * .026),26px);
+    --gr-Rs:clamp(12px,calc(var(--gr-ph) * .017),18px);                /* the small plates' corners */
+    --gr-bandh:clamp(58px,calc(var(--gr-ph) * .118),150px);            /* the band */
+    /* what is left for the plate above the name, and the name: the screen less the strip, the rules and the band */
+    --gr-rest:calc(var(--gr-ph) - var(--gr-strip) - var(--gr-g) - 2 * var(--gr-rule) - var(--gr-bandh) - var(--gr-under,0px));
+    /* The name, the plate, and what stands beside the name. The rows beside the name have to end where it ends, or
+       the fold moves. --gr-need is the most those rows can ask for: each arrangement counts its own, from the same
+       measures its boxes use (the greeting's block, the data block, the pages' box at its most rows, Now at its
+       tallest). Where that is more than the name's own height gives, the name grows as far as the width allows
+       (--gr-capw) and the plate gives up the rest: --gr-low is the sheet under the plate, --gr-H the plate. */
+    --gr-hf:clamp(1.25rem,calc(var(--gr-ph) * .034),2.125rem);         /* the greeting */
+    --gr-fine:3;                                                       /* lines of small print under it */
+    --gr-hid:calc(var(--gr-hf) * 1.05 + clamp(4px,calc(var(--gr-ph) * .008),9px) + var(--gr-fine) * .84375rem);
+    --gr-np:clamp(9px,calc(var(--gr-ph) * .014),16px);                 /* Now: its padding, its subject */
+    --gr-sjf:clamp(1.375rem,calc(var(--gr-ph) * .036),2.75rem);
+    --gr-now1:calc(2 * var(--gr-np) + 56px + var(--gr-sjf) * 1.04);    /* Now at its tallest where the card is wide (the subject on one line) */
+    --gr-now2:calc(2 * var(--gr-np) + 44px + var(--gr-sjf) * 2.08);    /* and where it is narrow, or two cards share it (two lines) */
+    --gr-qrows:4;--gr-qc:2;                                            /* the pages' box: its rows at the most, the columns that always fit */
+    --gr-qh:calc(var(--gr-qrows) * 1.5rem + (var(--gr-qrows) - 1) * var(--gr-qg) + 2 * var(--gr-qp) + 3px);
+    --gr-em0:clamp(.8125rem,calc(var(--gr-ph) * .0172),1rem);          /* its names: this size, less where --gr-qc columns of the longest would not fit */
+    --gr-em:min(var(--gr-em0),calc(((var(--gr-W) * .35 - var(--gr-cg) - 42px - var(--gr-dm) - (var(--gr-qc) - 1) * 6px) / var(--gr-qc) - 8px) / 5.85));
+    --gr-kh:.54;--gr-capw:calc(var(--gr-W) * .3 / var(--gr-ar));
+    --gr-need:calc(2 * var(--gr-rg) + max(var(--gr-qr),var(--gr-hid),var(--gr-df) * 3.3) + max(var(--gr-qh),var(--gr-now2)));
+    --gr-cap:min(max(calc(var(--gr-rest) * var(--gr-kh)),calc((var(--gr-need) - var(--gr-g)) / .8)),var(--gr-capw));     /* the name's height */
+    --gr-c:calc(var(--gr-cap) * .2);                                   /* how much of it stands in the plate */
+    --gr-low:max(calc(var(--gr-cap) * .8),calc(var(--gr-need) - var(--gr-g)));
+    --gr-H:max(120px,calc(var(--gr-rest) - var(--gr-low)));
+    --gr-top:var(--gr-strip);--gr-gap:0px;
+    --gr-inl:calc(var(--gr-sl) + var(--gr-gut));--gr-inr:calc(var(--gr-sl) + var(--gr-gut));--gr-l:0px;--gr-aw:0px;
+    --gr-mk:min(0px,calc((var(--gr-gut) - 29px) * 9999));              /* the corner crosses, when the gutters have room for them */
+    --gr-qr:clamp(60px,calc(var(--gr-ph) * .088),116px);               /* the code */
+    --gr-df:clamp(1.0625rem,calc(var(--gr-ph) * .0205),1.625rem);      /* the data block's type */
+    --gr-tf:clamp(1.375rem,calc(var(--gr-bandh) * .34),2.625rem);      /* TODAY */
+    --gr-thw:clamp(92px,min(calc(var(--gr-W) * .15),calc(var(--gr-W) * .4 - 245px)),300px);   /* the band's first column, for it: narrower on a narrow sheet, where the games need the room */
+    --gr-ew:min(calc(var(--gr-bandh) * 2.6),calc(var(--gr-W) * .34));  /* the small plate's width; it is 2.6 : 1 */
+    --gr-dm:clamp(34px,calc(var(--gr-ph) * .066),74px);                /* the diamond */
+    --gr-nend:r1;
+    --gr-eye:url("/images/grunge/eye-s.webp");
+    --gr-qg:clamp(1px,calc((var(--gr-ph) - 720px) * .05),9px);         /* the pages' box: between its rows, and its padding */
+    --gr-qp:clamp(6px,calc(var(--gr-ph) * .012),14px);
+    --gr-bx:calc(var(--gr-df) * 7.6);--gr-by:calc(var(--gr-df) * .16);--gr-bp:calc(var(--gr-df) * .66);--gr-bh:calc(var(--gr-df) * .36)}
+
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .wrap.hub{display:grid;max-width:none;padding:0 var(--gr-gut) 70px;align-items:start;
+    grid-template-columns:[full-start n-start] calc(var(--gr-cap) * var(--gr-ar)) [n-end] var(--gr-cg) [c1-start] minmax(0,1fr) [c1-end] var(--gr-cg) [c2-start] minmax(0,1fr) [c2-end full-end];
+    grid-template-rows:[strip] var(--gr-strip) [hero] calc(var(--gr-H) - var(--gr-c)) [cut] var(--gr-c) [a] auto [b] minmax(min-content,1fr) [r1] var(--gr-rule) [band] minmax(var(--gr-bandh),auto) [r2] var(--gr-rule) [poll] auto [skip] auto [forum] auto [foot] auto}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) :is(.hubbar,.hubin,.hubrest,.hubnav){display:contents}
+
+  /* the strip */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .headbtns{grid-row:strip;grid-column:full;justify-self:end;align-self:center;flex-direction:row;gap:6px;position:relative;z-index:2}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .headbtns .btn.icon{width:30px;height:30px;min-width:0;min-height:0;padding:0;display:grid;place-items:center;border-width:1px}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .headbtns .btn.icon .ph{width:1.0625rem;height:1.0625rem}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .sitemark{position:absolute;z-index:2;left:var(--gr-gut);top:0;height:var(--gr-strip);display:flex;align-items:center;margin:0}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubsub{position:absolute;z-index:2;right:calc(var(--gr-gut) + 84px);top:0;height:var(--gr-strip);margin:0;line-height:var(--gr-strip);
+    max-width:calc(100% - 2 * var(--gr-gut) - 280px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubid::before{content:"MSC/UN-26 \00B7  SHEET 01 OF 12 \00B7  PROOF";position:absolute;left:50%;top:0;transform:translateX(-50%);height:var(--gr-strip);line-height:var(--gr-strip);
+    font:400 .53125rem/var(--gr-strip) var(--gr-mono);letter-spacing:.32em;white-space:nowrap;color:var(--muted)}
+  @supports (content:"a" / ""){ [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubid::before{content:"MSC/UN-26 \00B7  SHEET 01 OF 12 \00B7  PROOF" / ""} }
+  @media (max-width:1139px){ [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubid::before{display:none} }
+
+  /* the name, in the grid: from the cut down, as tall as --gr-cap; the last row beside it stretches to its foot */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .wrap::before{position:static;grid-row:cut / var(--gr-nend);grid-column:n;margin:var(--gr-g) 0 calc(var(--gr-low) - var(--gr-cap) * .8);width:auto;height:var(--gr-cap)}
+  /* the sheet's label, in the plate's top right corner; its caption chip (a line of small print and a strip of bars) in the top left */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .wrap::after{right:calc(var(--gr-gut) + 16px);top:calc(var(--gr-strip) + 14px)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) body::after{content:"PLATE 01 \00B7  ONE INK \00B7  45\00B0";writing-mode:horizontal-tb;transform:none;overflow:visible;max-height:none;
+    top:calc(var(--gr-strip) + 14px);left:calc(var(--gr-sl) + var(--gr-gut) + 16px);right:auto;height:auto;padding:5px 9px 21px;
+    font:400 .53125rem/1.3 var(--gr-mono);letter-spacing:.26em;color:var(--text);
+    background:var(--gr-bars) 9px calc(100% - 6px)/calc(100% - 18px) 11px no-repeat,var(--bg)}
+  @supports (content:"a" / ""){ [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) body::after{content:"PLATE 01 \00B7  ONE INK \00B7  45\00B0" / ""} }
+
+  /* the code and the greeting */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubbar::before{content:"";grid-row:a;grid-column:c1;justify-self:start;margin-top:var(--gr-rg);width:var(--gr-qr);height:var(--gr-qr);
+    background:url("/images/msc-qr.svg") 50% 50%/86% 86% no-repeat,linear-gradient(var(--gr-qb),var(--gr-qb));background-blend-mode:multiply}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubid{grid-row:a;grid-column:c1;align-self:start;min-width:0;margin:var(--gr-rg) 0 0 calc(var(--gr-qr) + 14px)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubid h1{font-size:var(--gr-hf);line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubid::after{content:"Sheet 01 of 12, Home. Plate 01: one ink, a 45\00B0  dot screen over a continuous tone. Two inks on the sheet, yellow for the type and red for the plates. The name is cut from the plate; the rules, bars and marks are printed with the sheet. Set of twelve. Proof.";
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--gr-fine,3);overflow:hidden;margin-top:clamp(4px,calc(var(--gr-ph) * .008),9px);max-width:46em;
+    font:400 .5625rem/1.5 var(--font-ui);letter-spacing:.02em;text-align:justify;color:var(--muted)}
+  @supports (content:"a" / ""){ [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubid::after{content:"Sheet 01 of 12, Home. Plate 01: one ink, a 45\00B0  dot screen over a continuous tone. Two inks on the sheet, yellow for the type and red for the plates. The name is cut from the plate; the rules, bars and marks are printed with the sheet. Set of twelve. Proof." / ""} }
+
+  /* the data block: two columns of figures (the keys in ::before, the values in ::after, set over it), and the week's
+     five days as bars: a day done is solid, today is red as far as the day has run, a day to come is open. The figures
+     and the bars are skins/grunge.js's; without it the sheet's own numbers are printed and the bars are all solid. */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubin::before,[data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubin::after{grid-row:a;grid-column:c2;margin-top:var(--gr-rg);white-space:pre;
+    font:400 var(--gr-df)/1.1 var(--font-display);letter-spacing:.02em;text-transform:uppercase;color:var(--text)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubin::before{content:var(--gr-dk,"SH\A OF\A ED");
+    background:var(--gr-b1,linear-gradient(var(--text),var(--text))) var(--gr-bx) var(--gr-by)/calc(100% - var(--gr-bx)) var(--gr-bh) no-repeat,
+      var(--gr-b2,linear-gradient(var(--text),var(--text))) var(--gr-bx) calc(var(--gr-by) + var(--gr-bp))/calc(100% - var(--gr-bx)) var(--gr-bh) no-repeat,
+      var(--gr-b3,linear-gradient(var(--text),var(--text))) var(--gr-bx) calc(var(--gr-by) + 2 * var(--gr-bp))/calc(100% - var(--gr-bx)) var(--gr-bh) no-repeat,
+      var(--gr-b4,linear-gradient(var(--text),var(--text))) var(--gr-bx) calc(var(--gr-by) + 3 * var(--gr-bp))/calc(100% - var(--gr-bx)) var(--gr-bh) no-repeat,
+      var(--gr-b5,linear-gradient(var(--text),var(--text))) var(--gr-bx) calc(var(--gr-by) + 4 * var(--gr-bp))/calc(100% - var(--gr-bx)) var(--gr-bh) no-repeat}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubin::after{content:var(--gr-dv,"01\A 12\A 26");justify-self:start;margin-left:calc(var(--gr-df) * 3.5);pointer-events:none}
+  @supports (content:"a" / ""){
+    [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubin::before{content:var(--gr-dk,"SH\A OF\A ED") / ""}
+    [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubin::after{content:var(--gr-dv,"01\A 12\A 26") / ""}
+  }
+
+  /* the pages: a ruled box, the diamond at its left, the eight names in as many columns as fit (four at most). A column
+     is never narrower than the longest name (Theme finder, 5.81em) and a tile's padding, so no name is cut short: a
+     narrow box sets them three or two to a row instead */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtiles{grid-row:b;grid-column:c1;align-self:stretch;min-width:0;margin:var(--gr-rg) 0 0;position:relative;
+    font-size:var(--gr-em);
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(max(calc(5.85em + 8px),25% - 6px),1fr));align-content:center;gap:var(--gr-qg) 6px;
+    padding:var(--gr-qp) 12px var(--gr-qp) calc(var(--gr-dm) + 26px);border:1.5px solid var(--text)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtiles::before{content:"";position:absolute;left:13px;top:50%;width:var(--gr-dm);height:var(--gr-dm);margin-top:calc(var(--gr-dm) / -2);background:var(--gr-diamond) 50% 50%/contain no-repeat}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtile{flex-direction:row;align-items:center;justify-content:flex-start;gap:5px;height:auto;min-height:1.5rem;padding:2px 4px;border:0;text-align:left}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtile::after{display:none}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtile .ico{display:none}                                        /* names only here, as an index is set (the tiles keep their icons on a phone) */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtile .tname{flex:0 1 auto;font:700 1em/1.2 var(--font-ui);letter-spacing:.02em;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtile .tilepill{position:static;flex:none;margin:0;padding:0 4px;font-size:.5rem;letter-spacing:.1em}
+
+  /* Now (and Next): the marbled card. The label in its top left corner; the subject large at its foot, to the right */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow{grid-row:b;grid-column:c2;align-self:stretch;min-width:0;height:auto;min-height:clamp(80px,calc(var(--gr-ph) * .105),150px);margin:var(--gr-rg) 0 0}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow .nowcard{height:auto;padding:var(--gr-np) clamp(12px,calc(var(--gr-ph) * .02),22px)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow .nowcard:not(.hubsign){justify-content:flex-end;align-items:flex-end;text-align:right}
+  /* the date, set up the first card's left edge (skins/grunge.js; nothing without it) */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow .nowcard:first-child:not(.hubsign){position:relative;padding-left:calc(clamp(12px,calc(var(--gr-ph) * .02),22px) + 22px)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow .nowcard:first-child:not(.hubsign)::before{content:var(--gr-nd,"");position:absolute;left:clamp(8px,calc(var(--gr-ph) * .012),14px);top:clamp(10px,calc(var(--gr-ph) * .015),17px);
+    writing-mode:vertical-rl;transform:rotate(180deg);font:400 clamp(.8125rem,calc(var(--gr-ph) * .017),1.25rem)/1 var(--font-display);letter-spacing:.14em;color:var(--gr-on-red);opacity:.92}
+  @supports (content:"a" / ""){ [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow .nowcard:first-child:not(.hubsign)::before{content:var(--gr-nd,"") / ""} }
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow .nowcard:not(.hubsign) .lbl{align-self:flex-start;margin-bottom:auto}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow .nowcard:not(.hubsign) .subj{max-width:100%;margin-top:4px;font-size:var(--gr-sjf);line-height:1.04;
+    white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}   /* a long subject takes a second line before it is cut */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow.pair .nowcard:not(.hubsign) .subj{font-size:clamp(1.0625rem,calc(var(--gr-ph) * .026),1.875rem)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow .nowcard:not(.hubsign) .meta{max-width:100%;font:400 .625rem/1.5 var(--gr-mono);letter-spacing:.2em;text-transform:uppercase}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow.pair .nowcard:not(.hubsign) .meta{white-space:normal;letter-spacing:.12em}                /* two cards share the width: the room and time may take a second line */
+  /* the card that asks for something instead: its label at the top, its words at the foot, at the left. "Open your
+     timetable" is a link and stands as a column; "Sign in" has a button, which goes in the top right corner, level
+     with the label, so the words have the card's whole width */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow a.hubsign{flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:3px}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow div.hubsign{position:relative;align-items:stretch}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow div.hubsign .btn{position:absolute;top:var(--gr-np);right:clamp(12px,calc(var(--gr-ph) * .02),22px);min-height:0;padding:6px 12px;font-size:.6875rem}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow div.hubsign .subj{margin-top:10px}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow .hubsign .hstext{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:3px;align-self:stretch}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow .hubsign .lbl{margin-bottom:auto}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow .hubsign .subj{max-width:100%;margin-top:4px;white-space:normal;font-size:clamp(1.25rem,calc(var(--gr-ph) * .03),2.25rem);line-height:1.04}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow .hubsign .meta{display:block;max-width:100%;white-space:normal;line-height:1.35}
+
+  /* the rules */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubrest::before,[data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubbar::after{content:"";position:static;grid-column:full;align-self:center;height:17px;background:var(--gr-xrule);opacity:.85}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubrest::before{grid-row:r1}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubbar::after{grid-row:r2}
+
+  /* the band: TODAY / DAILY GAMES, the games as numbered rows, and the second plate at its right end */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubrest::after{content:"Today";grid-row:band;grid-column:full;justify-self:start;font:400 var(--gr-tf)/1 var(--font-display);letter-spacing:.02em;text-transform:uppercase;color:var(--text)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnav::before{content:"Daily games";grid-row:band;grid-column:full;justify-self:start;margin-top:calc(var(--gr-tf) * 1.1 + 2px);font:400 .5625rem/1.3 var(--gr-mono);letter-spacing:.3em;text-transform:uppercase;color:var(--muted)}
+  @supports (content:"a" / ""){
+    [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubrest::after{content:"Today" / ""}
+    [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnav::before{content:"Daily games" / ""}
+  }
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubtoday{grid-row:band;grid-column:full;min-width:0;margin:0 calc(var(--gr-ew) + var(--gr-cg)) 0 calc(var(--gr-thw) + var(--gr-cg));gap:0 var(--gr-cg);counter-reset:grday}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday{counter-increment:grday;gap:10px;padding:clamp(5px,calc(var(--gr-bandh) * .09),11px) 2px;border-top:1px solid var(--line)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday::before{content:counter(grday,decimal-leading-zero);flex:none;font:400 .625rem/1 var(--gr-mono);letter-spacing:.08em;color:var(--gr-red)}
+  @supports (content:"a" / ""){ [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday::before{content:counter(grday,decimal-leading-zero) / ""} }   /* the rows' numbers are furniture (red, small): not read out */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tdico{font-size:1rem}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tdstat{white-space:nowrap}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tdico .gi{width:1.125rem;height:1.125rem}
+  /* no games to show (signed out, or a year that has none): the sheet's slug stands in the band instead */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)):has(#hubtoday[hidden]) .hubrest::after{content:"MSC/UN-26";font-size:calc(var(--gr-tf) * .8)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)):has(#hubtoday[hidden]) .hubnav::before{content:"Sheet 01 \00B7  Home \00B7  Proof";margin-top:calc(var(--gr-tf) * .9 + 2px)}
+  @supports (content:"a" / ""){
+    [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)):has(#hubtoday[hidden]) .hubrest::after{content:"MSC/UN-26" / ""}
+    [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)):has(#hubtoday[hidden]) .hubnav::before{content:"Sheet 01 \00B7  Home \00B7  Proof" / ""}
+  }
+  /* the second plate: the eyeball (images/grunge/eye.webp and eye-s.webp, printed by tools/grunge/plate.py at the two
+     sizes the box comes in; the placeholder stays under it, for when the picture does not load) */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnav::after{content:"";grid-row:band;grid-column:full;justify-self:end;width:var(--gr-ew);height:calc(var(--gr-ew) / 2.6);
+    background:var(--gr-eye) 50% 50%/cover no-repeat,var(--gr-stamp) 50% 50%/131px 24px no-repeat,var(--gr-dots),linear-gradient(var(--bg),var(--bg))}
+
+  /* below the fold */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .pollwrap{grid-row:poll;grid-column:full;min-width:0;margin-top:18px}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .pollskip{grid-row:skip;grid-column:full}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .forum{grid-row:forum;grid-column:full;min-width:0;margin-top:22px}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubfoot{grid-row:foot;grid-column:full}
+
+  /* Now and Next switched off in Settings (and not the sign-in card): the pages' box takes its place too */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus))[data-nownext="off"]:not(:has(.hubsign)) .qtiles{grid-column:c1 / c2-end}
+}
+@media (min-width:1120px){ [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)){--gr-qrows:3;--gr-qc:3} }              /* from here three columns of names always fit the box */
+@media (min-width:1000px) and (min-height:1000px){ [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)){--gr-eye:url("/images/grunge/eye.webp")} }   /* the second plate is over 310px wide from here */
+/* a small wide window: the games' rows lose their numbers, and a name may take a second line in the band */
+@media (max-width:899px) and (min-aspect-ratio:27/20){
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday{padding-block:3px}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday::before{display:none}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tdname{line-height:1.15}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tdn{white-space:normal}
+}
+
+/* the tall arrangement: the concept */
+@media (min-width:700px) and (max-width:1479px) and (max-aspect-ratio:27/20),(min-width:1480px) and (min-height:1096px){
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)){--gr-bandh:clamp(104px,calc(var(--gr-ph) * .135),180px);
+    --gr-dw:clamp(132px,calc(var(--gr-W) * .125),180px);               /* the data block's column */
+    --gr-fine:4;--gr-em:var(--gr-em0);--gr-qrows:3;
+    /* the name: no wider than leaves the pages' box its three columns */
+    --gr-kh:.57;--gr-capw:min(calc(var(--gr-W) * .47 / var(--gr-ar)),calc((var(--gr-W) - 2 * var(--gr-cg) - var(--gr-dw) - var(--gr-dm) - var(--gr-em) * 17.55 - 80px) / var(--gr-ar)));
+    --gr-need:calc(3 * var(--gr-rg) + max(var(--gr-qr),var(--gr-hid)) + max(calc(var(--gr-df) * 3.3 + 5 * var(--gr-bp) + 6px),var(--gr-qh)) + var(--gr-now1));
+    --gr-bx:0px;--gr-by:calc(var(--gr-df) * 3.55);--gr-bp:9px;--gr-bh:5px}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .wrap.hub{
+    grid-template-columns:[full-start n-start] calc(var(--gr-cap) * var(--gr-ar)) [n-end] var(--gr-cg) [c1-start] var(--gr-dw) [c1-end] var(--gr-cg) [c2-start] minmax(0,1fr) [c2-end full-end];
+    grid-template-rows:[strip] var(--gr-strip) [hero] calc(var(--gr-H) - var(--gr-c)) [cut] var(--gr-c) [a] auto [b] auto [c] minmax(min-content,1fr) [r1] var(--gr-rule) [band] minmax(var(--gr-bandh),auto) [r2] var(--gr-rule) [poll] auto [skip] auto [forum] auto [foot] auto}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubid{grid-column:c2;margin-left:0;align-self:center}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubin::before,[data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubin::after{grid-row:b;grid-column:c1}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubin::before{padding-bottom:calc(5 * var(--gr-bp) + 6px)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtiles{grid-row:b;grid-column:c2}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow{grid-row:c;grid-column:c1 / c2-end}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus))[data-nownext="off"]:not(:has(.hubsign)) .qtiles{grid-row:b / r1;grid-column:c2}
+  /* the games: rows down the band, the name at the left of each and its state at the right */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnav::before{padding-bottom:26px;background:var(--gr-bars) 0 100%/118px 12px no-repeat}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubtoday{grid-template-columns:minmax(0,1fr)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tdtext{flex:1 1 auto;flex-direction:row;align-items:baseline;justify-content:space-between;gap:12px}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tdname{flex:0 1 auto}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tdstat{flex:none}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday{padding-block:clamp(4px,calc((var(--gr-bandh) / 3 - 23px) / 2),11px)}                /* three rows to the band */
+  @media (max-height:899px){ [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)){--gr-fine:3} }
+}
+
+/* the portrait arrangement (and a sheet under 900px wide that is not much wider than tall: too narrow for the one above) */
+@media (min-width:700px) and (max-width:1479px) and (max-aspect-ratio:19/20),(min-width:700px) and (max-width:899px) and (max-aspect-ratio:27/20){
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)){--gr-nowh:var(--gr-now1);--gr-qrows:2;--gr-em:var(--gr-em0);
+    /* the pages' box (two rows of names) and Now, which run under the name here */
+    --gr-under:calc(var(--gr-nowh) + var(--gr-qh) + 2 * var(--gr-rg));
+    --gr-kh:.5;--gr-capw:calc(var(--gr-W) * .44 / var(--gr-ar));
+    --gr-need:calc(2 * var(--gr-rg) + max(var(--gr-qr),var(--gr-hid)) + var(--gr-df) * 3.3);
+    --gr-nend:b;--gr-fine:3;
+    --gr-bx:calc(var(--gr-df) * 7.6);--gr-by:calc(var(--gr-df) * .16);--gr-bp:calc(var(--gr-df) * .66);--gr-bh:calc(var(--gr-df) * .36)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .wrap.hub{
+    grid-template-columns:[full-start n-start] calc(var(--gr-cap) * var(--gr-ar)) [n-end] var(--gr-cg) [c1-start c2-start] minmax(0,1fr) [c1-end c2-end full-end];
+    grid-template-rows:[strip] var(--gr-strip) [hero] calc(var(--gr-H) - var(--gr-c)) [cut] var(--gr-c) [a] auto [a2] minmax(min-content,1fr) [b] auto [c] auto [r1] var(--gr-rule) [band] minmax(var(--gr-bandh),auto) [r2] var(--gr-rule) [poll] auto [skip] auto [forum] auto [foot] auto}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubid{grid-column:c1;margin-left:calc(var(--gr-qr) + 14px);align-self:start}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubin::before,[data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubin::after{grid-row:a2;grid-column:c1}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubin::before{padding-bottom:0}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtiles{grid-row:b;grid-column:full}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow{grid-row:c;grid-column:full;min-height:var(--gr-nowh)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus))[data-nownext="off"]:not(:has(.hubsign)) .qtiles{grid-row:b / r1;grid-column:full;min-height:calc(var(--gr-under) - var(--gr-rg))}
 }
 
 /* ── the head of a page: no box. The site's name a line of monospace, the heading in heavy capitals, and under it
@@ -257,9 +559,10 @@
 [data-skin="grunge"] :is(.hubsub,.brand>span,.pagelede){color:var(--muted)}
 [data-skin="grunge"] .hubsub{font:400 .6875rem/1.5 var(--gr-mono);letter-spacing:.14em;text-transform:uppercase;margin-top:8px}
 
-/* Now is a plate: rounded, red, its words near-white; Next is the same shape, ruled */
+/* Now is a plate: rounded, a marbled red ground through the dot screen (images/grunge/card.webp, tools/grunge/textures.py:
+   never lighter than the plate's red, so its near-white words clear 4.5:1 on all of it); Next is the same shape, ruled */
 [data-skin="grunge"] .nowcard{border:0;color:var(--gr-on-red);
-  background:radial-gradient(circle at 50% 50%,rgba(12,2,5,.32) 0 1.3px,transparent 1.8px) 0 0/5px 5px,radial-gradient(circle at 50% 50%,rgba(12,2,5,.32) 0 1.3px,transparent 1.8px) 2.5px 2.5px/5px 5px,var(--gr-red)}
+  background:var(--gr-red) url("/images/grunge/card.webp") 50% 50%/cover no-repeat}
 [data-skin="grunge"] .nowcard :is(.lbl,.meta,.count,.subj){color:var(--gr-on-red)}
 [data-skin="grunge"] .nowcard .lbl{width:fit-content;padding:3px 8px 2px;background:var(--gr-deep);color:var(--gr-on-red);font:400 .8125rem/1.2 var(--font-display);letter-spacing:.16em}
 [data-skin="grunge"] .nowcard .subj{font-family:var(--font-display);font-weight:400;font-size:1.375rem;letter-spacing:.015em;line-height:1.15;text-transform:uppercase;margin-top:6px}
@@ -275,7 +578,7 @@
 /* (the site keeps Home's Now box one fixed height when it has a row to itself: a little taller here, for the label's chip) */
 @container hubbar (max-width:44em){ [data-skin="grunge"] .hubnow{height:6.25rem} }
 @container hubbar (max-width:26em){ [data-skin="grunge"] .hubnow.pair{border:0;color:var(--gr-on-red);padding:.7rem 1rem;gap:6px;
-    background:radial-gradient(circle at 50% 50%,rgba(12,2,5,.32) 0 1.3px,transparent 1.8px) 0 0/5px 5px,radial-gradient(circle at 50% 50%,rgba(12,2,5,.32) 0 1.3px,transparent 1.8px) 2.5px 2.5px/5px 5px,var(--gr-red)}
+    background:var(--gr-red) url("/images/grunge/card.webp") 50% 50%/cover no-repeat}
   [data-skin="grunge"] .hubnow.pair .nowcard{background:none;box-shadow:none;color:var(--gr-on-red);align-items:center}
   [data-skin="grunge"] .hubnow.pair .nowcard :is(.meta,.subj){color:var(--gr-on-red)}
   [data-skin="grunge"] .hubnow.pair .nowcard .lbl{width:3.4em;text-align:center;background:var(--gr-deep);color:var(--gr-on-red)}
@@ -424,5 +727,6 @@ html[data-contrast="high"][data-skin="grunge"] .lesson{border-color:var(--text)}
 [data-skin="grunge"]:not([data-pg="vault"]) :is(.ldspin,.rvring,.rvring b,.rvdot,.mjdot,.dgcnav,.qtlives i,.rvlegend i){border-radius:50%!important}
 [data-skin="grunge"]:not([data-pg="vault"]) :is(.ldinline,.qttile.hint)::after,[data-skin="grunge"]:not([data-pg="vault"]) .ldinline::before{border-radius:50%!important}
 [data-skin="grunge"]:not([data-pg="vault"]) body:not(.x)::before{border-radius:var(--gr-R)!important}
-[data-skin="grunge"]:not([data-pg="vault"]) :is(.nowcard,.hubnow.pair){border-radius:18px!important}
+[data-skin="grunge"]:not([data-pg="vault"]) :is(.nowcard,.hubnow.pair){border-radius:var(--gr-Rs,18px)!important}
+[data-skin="grunge"]:not([data-pg="vault"]) .hubnav:not(.x)::after{border-radius:var(--gr-Rs,18px)!important}
 [data-skin="grunge"]:not([data-pg="vault"]) .hubnow.pair .nowcard{border-radius:0!important}

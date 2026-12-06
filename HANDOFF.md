@@ -6877,4 +6877,226 @@ was not touched.
   imagery takes centre stage), but with placeholders it buys nothing yet.
 - Release = remove `mod:true` (and check as a non-moderator). The owner writes What's new and `ABOUT.grunge`.
 
-- Next free stamp: `20261127s` / v150.
+- Next free stamp: `20261127s` / v150 (taken by 8.238).
+
+## 8.238 Cybergrunge, round 2: a poster sheet on a wall, Home as the whole poster (version `20261127s`, `CACHE_VERSION` v150)
+
+The owner, on seeing 8.237: "get the home page looking like your earlier concept arts like the one attached. I think the
+background should scroll with the rest of the page so it feels like one continuous poster rather than a digital collage. Also,
+the typography needs work, in the original the corners of the DYSTOPIA font are rounded so it goes with the rounded widget.
+Theres also generally a lot more cyberpunk detailing. Ideally, try to get that whole page to be visible at once when you open
+it and you have to scroll to see the forum. Also, if theres room below I think you could have a smaller duotone image of a
+cybernetic eye rolling on a table [...] Also, the margins of the page shouldn't just reuse the page background, I think to make
+it look like a poster the main page should be fixed within certain widths with some other unmoving texture for the margins,
+not sure what, maybe just a spalled/weathered concrete texture". Still moderators only; still eleven placeholder plates.
+
+**The sheet and the wall (every page)**
+- The page is one sheet, 1480 px at the most (`--gr-S`), centred: `<body>` itself (`max-width`, `margin:0 auto`, not
+  positioned). Everything printed is the sheet's and scrolls with it: its colour, grain, the sleeve's glints, a tick scale
+  down each edge and a registration cross in each corner (all body's own background, `background-attachment:scroll`), the
+  plate (`body::before`), the name (`.wrap::before`), the label (`.wrap::after`), the slug and bars (`body::after`); those
+  four are `position:absolute` now. The theme has no `position:fixed` and no fixed background of the sheet's left. Round
+  1's side tint plates (`html::before/::after`) are gone.
+- Outside the sheet is the wall: `<html>`'s background, `images/grunge/margin-d.webp` / `margin-l.webp` (1024 px tiles, 26 and
+  46 KB), `fixed`, so it stays put while the sheet scrolls over it. The sheet's edge is a hairline and a soft shadow
+  (`--gr-edge`, a `box-shadow` on body). On the owner's 3440 x 1235: 980 px of concrete, the sheet, 980 px of concrete. A
+  window of 1480 px or less has no wall, and under 1040 px the tile is not fetched at all (from 1040 to 1480 px it is
+  fetched though it only shows with the Zoom setting under 100%). Zen, embedded and beta frames and /vault get neither sheet
+  nor wall, as before.
+- The tiles are made by `tools/grunge/margin.py` from `images/synth/ground-concrete.webp` (the Poly Haven scans Synthwave
+  already uses; nothing downloaded): four turned and shifted copies blended so the 512 px scan does not repeat down a wide
+  margin, the second scan's stains laid over large, the pits cut deeper, toned low so the sheet stays the subject.
+- The sleeve: `sleeve-l.webp`, `sleeve-r.webp` (2 KB each, `tools/grunge/textures.py`, noise): faint crease glints in a band
+  down each edge (`min(420px,36%)` wide), screened on the night sheet and a `difference` on the day one, fading out before
+  the reading column. Static.
+
+**The names**
+- The giant page names are no longer type. Each is a vector mask, `images/grunge/w-<page>.svg` (twelve, 3 to 9.4 KB),
+  filled with the sheet's ink by CSS (`background:var(--text)` + `mask:var(--gr-word)`), so one file serves both modes.
+  `tools/grunge/words.mjs` sets the name in Anybody (width 50, weight 900) inside headless Chrome and squeezes it to half
+  width; `tools/grunge/words.py` rounds every corner, outer and inner (an opening and a selective closing of the bitmap),
+  traces it and writes the SVG, and prints each mask's width / height for `--gr-ar` in grunge.css. Six Caps and its
+  fallback `@font-face` are gone (theme.js `font:` is now Anton + Sofia Sans Semi Condensed). A browser with no CSS masks
+  sets the name in Anton instead (`@supports not`); if a mask file does not arrive the name is missing and the label chip
+  beside it still names the page.
+- To redo them: `node tools/grunge/words.mjs <work folder>` (needs Chrome and the network for the font), then
+  `py -I tools/grunge/words.py <work folder>`; copy the printed `--gr-ar` values into the twelve per-page lines.
+- Anton (the headings) was looked at beside the rounded names and left as it is: see open decisions.
+
+**Home: the poster** (`[data-pg="home"]`, 700 px and wider; the block "Home: the poster" in grunge.css)
+- The whole composition is one screen: `--gr-ph` is the window's height in the sheet's px, between 540 and 1440, and every
+  measure is cut from it and from the sheet's width. `.wrap.hub` is a grid; `.hubbar`, `.hubin`, `.hubrest` and `.hubnav`
+  are `display:contents`, so their children and pseudo-elements are the grid's items: a strip over the plate (site name,
+  the date and week, Settings and Timetable), the plate with a caption chip and the sheet's label, HOME hanging from the
+  plate's foot down the left, the site's own QR (`images/msc-qr.svg`, which reads `https://www.mscunofficial.com/`), the
+  greeting with small print under it, a data block (week, date, day, time, and the week's five days as bars), the eight
+  pages in a ruled box with the sheet's diamond, Now / Next on a marbled red card (`card.webp`), a crosshair rule, the
+  band (TODAY, the three daily games as numbered rows, the second plate), a second crosshair rule: the fold. Then the poll,
+  the forum and the foot at the sheet's full width.
+- Three arrangements, chosen by the first screen's shape: **wide** (the default: laptops, 1440 x 790, 1920 x 950), **tall**
+  (the concept's: `min-width:1480px` and `min-height:1096px`, so 3440 x 1235 and 2560 x 1300; also a narrower sheet no
+  wider than 27:20), **portrait** (700 to 1479 px wide and no wider than 19:20, or under 900 px and no wider than 27:20).
+  Under 700 px, in Zen and in the poll's own view Home is the generic sheet: a band plate, the name, the page as the site
+  lays it out.
+- **Why the fold is exact.** The rows beside the name have to end where the name ends. Each arrangement adds up the most
+  those rows can ask for (`--gr-need`: the greeting's block, the data block, the pages' box at its most rows, Now at its
+  tallest) from the same custom properties the boxes themselves are sized with. Where that is more than the name's own
+  height gives, the name grows as far as the width allows (`--gr-capw`) and the plate gives up the rest (`--gr-low`,
+  `--gr-H`). Change a box's padding or type size only through its property (`--gr-hf`, `--gr-np`, `--gr-sjf`, `--gr-qp`,
+  `--gr-qg`, `--gr-qrows`, `--gr-em`), or the sum is wrong and the fold moves.
+- The pages' box sets its names in as many columns as fit, never narrower than the longest name ("Theme finder", 5.81 em),
+  so no name is cut; its type size is bounded by the box's width. The sign-in card has its button in its top right corner
+  so the words have the card's width; a pair of cards lets its room and time wrap.
+- `skins/grunge.js` (new; theme.js `js:'grunge'`, the mechanism Surrealism uses): sets custom properties on `<html>` that the
+  stylesheet prints in pseudo-elements: today's date under each plate's label, Home's data block, the date up Now's edge,
+  the five day bars. The week's letter is read from the page's own line under the greeting. No requests, no animation;
+  the time is rewritten once a minute. It takes everything away when another theme is picked. Without it the page is
+  complete: the label has no date line, the data block prints fixed figures (the sheet's number, the set's twelve)
+  and the bars are solid.
+- Everything shown is real: the links are the page's own, Now / Next and the daily games are the page's own elements, the
+  date, week and time are today's, the QR is the site's. The words the theme adds, all in pseudo-elements with empty
+  alternative text: "PLATE 01 · ONE INK · 45°", "MSC/UN-26 · SHEET 01 OF 12 · PROOF", "TODAY", "DAILY GAMES", the row
+  numbers, and three lines of small print describing the sheet itself ("Sheet 01 of 12, Home. Plate 01: one ink, a 45° dot
+  screen over a continuous tone. [...] Set of twelve. Proof."). The real information they sit beside stays in the DOM
+  (`#hubsub`, the nav's `aria-label`). No slogans.
+
+**The two pictures** (`tools/grunge/plate.py`; PHOTO-LOG.md has the sources)
+- `py -I tools/grunge/plate.py <grey image> <name> [x0,y0,x1,y1] [--sizes W:PITCH,W:PITCH] [--lift] [--tone T] [--quality Q]`
+  prints a greyscale picture as a one-ink halftone on the plate's own dark ground (a 45 degree dot screen over a share of
+  continuous tone, a hard curve, faint scan lines) and writes `<name>.webp` and `<name>-s.webp`. The plate is its own ink on
+  its own ground, so one file serves both modes.
+- Home's plate: `home.webp` (1400 x 583, **226 KB**) and `home-s.webp` (800 x 333, 77 KB, phones), from `home-raw7.png`
+  (the Unsplash photo with `tools/dystopia/` round 7's camera, socket and plates rendered on; no generated pixels).
+  `--gr-plate-pos` is `50% 46%` (phone `10% 50%`). Halftone dots do not compress: 226 KB at WebP quality 40 is what it costs.
+- The second plate (`--gr-eye`, `.hubnav::after`, at the band's right end): the eyeball, `eye.webp` (468 x 180, 22 KB) and
+  `eye-s.webp` (300 x 115, 10 KB), from `eyeball-2x1-fade.png` (`tools/grunge/eyeball.py` and `eyeball_print.py`, another
+  agent's; not edited), cut to the box's 2.6 : 1 and printed with `--lift` (eyeball_print's curve: shadows opened, an
+  unsharp mask, the ink held under solid for all but the light ring), a finer screen and more continuous tone than the
+  big plate, quality 72. The box is `min(band * 2.6, 34% of the poster)` wide: **242 x 93 at 1440 x 790, 433 x 167 at
+  3440 x 1235** (184 x 71 at 1280 x 600, 456 x 176 at 2560 x 1300). The larger file is used from 1000 x 1000. It is a
+  bounded dark plate in both modes (the alpha version on the pale sheet was not used). The placeholder stays under it.
+- The other eleven pages keep their placeholders; dropping a picture in is as in 8.237 (`--gr-plate`), printed first with
+  plate.py. All the image tools reproduce the shipped files byte for byte (re-run and compared).
+- About → Photo credits has one new line for the photo, the way Surrealism's photos are listed there.
+
+**grunge.css is hand-maintained from here.** It was assembled this round from working parts in the session scratchpad;
+those are not in the repo and the file (732 lines, 82 KB) stands on its own. Its header comment is the map.
+
+**First screen, Home** (headless Chrome, emulated sizes; light and dark are identical; "fold" is the foot of the second rule)
+
+| Window | Arrangement | Fold | Plate | Name | Second plate |
+|---|---|---|---|---|---|
+| 1280 x 600 | wide | 600 | 1211 x 251 | 276 x 239 | 184 x 71 |
+| 1366 x 650 | wide | 650 | 1292 x 275 | 302 x 261 | 199 x 77 |
+| 1440 x 790 | wide | 790 | 1362 x 337 | 370 x 320 | 242 x 93 |
+| 1536 x 730 | wide | 730 | 1400 x 311 | 341 x 296 | 224 x 86 |
+| 1920 x 950 | wide | 950 | 1400 x 425 | 420 x 364 | 291 x 112 |
+| 2560 x 1300 | tall | 1300 | 1400 x 543 | 658 x 569 | 456 x 176 |
+| 3440 x 1235 | tall | 1235 | 1400 x 513 | 621 x 537 | 433 x 167 |
+| 1024 x 700 | wide | 700 | 969 x 323 | 291 x 252 | 215 x 83 |
+| 768 x 950 | portrait | 949 | 727 x 282 | 272 x 235 | 247 x 95 |
+| 390 x 760 | phone (generic) | none | 358 x 198 | 95 x 82 | not shown |
+
+- Nothing is cut at 1280 x 600 or 1366 x 650: the strip, plate, name, QR, greeting, data block, the eight pages, Now, the
+  three games and the second plate are all above the fold, and the poll starts 18 px under it. What those sizes cost is
+  the plate's shape: a strip about 4.8 : 1, her eye and the camera with little above or below.
+- On the phone the order is: plate with HOME cut into it, the greeting with the two buttons, Now, the poll (from 456 px),
+  the pages, the daily games, the forum (from 1363 px). Neither the QR nor the second plate nor the wall is fetched there.
+- Also exact (to a pixel) at about 35 other sizes, among them 1024 x 768 (tall; plate 969 x 250, a strip), 1280 x 1024,
+  1112 x 834, 1440 x 900, 1920 x 1080, 2560 x 1080, 2560 x 1440, 1024 x 1366, 820 x 1180, 720 x 760, 900 x 600, 760 x 540,
+  and with two cards (Now and Next), signed out, and Now switched off, at about 30 sizes. With a real 15 px scrollbar
+  (Chrome without `--hide-scrollbars`): no sideways overflow and the same folds at ten sizes.
+- Limits: a window under 540 px high gets the 540 px poster and scrolls; one over 1440 px high (or the Zoom setting at 70%
+  on a tall screen, 3440 x 1235 for one) gets the 1440 px poster and the poll shows under it.
+
+**Checked**
+- Scrolling: the sheet at two scroll positions, compared shifted by the distance scrolled: 0 differing pixels (Home 3440
+  wide, dark and light, 600 px; Games 3440 light, 400 px; Theme finder 2560 dark, 700 px). The wall 80 px clear of the
+  sheet: 0 differing pixels unshifted. Beside the sheet's top corners its own soft shadow moves with it on the wall.
+  Repeating the dark Home pair, some captures of the scrolled page differ from the unscrolled one in 650 to 900 pixels
+  (of 1.8 million), all on the edges of the link names' glyphs: antialiasing, not position (the names' boxes are the same
+  to a hundredth of a pixel, at x 1976.5; two captures at the same scroll position show the same split). Not pinned down
+  further; nothing a person can see.
+- Every other page (timetable, Games, Calendar, Free periods, Revision, Resources, Notes, Theme finder, Student finder, TAS,
+  Mahjong club, the Hong Kong Mahjong frame, /vault, `q.html`) at 1440 x 790, 3440 x 1235, 1366 x 650 and 390 x 760, light
+  and dark (112 shots): no page or console errors, the document never wider than the window; contact sheets looked at.
+  /vault and `q.html` look as they did.
+- Timetable, first screen: 1366 x 650 Now ends at 246 px, the day heads at 350, the first lesson 406-494; 1440 x 790:
+  261 / 365 / 420-508; 3440 x 1235: 300 / 404 / 460-548; 390 x 760: 330 / 490 / 546-634. These are 25 px lower than 8.237's
+  only because today's Next card carries a "starts in" line the weekend's did not: with that line hidden the 1366 x 650
+  numbers are 8.237's exactly (221 / 325 / 381-469). The sheet moved nothing there.
+- Legibility method (72 captures, 2,987 texts): 29 under the bar in each mode, all the site's own and the same as 8.237
+  (chess coordinates, the calendar's other-month days and event chips). On Home the lowest real text is the "New" pill
+  (4.73) and the words on Now's card (5.31 at worst over `card.webp`, which is never lighter than the plate's red). Nothing
+  meant to be read stands on the picture: the two chips on the plate are solid sheet. The micro-text is furniture: pseudo-
+  elements with empty alternative text; the red row numbers (3.7 : 1 / 4.1 : 1) are among it.
+- Zoom setting: the fold holds at 80%, 125% (1440 x 790), 150% (3440 x 1235) and 70% (1280 x 600).
+- Moderators only, unchanged: without the flag a stored `grunge` shows Plain, the Theme finder has 44 cards (49 for a
+  moderator), Settings never names it, grunge.css, grunge.js and the fonts are not requested.
+- No motion: Home, Games and the timetable are pixel-identical between normal, system reduced motion, the site's reduced
+  motion and Animation off.
+- Loaded: every `images/grunge/` file the page asks for answers 200, Anton 400 and Sofia Sans Semi Condensed 400-800 are
+  loaded, Six Caps is not requested, the name's mask is applied, grunge.js sets and clears its properties.
+- `node --check` passes for skins/grunge.js, theme.js, sw.js, games.js, tas.js and tools/grunge/words.mjs; the Python tools
+  parse and run; `regress.mjs` matches `regress.out`; no `20261127r` is left outside HANDOFF.md.
+
+**Weak, and open for the owner**
+- **The concrete is worn and scuffed, not spalled.** The scan has scratches, pits and stains but no broken-away surface,
+  and one long scratch can be picked out more than once down a tall margin. A properly spalled wall needs a different
+  source (a Commons or Poly Haven photo); nothing was downloaded this round.
+- The sleeve's crinkle is procedural and faint; on the day sheet on a phone it shows as soft streaks. It is two layers in
+  body's background and `--gr-sleeve`: easy to take out.
+- The letters: every corner is rounded, but the round letters keep Anybody's own shapes (the O is a stadium), not the
+  reference poster's squarer forms; and squeezed this hard the counters are slits at band size (GAMES is about 110 px high on
+  a band) and close up on a phone, where the long names are heavy blocks read by their outlines (and, a placeholder's flaw
+  only, hide the left end of the PLATE PENDING stamp). Anton's corners are square. At heading sizes (20 to 44 px) that is a
+  pixel or two and reads as part of the ruled, mechanical chrome, so it was left; live text cannot be rounded offline, so
+  following the names would mean another heavy condensed face with rounded corners (none chosen or tried). The owner's call.
+- The second plate is small: the eyeball's ring, lens, seams and cable pile read; its tag, screws and thin cables do not
+  at 240 px wide, and barely at 433.
+- On short laptops and at 1024 x 768 the plate is a strip (3.9 : 1 to 4.8 : 1).
+- In the poster's pages box the eight links are names only: the tiles' icons are hidden there (they show on a phone).
+  The poll is drawn under the poster though it comes before the pages in the document (a keyboard reaches it first).
+- The small print under the greeting describes how the sheet is printed. It is not a slogan, but it is three lines of
+  invented prose; one rule (`.hubid::after`) removes it.
+- `home.webp` is 226 KB. The time in the data block changes once a minute (the only thing on the sheet that ever does).
+- About's paragraph over the photo credits names Wikimedia Commons and museums and "the same licences"; the new photo is
+  under the Unsplash License. The line was added; the paragraph was left for the owner.
+- The Theme finder icon and favicon are 8.237's (the sheet, the cut plate, the name): still a fair summary, no wall in it.
+- Not checked: Safari and Firefox (an SVG `mask` on a pseudo-element, `:has()`, `content: ... / ""`, `background-blend-mode`
+  from a custom property, `svh`, and `display:contents` on Home's `<header>`, which older Safari dropped from the
+  accessibility tree); real devices; a real scrollbar outside headless Chrome; the real sign-in gate; a school-day
+  `.lesson.current`; every game in play.
+- Release = remove `mod:true`, and the eleven other plates. The owner writes What's new and `ABOUT.grunge`.
+
+- Next free stamp: `20261127t` / v151 (taken by 8.239).
+
+## 8.239 Cybergrunge: the eyeball's lens sunk into the eye (version `20261127t`, `CACHE_VERSION` v151)
+
+The owner, on 8.238's second plate: "The eyeball looks great, can you make the lens more clearly sunk inwards though instead
+of protruding outwards". The lens stood 0.27 of a radius out of the bezel; it is now down a well, and nothing of it passes
+the sphere's surface.
+
+**What changed** (`tools/grunge/eyeball.py`, the part under "the bezel, the lights, the lens", and three lamps' numbers)
+- The bezel's bore is the well's mouth (`R_M` 0.368 of a radius, a chamfer `CH_M` round it). A new turned part, `lens-hood`
+  (material `hood`: black, turned), is screwed into the bore: four spanner notches in its rim, then five steps going down
+  and in (`STEPS`, `DROP`) to a floor a quarter of a radius under the mouth.
+- The lens itself is the same parts as before (tube with its bare lip, retaining ring with two slots, three elements, the
+  seven-bladed aperture, the sensor), made 0.82 of their old size (`LENS_S`) and moved back along the axis (`LENS_W`), so the
+  lip stands 0.026 out of the well's floor. The base and the ribbed focus ring are gone: they would be inside the body.
+- From the camera (41 degrees off the lens's axis) the well's near edge hides about a quarter of the glass and the far wall
+  is lit: those two things are what say "sunk", and they survive the small print.
+- Lamps: the snoot is aimed down the well; the strip (the window in the glass) moved from 100 to 82 degrees round, to where
+  the camera's line is mirrored in the lens's axis (from where it was, the rim shades the glass); the focus is on the light
+  ring's near side. Nothing else in the scene, the cables or the framing moved.
+- The intersection test still prints 0 clash (100 parts).
+- `eye.webp` (468 x 180, 21 KB) and `eye-s.webp` (300 x 115, 10 KB) reprinted with the same two commands as 8.238
+  (`eyeball_print.py`, then `plate.py ... eye 0,150,2400,1073 --lift --sizes 468:2.6,300:2.3 --tone 0.6 --quality 72`).
+  No CSS changed: same files, same box.
+
+**Weak, and open for the owner**
+- At 240 px wide the well is a dark disc with a glint in it and two or three arcs of the steps; the notches, the lip and
+  the slots only show from about 430 px.
+- Still one light ring (8.238's note stands).
+
+- Next free stamp: `20261127u` / v152.

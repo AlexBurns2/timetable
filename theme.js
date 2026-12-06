@@ -30,7 +30,7 @@ const set = (k, v) => {
 
 /* the version on the shared files this script loads itself (each theme's
    stylesheet in /skins, fx.js and its scenes); the pages carry the same one */
-const ASSET_V = '20261127r';
+const ASSET_V = '20261127t';
 
 /* Every theme, in the picker's order; `custom` last so it lands bottom-right.
    css:  its stylesheet, /skins/<css>.css (Plain, Classic and Glass are in theme.css)
@@ -82,9 +82,10 @@ const SKINS = [
   { id:'surreal',   name:'Surrealism', mod:true, both:true, only:'light', ic:'accent', is:'icons', css:'surreal', js:'surreal', font:'family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,300&family=IBM+Plex+Mono:wght@400;500' },
   /* Acid Graphix: the rave flyer revived in 3D, one rendered chrome object a page on a smeared, grained field (skins/acid.css, tools/acid/) */
   { id:'acid',      name:'Acid Graphix', mod:true, both:true, ic:'accent', is:'icons', css:'acid', font:'family=Anybody:wdth,wght@50..150,400..900' },
-  /* Cybergrunge: the grungier counterpart to Cyberpunk, a ministry poster's proof sheet: one pale ink and one red on a near-black sheet, a halftone
-     plate across each page with its name cut into it in giant condensed capitals (skins/grunge.css; the plates are placeholders until the pictures are made) */
-  { id:'grunge',    name:'Cybergrunge', mod:true, both:true, ic:'accent', is:'icons', css:'grunge', font:'family=Six+Caps&family=Anton&family=Sofia+Sans+Semi+Condensed:wght@400..800' },
+  /* Cybergrunge: the grungier counterpart to Cyberpunk, a ministry poster on a concrete wall: one pale ink and one red on a near-black sheet that scrolls
+     as one piece, a halftone plate across each page with its name cut into it in giant rounded capitals (skins/grunge.css; Home's plate is a picture, the
+     others are placeholders until theirs are made; skins/grunge.js only fills in the date and Home's data block: no requests, no motion) */
+  { id:'grunge',    name:'Cybergrunge', mod:true, both:true, ic:'accent', is:'icons', css:'grunge', js:'grunge', font:'family=Anton&family=Sofia+Sans+Semi+Condensed:wght@400..800' },
   /* Cities Collection: a digital postcard of one city each, all drawn by skins/cities.css (html[data-city]).
      city: its time zone, the locale its clock speaks, and its name as the city writes it. */
   { id:'sydney',    name:'Sydney',    both:true, ic:'accent', is:'icons', css:'cities', js:'cities', font:'family=Unbounded:wght@600;800',
