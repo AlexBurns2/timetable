@@ -13,9 +13,10 @@ In order:
      with its slow part taken out: the bevel's light, the gap, the contact shadow). Where s0 shows the far side of her
      fitted head (past its outline at the temple), the plate's own s1 over its slow part
   3. the metal plates, the opening and the camera: s1 at the photo's exposure
-  4. the seams, drawn here (scene6.py writes their curves to seams6.json): one groove width everywhere, lit by the key
+  4. the seams, drawn here (scene6.py writes their curves to seams6.json, with how far the groove reaches either side of
+     the line at each point: one real width seen in perspective, so narrower where her face turns away), lit by the key
      (the wall facing it lit, the other in soft shade, the bottom darkest), unioned where they meet, cut by her nose's
-     outline (they carry on behind it), never on the metal
+     outline (they carry on behind it), never on the metal; past her far cheek's outline, the photo as it is
   5. her hair back over the plates' ends (round 5's matte), 6. the synthetic parts blurred to the photo's focus,
   7. grain matched to the photo's, on the synthetic parts only (the skin plates keep the photo's own)
 """
@@ -122,24 +123,101 @@ aB = np.clip(mk[..., 0], 0, 1)          # the skin plates (blue)
 aE = np.clip(1 - aR - aG - aB, 0, 1)    # nothing rendered
 pR, pB = aR > 0.995, aB > 0.995
 
-# the seams (scene6.py's curves): where a groove is drawn (step 4), it alone shows the seam; s1's own thin line there
-# (the plates' edges and contact shadow at a seam) is left out
+# the seams (scene6.py's curves, each with how far its groove reaches on either side of the line, point by point: one
+# real width cut into her head, seen in perspective). Where a groove is drawn (step 4), it alone shows the seam; s1's own
+# thin line there (the plates' edges and contact shadow at a seam) is left out
 SM = json.load(open(os.path.join(R6, 'seams6.json')))
-HW = 12.5
+HW = 12.5                                                 # the half width where her skin faces the camera most
 far_side = np.zeros((H, W), np.uint8)
 fp = np.array(SM['nose'] + [[0, SM['nose'][-1][1]], [0, SM['nose'][0][1]]], np.float32)
 cv2.fillPoly(far_side, [np.round(fp * 8).astype(np.int32)], 1, lineType=cv2.LINE_AA, shift=3)
 far_side = blur(far_side.astype(np.float32), 0.7)
+# her far cheek's outline in the photo (measured: halfway from her hair to her skin, row by row): past it, her hair and
+# the wall as the photo has them, nothing of the plates or the seams (the fitted head reaches a little further out)
+CHEEK_EDGE = [(700, 1230), (688, 1260), (667, 1300), (646, 1340), (630, 1380), (614, 1420), (605, 1460), (600, 1500),
+              (594, 1540), (591, 1580), (590, 1620), (589, 1660), (589, 1700), (591, 1748)]
+out_ck = np.zeros((H, W), np.uint8)
+cp = np.array(CHEEK_EDGE + [(591, H), (0, H), (0, 1230)], np.float32)
+cv2.fillPoly(out_ck, [np.round(cp * 8).astype(np.int32)], 1, lineType=cv2.LINE_AA, shift=3)
+out_ck = blur(out_ck.astype(np.float32), 1.5)
+
+# The grooves: a flat-bottomed trough (the bottom a quarter of the width each side of the line, then rounded walls up to
+# rounded shoulders), as wide on each side as the seam's curve says there (narrower where her face turns away, to nothing
+# at an outline it runs round), as deep as it is wide (so its walls keep their slope). They are unioned (the deepest wins,
+# so two meeting at a T join without fattening) and lit by the key from its direction in the picture but lower in the sky
+# than it is (0.6 of its height: a soft window's light reaches into a groove from its lower edge too); the wall turned
+# away gets bounce off the lit one (it falls only halfway to what the key alone gives it), the bottom is darkest
+# (occlusion) but not black, the lit shoulder carries a little sheen
+DEP, SS, FLAT = 8.0, 3, 0.25
+Lt = np.array(SM['light'], np.float64); Lt = Lt / np.linalg.norm(Lt)
+L_img = np.array([Lt[0], -Lt[1], Lt[2]])               # in picture axes: x right, y down, z toward the camera
+L_g = np.array([L_img[0], L_img[1], L_img[2] * 0.6]); L_g /= np.linalg.norm(L_g)
+Hh = L_img + np.array([0, 0, 1.0]); Hh /= np.linalg.norm(Hh)
 
 
-def footprint(curves):
-    m_ = np.zeros((H, W), np.uint8)
-    for C in curves:
-        cv2.polylines(m_, [np.round(np.asarray(C, np.float32) * 8).astype(np.int32)], False, 1, 1, cv2.LINE_8, 3)
-    return 1 - smooth(HW - 3, HW + 5, cv2.distanceTransform((1 - m_).astype(np.uint8), cv2.DIST_L2, 5))
+def grooves(curves, seed):
+    """the grooves' light factor and their footprint over the curves' box (supersampled, brought down)"""
+    allp = np.vstack([np.asarray(c['c'], np.float64) for c in curves])
+    R = 1.1 * max(max(max(c['hp']), max(c['hm'])) for c in curves) + 3
+    x0, y0 = max(int(allp[:, 0].min() - R - 8), 0), max(int(allp[:, 1].min() - R - 8), 0)
+    x1, y1 = min(int(allp[:, 0].max() + R + 8), W), min(int(allp[:, 1].max() + R + 8), H)
+    ny, nx = (y1 - y0) * SS, (x1 - x0) * SS
+    h = np.zeros((ny, nx), np.float32); cov = np.zeros((ny, nx), np.float32)
+    rng = np.random.default_rng(seed)
+    for c in curves:
+        C = np.asarray(c['c'], np.float64); hp = np.asarray(c['hp'], np.float64); hm = np.asarray(c['hm'], np.float64)
+        best = np.full((ny, nx), np.inf, np.float32); par = np.zeros((ny, nx), np.float32)
+        sg = np.ones((ny, nx), np.float32)
+        for i in range(len(C) - 1):                      # each segment over its own neighbourhood only
+            a, b = C[i], C[i + 1]; dv = b - a; ll = float(dv @ dv)
+            if ll < 1e-9: continue
+            r_ = 1.1 * max(hp[i], hm[i], hp[i + 1], hm[i + 1]) + 8
+            ia = max(int((min(a[0], b[0]) - r_ - x0) * SS), 0); ib = min(int((max(a[0], b[0]) + r_ - x0) * SS) + 1, nx)
+            ja = max(int((min(a[1], b[1]) - r_ - y0) * SS), 0); jb = min(int((max(a[1], b[1]) + r_ - y0) * SS) + 1, ny)
+            if ia >= ib or ja >= jb: continue
+            px = (x0 + (np.arange(ia, ib, dtype=np.float64) + 0.5) / SS)[None, :]
+            py = (y0 + (np.arange(ja, jb, dtype=np.float64) + 0.5) / SS)[:, None]
+            t = np.clip(((px - a[0]) * dv[0] + (py - a[1]) * dv[1]) / ll, 0, 1)
+            ex, ey = px - (a[0] + t * dv[0]), py - (a[1] + t * dv[1])
+            d = np.hypot(ex, ey)
+            bw = best[ja:jb, ia:ib]; u = d < bw
+            bw[u] = d[u]
+            par[ja:jb, ia:ib][u] = (i + t)[u]
+            # which side of the line: + is where scene6's 'hp' reaches (the tangent in the picture turned +90 degrees)
+            sg[ja:jb, ia:ib][u] = np.where(-dv[1] * ex + dv[0] * ey >= 0, 1.0, -1.0)[u]
+        ok = np.isfinite(best)
+        k0 = np.clip(np.floor(par).astype(np.int32), 0, len(C) - 2); f0 = par - k0
+        hpi = hp[k0] * (1 - f0) + hp[k0 + 1] * f0; hmi = hm[k0] * (1 - f0) + hm[k0 + 1] * f0
+        cum = np.r_[0, np.cumsum(np.hypot(*np.diff(C, axis=0).T))]
+        arc = cum[k0] + f0 * (cum[k0 + 1] - cum[k0])
+        ph = rng.uniform(0, 2 * np.pi, 2)
+        hw0 = np.where(sg > 0, hpi, hmi)
+        hw = hw0 * (1 + 0.05 * np.sin(arc / 83 + ph[0]) + 0.03 * np.sin(arc / 29 + ph[1]))     # a little uneven, by hand
+        dep = DEP * np.clip(0.5 * (hpi + hmi) / HW, 0, 1)
+        u = np.where(ok, np.clip(best / np.maximum(hw, 1e-3), 0, 1), 1.0)
+        h = np.minimum(h, (-dep * (1 - smooth(FLAT, 1.0, u))).astype(np.float32))
+        uf = np.where(ok, best / np.maximum(hw0, 6.0), 9.0)
+        cov = np.maximum(cov, (1 - smooth(0.76, 1.4, uf)).astype(np.float32))
+    hy_, hx_ = np.gradient(h, 1.0 / SS)
+    n = np.stack([-hx_, -hy_, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    lam = np.clip(n @ L_g, 0, None) / L_g[2]
+    lam = np.where(lam < 1, 1 - (1 - lam) * 0.45, lam)
+    dpt = np.clip(-h / DEP, 0, 1)
+    sheen = 0.6 * np.clip(np.clip(n @ Hh, 0, None) ** 12 - Hh[2] ** 12, 0, None) * (1 - dpt) ** 2
+    ao = 1 - 0.72 * dpt ** 1.2
+    f = ao * (lam + sheen)
+    f = cv2.resize(f.astype(np.float32), (x1 - x0, y1 - y0), interpolation=cv2.INTER_AREA)
+    cov = cv2.resize(cov, (x1 - x0, y1 - y0), interpolation=cv2.INTER_AREA)
+    return blur(f, 0.6), cov, (x0, y0, x1, y1)
 
 
-foot = np.maximum(footprint(SM['near']) * (1 - far_side), footprint(SM['far']) * far_side)
+GRV = []
+foot = np.zeros((H, W), np.float32)
+for key_, side_, seed_ in (('near', 1 - far_side, 21), ('far', far_side, 22)):
+    f_, cov_, bx_ = grooves(SM[key_], seed_)
+    x0_, y0_, x1_, y1_ = bx_
+    foot[y0_:y1_, x0_:x1_] = np.maximum(foot[y0_:y1_, x0_:x1_], cov_ * side_[y0_:y1_, x0_:x1_])
+    GRV.append((f_, side_, bx_))
 
 # ── 1. her skin round the hardware ──
 near = cv2.dilate(((aG + aB) > 0.02).astype(np.uint8), disk(301))
@@ -178,7 +256,10 @@ rB = 1 + (rB - 1) * smooth(12, 45, wrap_d)
 # as it is (the fitted head is not her face: its small differences from the plate's surface are not hers to show)
 pBc = cv2.morphologyEx((aB > 0.5).astype(np.uint8), cv2.MORPH_CLOSE, disk(5))     # (the mask's odd stray sample closed)
 dB = cv2.distanceTransform(pBc, cv2.DIST_L2, 5)
-rB = 1 + (rB - 1) * (1 - smooth(22, 44, dB)) * (1 - foot)
+# and nothing at all near a seam: there the plate is flush with her skin (its edge is the groove drawn in step 4), so any
+# change s1 shows beside it is the fitted head's, not hers (a smudge in the photo's skin)
+seamz = np.clip(blur(cv2.dilate((foot > 0.3).astype(np.uint8), disk(61)).astype(np.float32), 8), 0, 1)
+rB = 1 + (rB - 1) * (1 - smooth(22, 44, dB)) * (1 - seamz)
 rB = pushpull(np.clip(rB, 0.04, 1.6), pB.astype(np.float32))
 
 # ── 3. the metal, the opening, the camera ──
@@ -189,87 +270,53 @@ partp = np.clip(S1 - aR * S1R - aB * S1B, 0, None)
 aGs = cv2.morphologyEx(aG, cv2.MORPH_OPEN, disk(7))
 thin = np.clip(aG - aGs, 0, 1) * foot
 aGe = np.clip(aG - thin, 0, 1)
-Lb = aR * Ps * rS + aB * Ps * rB + thin * Ps + k * partp * (aGe / np.maximum(aG, 1e-4)) + aE * Ps
-synth = aGe.copy()
+# where nothing was rendered inside the hardware (a narrow gap between two plates near the opening, where her skin is cut
+# away and the socket does not reach), the gap shows the dark behind the plates, not the photo
+hw_ = ((aG + aB) > 0.5).astype(np.uint8)
+cl_ = cv2.morphologyEx(hw_, cv2.MORPH_CLOSE, disk(25))
+reg_ = (cl_ * cv2.dilate(cl_ * (1 - hw_) * (aE > 0.02).astype(np.uint8), disk(5))).astype(np.float32)
+# (not at a seam: two skin plates' corners there leave a speck with nothing behind it, and that is her skin)
+gapd = reg_ * aE * (1 - smooth(0.2, 0.5, foot))
+# and a speck of her skin seen down such a gap (the skin round it is cut away; this bit of her is the far wall of the
+# hole, which the light does not reach)
+mt_ = (aG > 0.5).astype(np.uint8)
+clm_ = cv2.morphologyEx(mt_, cv2.MORPH_CLOSE, disk(25))
+gapr = (clm_ * cv2.dilate(clm_ * (1 - mt_) * (aR > 0.02).astype(np.uint8) *
+                          cv2.dilate((aE > 0.5).astype(np.uint8), disk(9)), disk(3))).astype(np.float32)
+gapr = gapr * aR * (1 - smooth(0.2, 0.5, foot))
+DARK_GAP = 0.006
+Lb = (aR - gapr) * Ps * rS + aB * Ps * rB + thin * Ps + k * partp * (aGe / np.maximum(aG, 1e-4)) + (aE - gapd) * Ps + \
+    (gapd + gapr) * DARK_GAP
+gapd = gapd + gapr
+# (all of such a pixel: what s1 shows at a partly covered pixel there is her lit skin, not the gap)
+gall = np.clip(blur((gapd > 0.25).astype(np.float32), 0.7), 0, 1)
+Lb = Lb * (1 - gall) + DARK_GAP * gall
+gapd = np.maximum(gapd, gall)
+# the plates' corners at a seam's T leave a speck of the dark under them in s1, too big for the slit's clean-up above:
+# small separate bits of 'the rest' inside a seam's footprint go back to her skin as well
+cc_n, cc_l, cc_s, _ = cv2.connectedComponentsWithStats((aGe > 0.3).astype(np.uint8), connectivity=8)
+small_ = np.zeros(cc_n, bool); small_[1:] = cc_s[1:, cv2.CC_STAT_AREA] < 400
+sp_ = cv2.dilate((small_[cc_l] & (foot > 0.3)).astype(np.uint8), disk(3)).astype(np.float32) * aGe
+Lb = Lb - k * partp * (sp_ / np.maximum(aG, 1e-4)) + sp_ * Ps
+aGe = aGe - sp_
+synth = np.clip(aGe + gapd, 0, 1)
 
-# ── 4. the seams cut in her skin and between the skin plates: one groove, drawn here ──
-# Each seam is a groove of one width (HW each side of the line, rounded edges included), its height a smooth trough; the
-# grooves are unioned (the deepest wins, so two meeting at a T join without fattening) and lit by the key: the wall that
-# faces the light gets it (and a little sheen), the other falls into soft shade, the bottom is darkest but not black.
+# ── 4. the seams cut in her skin and between the skin plates: the grooves (above), drawn here ──
 # The seams on her near side stop at her nose's outline (they carry on behind it); the under-eye seam, on her far cheek,
 # is cut by the same outline from the other side. Nothing is drawn on the metal or in the opening.
-# The groove: a flat-bottomed trough (the bottom a quarter of the width each side of the line, then rounded walls up to
-# rounded shoulders), lit by the key from its direction in the picture but lower in the sky than it is (0.6 of its
-# height: a soft window's light reaches into a groove from its lower edge too, so the wall facing it gets more than a
-# point light would give); the wall turned away gets bounce off the lit one (it falls only halfway to what the key alone
-# gives it), the bottom is darkest (occlusion), the lit shoulder carries a little sheen.
-DEP, SS, FLAT = 8.0, 3, 0.25
-Lt = np.array(SM['light'], np.float64); Lt = Lt / np.linalg.norm(Lt)
-L_img = np.array([Lt[0], -Lt[1], Lt[2]])               # in picture axes: x right, y down, z toward the camera
-L_g = np.array([L_img[0], L_img[1], L_img[2] * 0.6]); L_g /= np.linalg.norm(L_g)
-Hh = L_img + np.array([0, 0, 1.0]); Hh /= np.linalg.norm(Hh)
-TAPER = [np.array(t_, np.float64) for t_ in SM.get('taper', [])]
-
-
-def poly_dist(gx, gy, P):
-    """distance from grid points to a polyline, and the arc length at the nearest point"""
-    best = np.full(gx.shape, 1e9, np.float32); arc = np.zeros_like(best)
-    seg = np.hypot(*np.diff(P, axis=0).T); cum = np.r_[0, np.cumsum(seg)]
-    for i in range(len(P) - 1):
-        a, b = P[i], P[i + 1]; dv = b - a; ll = float(dv @ dv)
-        if ll < 1e-6: continue
-        t = np.clip(((gx - a[0]) * dv[0] + (gy - a[1]) * dv[1]) / ll, 0, 1)
-        d = np.hypot(gx - (a[0] + t * dv[0]), gy - (a[1] + t * dv[1]))
-        u = d < best; best[u] = d[u]; arc[u] = (cum[i] + t * np.sqrt(ll))[u]
-    return best, arc
-
-
-def grooves(curves, seed):
-    """the grooves' light factor over the curves' box (supersampled, brought down): (factor, box)"""
-    allp = np.vstack(curves)
-    x0, y0 = int(allp[:, 0].min() - HW - 8), int(allp[:, 1].min() - HW - 8)
-    x1, y1 = int(allp[:, 0].max() + HW + 8), int(allp[:, 1].max() + HW + 8)
-    x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, W), min(y1, H)
-    gy, gx = np.mgrid[y0 * SS:y1 * SS, x0 * SS:x1 * SS].astype(np.float32)
-    gx = (gx + 0.5) / SS; gy = (gy + 0.5) / SS
-    h = np.zeros(gx.shape, np.float32)
-    rng = np.random.default_rng(seed)
-    for C in curves:
-        d, arc = poly_dist(gx, gy, C)
-        ph = rng.uniform(0, 2 * np.pi, 2)
-        hw = HW * (1 + 0.05 * np.sin(arc / 83 + ph[0]) + 0.03 * np.sin(arc / 29 + ph[1]))     # a little uneven, by hand
-        dep = np.full_like(hw, DEP)
-        cum = np.r_[0, np.cumsum(np.hypot(*np.diff(C, axis=0).T))]
-        for T_ in TAPER:                                 # where it turns edge-on round her nose: narrower, then gone
-            j = int(np.argmin(np.hypot(*(C - T_).T)))
-            if np.hypot(*(C[j] - T_)) > 3.0: continue
-            s_ = arc - cum[j]
-            sc = np.where(s_ < 0, 0.3 + 0.7 * smooth(0, 70, -s_), 0.3 * (1 - smooth(0, 25, s_)))
-            hw = hw * sc; dep = dep * np.sqrt(sc)
-        u = np.clip(d / np.maximum(hw, 1e-3), 0, 1)
-        h = np.minimum(h, -dep * (1 - smooth(FLAT, 1.0, u)))
-    hy_, hx_ = np.gradient(h, 1.0 / SS)
-    n = np.stack([-hx_, -hy_, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
-    lam = np.clip(n @ L_g, 0, None) / L_g[2]
-    lam = np.where(lam < 1, 1 - (1 - lam) * 0.45, lam)
-    dpt = np.clip(-h / DEP, 0, 1)
-    sheen = 0.6 * np.clip(np.clip(n @ Hh, 0, None) ** 12 - Hh[2] ** 12, 0, None) * (1 - dpt) ** 2
-    ao = 1 - 0.72 * dpt ** 1.2
-    f = ao * (lam + sheen)
-    f = cv2.resize(f.astype(np.float32), (x1 - x0, y1 - y0), interpolation=cv2.INTER_AREA)
-    return blur(f, 0.6), (x0, y0, x1, y1)
-
-
 keep_off = np.clip(1 - aGe, 0, 1)                        # not on the metal, not in the opening
 gm = np.ones((H, W), np.float32)
-for curves, side, seed in ((SM['near'], 1 - far_side, 21), (SM['far'], far_side, 22)):
-    f, (x0, y0, x1, y1) = grooves([np.asarray(c, np.float64) for c in curves], seed)
-    sub = (f - 1) * side[y0:y1, x0:x1] * keep_off[y0:y1, x0:x1]
-    gm[y0:y1, x0:x1] *= 1 + sub
+for f, side, (x0, y0, x1, y1) in GRV:
+    gm[y0:y1, x0:x1] *= 1 + (f - 1) * side[y0:y1, x0:x1] * keep_off[y0:y1, x0:x1]
 Lb *= gm
+# past her far cheek's outline: the photo
+Lb = Lb * (1 - out_ck) + Ps * out_ck
+synth *= 1 - out_ck
 if os.environ.get('COMP_DEBUG'):
     for nm_, arr_ in (('gm', gm), ('keep', keep_off), ('far', far_side)):
         cv2.imwrite(os.path.join(OUT, 'dbg-%s.png' % nm_), np.clip(arr_[530:1190, 1430:2070] * 180, 0, 255).astype(np.uint8))
+    np.savez_compressed(os.path.join(OUT, 'dbg-nose.npz'), **{k_: v_[780:1350, 1300:2050] for k_, v_ in
+                        (('rS', rS), ('S0', S0), ('S1', S1), ('aR', aR), ('aB', aB), ('aG', aG), ('near', near), ('foot', foot))})
 
 # ── 5. her hair ──
 he = np.array(L.HAIR_EDGE, np.float32)

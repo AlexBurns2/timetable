@@ -10,11 +10,11 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-<link rel="stylesheet" href="theme.css?v=20261127q">
-<script src="theme.js?v=20261127q"></script>
-<script src="icons.js?v=20261127q"></script>
-<link rel="stylesheet" href="site.css?v=20261127q">
-<link rel="stylesheet" href="settings.css?v=20261127q">
+<link rel="stylesheet" href="theme.css?v=20261127r">
+<script src="theme.js?v=20261127r"></script>
+<script src="icons.js?v=20261127r"></script>
+<link rel="stylesheet" href="site.css?v=20261127r">
+<link rel="stylesheet" href="settings.css?v=20261127r">
 <style>
 /* ── the Theme finder: every theme, grouped, with a preview before you pick ── */
 .tflede{color:var(--muted);font-size:0.875rem;margin:0 0 14px;max-width:62ch}
@@ -180,7 +180,7 @@ const GROUPS = [
      look of the XP and Vista years) */
   ['2000s tech', ['aero', 'skeuo', 'xp', 'eco']],
   ['Millennium', ['y2k', 'softclub', 'dorfic', 'vector']],
-  ['Retro-digital', ['vapor', 'terminal', 'blueprint', 'scifi', 'synth']],
+  ['Retro-digital', ['vapor', 'terminal', 'blueprint', 'scifi', 'grunge', 'synth']],
   ['Post-modernism', ['maximal', 'brutal', 'decon', 'acid']],
   ['Cozy', ['coquette', 'paper', 'deco']],
   ['Modernism', ['editorial', 'studio', 'swiss', 'bauhaus', 'destijl', 'surreal']],
@@ -202,7 +202,7 @@ const ADDED = { blueprint:'2026-11-14', brutal:'2026-11-14', deco:'2026-11-14', 
   scifi:'2026-11-14', skeuo:'2026-11-14', swiss:'2026-11-14', terminal:'2026-11-14', y2k:'2026-11-14', studio:'2026-11-17', aero:'2026-11-18',
   coquette:'2026-11-18', softclub:'2026-11-18', bauhaus:'2026-11-20', decon:'2026-11-20', destijl:'2026-11-20', dorfic:'2026-11-20', eco:'2026-11-20',
   xp:'2026-11-20', sydney:'2026-11-21', tokyo:'2026-11-21', hongkong:'2026-11-21', chongqing:'2026-11-21', vapor:'2026-11-23', synth:'2026-11-23',
-  losangeles:'2026-11-24', edinburgh:'2026-11-24', surreal:'2026-11-24', acid:'2026-12-05', vector:'2026-12-05' };
+  losangeles:'2026-11-24', edinburgh:'2026-11-24', surreal:'2026-11-24', acid:'2026-12-05', vector:'2026-12-05', grunge:'2026-12-06' };
 let liked = [], sortBy = 'pop';                   // (it cycles on its own now, so the last pick isn't kept: see below)
 const pos = id => ALL.findIndex(s => s.id === id);
 const stripOrder = () => sortBy === 'new'
@@ -245,6 +245,7 @@ const ABOUT = {
   surreal:    'An alien collection of surreal scenes',   // Surrealism
   acid:       '',   // Acid Graphix
   vector:     '',   // Vectorheart
+  grunge:     '',   // Cybergrunge
   sydney:     '',   // Sydney
   tokyo:      '',   // Tokyo
   hongkong:   '',   // Hong Kong
@@ -450,6 +451,6 @@ $('tfpvuse').onclick = () => {
 };
 })();
 </script>
-<script src="settings.js?v=20261127q"></script>
+<script src="settings.js?v=20261127r"></script>
 </body>
 </html>

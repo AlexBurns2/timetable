@@ -157,3 +157,44 @@ with auto-run off) into a plain `.npz`.
   hatches' skin; `final` makes the composite and the out5 set, `home-raw5-page-1360.png` (the page's size) among them.
   `python -I tools/dystopia/comp5.py prep <photo.jpg> <render folder>`, then
   `python -I tools/dystopia/comp5.py final <photo.jpg> <render folder> <out folder> [round 4's tag.png]`
+
+## Round 6: plates, an opening and a boxy camera, traced from the target
+
+The socket side rebuilt to match the target picture (one of two ChatGPT edits of the photo, mixed). The target, and the
+two edits it came from, were tracing references only: none of their pixels goes into the output, as a paste, a clone, a
+texture or a matte. Everything in the band is the real photo or a render of these scripts. The layout is `plan6b.json`:
+photo-pixel traces of the target's seams, plates, the opening and the module.
+
+- `nosefit6.py`: round 5's fitted head has a nose that is up to 70 px wider than hers on its far flank. This moves the
+  flank's vertices sideways (each keeps its distance from the camera) until the mesh's outline is her outline in the
+  photo, to within about 2 px from the inner corner of her eye down to the wing of her nose. `scene6.py` runs it on load,
+  so every round 6 render (aux and s0 too) uses the fitted nose.
+- `parts6.py`: the camera module (faceplate with one large lens and two small cameras, body and electronics housing, the
+  tilt drum and encoder, the yoke, the pan turntable and its gearmotor) and the plates' sheet metal. One screw for every
+  plate: a low dome with a hex socket, seated flush at a constant inset from the plate's edge.
+- `socket6.py`: the socket behind the opening, built round the module: ledge, a cast housing with a back wall and floor,
+  bosses, the interface board, the loom and the motor wires leaving through grommets. Its docstring says what each part
+  is, what holds it and why it is there.
+- `scene6.py`: everything on the fitted head through the photo's camera
+  (`"C:/Program Files/Blender Foundation/Blender 4.2/blender.exe" -b --factory-startup --disable-autoexec -P tools/dystopia/scene6.py -- <mode> <face5.npz> <render folder> <samples> <plan6b.json> [box] [hide]`):
+  - `aux`, `s0`: the bare (nose-fitted) head's position and normal, and the bare head lit as the photo is;
+  - `clash`: builds everything and runs the intersection test (BVH overlap of every near pair of groups: plates, socket,
+    board, cables, module, fixings, grille, the dark substructure; her head where it is not cut away; the module's own
+    parts against each other, which must all be designed joints), then stops;
+  - `dims`: the clash test, then the module's, rim's and plates' sizes;
+  - `wb`, `preview`, `zoom`: quick checks (`zoom` renders a box of the photo at full size);
+  - `s1`: the band with everything, the mask, and `seams6.json`: each seam's curve with how far its groove reaches on
+    each side of the line, point by point (one real width cut into her head, seen in perspective: narrower where her face
+    turns away, nothing where it runs round her nose's outline).
+  The seam over her nose is an arch: level over the ridge, turning down round the side of her nose to meet her nose's
+  outline tangentially, as a line on a curved surface does where it goes out of sight.
+- `comp6.py`: the composite. Her skin and the skin plates are the photo's own pixels (relit only at the plates' edges and
+  by their shadows), the metal and the opening are s1, the seams are drawn as grooves from `seams6.json`, a narrow gap
+  with nothing rendered behind it shows dark, past her far cheek's outline the photo stays as it is, and her hair goes
+  back over the plates' ends.
+  `python -I tools/dystopia/comp6.py <photo.jpg> <s0/aux folder (with expo.json)> <s1 folder> <plan6b.json> <out folder> [target.png]`
+  writes `home-raw6.png` (the band at the photo's size), `home-raw6-page-1360.png`, 100% crops, and with the target given
+  a side-by-side with it (the only place the target goes).
+
+Order: `scene6.py aux` and `s0` into one folder (copy round 5's `expo.json` there), `scene6.py clash`, `scene6.py s1` into
+another, then `comp6.py`.

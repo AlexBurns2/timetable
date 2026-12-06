@@ -6764,4 +6764,117 @@ phone, and their titles (17 px, 800, `font-stretch:125%`, upper case) are clampe
 before the header gained its offset frame). `skins/acid.css`: under 600 px the timetable's `.nowcard .subj` is
 `font-stretch:88%` with a third line allowed. Measured at 390 x 844: both titles fit whole on two lines.
 
-- Next free stamp: `20261127r` / v149.
+## 8.237 Cybergrunge (new theme, moderators only; version `20261127r`, `CACHE_VERSION` v149)
+
+The owner: "add the cybergrunge theme as moderators only with unfinished scenes using placeholders". The direction, from the
+Dystopia notes: "a grungier "dystopia" counterpart to the cyberpunk theme, mimicking state propaganda, warning labels,
+underground zines, rigid authoritarian layout, distressed textures, halftone grain, harsh contrast, heavy fonts, mechanical
+and imposing typography, huge eyes and cybernetics etc. Basically a grungy and harsh version of cyberpunk and swiss. It would
+have a very distinguished UI, since the propaganda imagery takes the centerstage." and "No actual propaganda messages or
+slogans." The pictures (one body dissected across the pages, the face on Home) are not made, so **every page's picture is a
+placeholder**. This is the interface and the frame the pictures will go into; `tools/dystopia/` (the Home poster prototype)
+was not touched.
+
+**What it is**
+- `skins/grunge.css` (id `grunge`, name Cybergrunge, `mod:true`, light and dark). CSS only: no fx.js entry, no script, no
+  motion; it is the same with Animation off or reduced motion, and a page change is instant (no `TR.grunge`, not in theme.js
+  `vtOptIn`). Fonts: Six Caps (the page names), Anton (headings), Sofia Sans Semi Condensed 400-800 (body; DIN-like, not
+  Barlow), the system's monospace for labels and figures; Google Fonts / OFL through theme.js `font:` (PHOTO-LOG.md). Night: a
+  near-black sheet `#0c0b0a`, one pale yellow ink `#ecec9a`, one red `#d21c36`. Day: a sickly pale sheet `#e6e3c4`, black
+  ink, the same red. Red is only for plates, Now, today and large type (3.70:1 on the dark sheet, 4.08:1 on the light one);
+  small words on red are `#fff3e6` (4.86:1).
+- **The plate** (the theme's one idea): each page is a sheet with a rounded picture plate across its head (`body::before`),
+  and the page's name in giant Six Caps capitals cut into the plate's lower edge (`.wrap::before`; the cut is a nine-layer CSS
+  mask made from the name's measured width, `--gr-em` per page), plus a chip "SHEET 02 / TIMETABLE" (`.wrap::after`). The
+  giant name is the page's heading: on the ten pages with a `.pagehead h1` that h1 is hidden visually and kept for screen
+  readers (the pseudo-elements carry empty alt text). Zen, embedded and beta frames get no plate and show their own heading.
+  Twelve pages are listed (`--gr-on`, `--gr-n`, `--gr-name`, `--gr-em`): Home, Timetable, Games, Calendar, Free periods,
+  Revision, Resources, Notes, Theme finder, Student finder, Mahjong club, TAS. A page not listed (the Hong Kong Mahjong frame)
+  gets no plate; /vault is left alone.
+- **Plate heights**: Home is the tall poster plate, `clamp(260px,46vh,600px)` from 1100 px wide (363 px at 1440x790, 568 px
+  at 3440x1235), with HOME hanging below it beside the greeting and the Now card; `clamp(200px,32vh,320px)` under 1100 px and
+  `clamp(150px,26vh,220px)` on a phone. The other pages get a band, `clamp(112px,18vh,190px)` (142 px at 790 high; phone
+  `clamp(76px,12vh,104px)`). The timetable's is slimmer, `clamp(96px,14vh,150px)` (phone `clamp(64px,10vh,84px)`), so Now and
+  the top of the week stay on the first screen. With a game open (Games, Revision) it shrinks to a strip,
+  `clamp(58px,9vh,80px)`.
+- **Wide and narrow, with no breakpoints**: one set of `calc()` formulas ("x * 9999" switches) picks the layout, so it holds
+  under the Accessibility Zoom setting. Less than 100 px of sheet beside the column's text: the plate is exactly the column's
+  width and the name is cut from its corner. More: the plate runs to 40 px from each window edge, the name's space is a bite
+  where the column starts, and the sheet's marks appear in the margins (`body::after`, fixed: a registration cross in each
+  corner, a strip of bars, a slug "MSC/UN-26 · SHEET 03 · GAMES · PROOF" up the left). With 300 px or more of sheet each side
+  (from 1600 px wide; Home 1840, timetable 2000) a tint plate is printed down each margin (`html::before/::after`, fixed, a
+  coarse screen of the sheet's own tone), so the column is not alone on an ultrawide. Home's column is 1240 px.
+- **The chrome** is a form set on the sheet: square corners everywhere (a blanket `border-radius:0!important`, except the
+  plate, the Now card, round things, game stages and the Mahjong frame), open ruled boxes, a crosshair rule under each head,
+  section headings in Anton on a 1.5 px rule with a CSS counter at the far end, Home's tiles as a numbered ruled table that
+  inverts under the pointer, buttons as 1.5 px ink boxes in capitals (inverse on hover, primary solid, danger dashed), dialog
+  heads as a solid ink bar, switches red when on, the current lesson and today's day head solid red, Now a red plate with a
+  dark dot screen. No drawn objects, no silhouettes, no slogans: the only words the theme adds are the page names, "SHEET nn",
+  "PLATE PENDING", "PROOF" and the form code.
+- Texture is static: `images/grunge/grain-d.webp` and `grain-l.webp` (256 px seamless alpha fleck tiles, 13.6 and 16.0 KB),
+  made by `tools/grunge/grain.py` (`py -I tools/grunge/grain.py`, numpy + Pillow, seed 26). Nothing else is an image file.
+- Registered: theme.js `SKINS` after `acid` (`{ id:'grunge', name:'Cybergrunge', mod:true, both:true, ic:'accent',
+  is:'icons', css:'grunge', font:'family=Six+Caps&family=Anton&family=Sofia+Sans+Semi+Condensed:wght@400..800' }`),
+  `THUMBS.grunge` (drawn: sheet, cut red plate, HOME, ruled box, Now plate) and `FAV.grunge`; themes.html `GROUPS`
+  Retro-digital after `scifi`, `ADDED` 2026-12-06, `ABOUT.grunge` left empty for the owner. No new hosts, no CSP change, no
+  new requests beyond the stylesheet, its fonts and one grain tile.
+
+**The placeholders, and how to drop in a finished plate**
+- Each page's picture is one custom property, `--gr-plate` (default `none`). While it is `none` the placeholder shows: a flat
+  red halftone screen, a registration cross in two corners and a chip reading PLATE PENDING. It is meant to look unfinished.
+- To finish a page: put the picture in `images/grunge/` and add one line to grunge.css (after the root block), for example
+  `[data-skin="grunge"][data-pg="home"]{--gr-plate:url("/images/grunge/home.webp")}`. If the day sheet needs its own,
+  add `[data-skin="grunge"][data-mode="light"][data-pg="home"]{--gr-plate:url("/images/grunge/home-light.webp")}`. `data-pg`
+  values: home, timetable, games, calendar, free, revision, resources, notes, themes, finder, mahjong, tas.
+- The picture is laid over the placeholder at `center / cover` and cut by the same mask, so the stamp, crosses and screen
+  vanish and the name stays cut into it. `--gr-plate-pos` (default `50% 50%`) moves the part kept, per page. Nothing in the
+  CSS screens or tints the picture: the halftone and the ink belong in the file. The plate's box changes a lot with the
+  window (Home: 1360 x 363 at 1440x790, 3360 x 568 at 3440x1235, 358 x 198 on a 390 px phone; a band is 3360 x 190 on the
+  ultrawide and 358 x 91 on a phone), so a picture needs a subject that survives a very wide crop and a `--gr-plate-pos`
+  chosen for it. Tried once with an existing photo injected in the browser (nothing saved): it covers and cuts as described.
+- Bump the stamp when a picture is added. Record the picture's source in PHOTO-LOG.md.
+
+**Checked** (headless Chrome through the harness against the local mock; all at emulated sizes)
+- Every page light and dark at 1440x790 (13 pages and the Mahjong frame) plus scrolled views of Home, timetable, Games,
+  Calendar and the Theme finder: no page or console errors.
+- Home, timetable, Games and Calendar at ten sizes, light and dark (1280x600, 1366x650, 1440x790, 1536x730, 1920x950,
+  2560x1300, 3440x1235, 1024x700, 768x950, 390x760; 80 shots): the document is never wider than the window. Twelve more at
+  Zoom 125%. Timetable at 1366x650: Now ends at 221 px, the day heads are at 325 px, the first lesson at 381-469 px. At
+  390x760: Now ends at 325 px, day heads 485 px, first lesson 540-629 px.
+- Overlays and states: Settings (desktop and phone), the calendar's New event dialog, the reaction picker, a focused search
+  field, hover on a card, a tile and a button, the disabled Vote button, a multiplayer toast (injected, not from a real
+  room), games open (Snake, Tetris, Daily Guess Who, Quartets, Chess, the lobby; Snake and 2048 on a phone), the Theme finder
+  card and preview (from Cybergrunge and from Plain), Zen, high contrast, the split header, text size 130%.
+- Legibility method: 52 captures, 2150 texts. One theme-made failure found and fixed (today's number in the calendar's week
+  and day views was white on the pale accent, about 1.2:1; now ink on it); Mahjong's red and green figures and Settings'
+  "Sign out" were deepened to clear 4.5:1. What remains is not the theme's: the calendar's other-month day numbers (faded on
+  purpose, 2.25 dark / 1.86 light), its event chips (white on green 3.4, on blue 4.46), the chess board's coordinates (the
+  board's own colours, 2.16 on dark squares). The reaction buttons' heart and plus (3.38, light) and Resources' arrow (3.42,
+  light) are symbols, over 3:1. Text drawn by pseudo-elements (the name, chip, slug, counters) is not seen by the harness; by
+  hand the weakest is muted on the light sheet, about 5.9:1.
+- Moderators only: without the flag (leaderboard blocked, no `msc.ismod`) a stored `grunge` shows Plain, exactly as a stored
+  `acid` does; the Theme finder has 44 cards and no Cybergrunge (49 for a moderator), Settings never names it, and
+  grunge.css and its fonts are not requested. As a moderator the card, the preview and the theme all work.
+- No motion: Home, Games and the timetable are pixel-identical between normal, system reduced motion, the site's reduced
+  motion and Animation off. Navigation by `FX.go` and by a link arrives with no fx classes and no view transition.
+- Fonts loaded: Anton 400, Six Caps 400, Sofia Sans Semi Condensed 400-800. With fonts.gstatic.com blocked the name is set
+  in a local face (`Gr Six Fb`, `size-adjust`) and still fits its cut. `node --check theme.js sw.js fx.js` passes;
+  `regress.mjs` matches `regress.out`; no `20261127q` is left outside HANDOFF.md and `tools/`.
+
+**Not done / open**
+- **No pictures.** All twelve plates are placeholders. Until they exist the theme is mostly a red band and a big word; it
+  should not be released as it is.
+- Not checked: Safari and Firefox (the multi-layer `mask` with four-value positions, `:has()`, `@font-face size-adjust`,
+  `content: ... / ""` alt text are the risks); real devices; the real sign-in gate (only its styling, forced visible in the
+  mock); a real multiplayer toast; every game in play (`.stage` is left alone); `.lesson.current` on a school day (the mock
+  is on a weekend, so the red current lesson was not seen live); `.embedded` and `.beta` frames other than the Mahjong one;
+  the `transform` fallback of the Zoom setting; landscape phones with safe-area insets.
+- For the owner to accept or reverse: the page heading is hidden where the plate carries the name (ten pages); the side
+  tint plates on very wide windows (my addition, so an ultrawide is not a column on an empty sheet; they are quiet, and
+  below a band the margins are still mostly plain sheet); the day sheet's grain is fairly strong; `--tint` is 9-10%, so
+  subject colours on lessons are muted; the Theme finder icon and the favicon are the night version in both modes.
+- The band takes 96-190 px from the top of every page (Home's plate 260-600 px on a desktop). That is the brief (the
+  imagery takes centre stage), but with placeholders it buys nothing yet.
+- Release = remove `mod:true` (and check as a non-moderator). The owner writes What's new and `ABOUT.grunge`.
+
+- Next free stamp: `20261127s` / v150.

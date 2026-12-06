@@ -1,0 +1,428 @@
+/* ══════════════════════════════════════════════════════════════════
+   CYBERGRUNGE — the grungier counterpart to Cyberpunk: a proof sheet
+   of a poster issued by some ministry. A near-black sheet (a pale,
+   sickly one by day), one pale yellow ink, one red. Nothing on it says
+   anything: no slogans, no messages; it only looks manufactured.
+   Each page is a sheet with a plate across its head: a rounded picture
+   plate printed as a one-ink halftone, with the page's name in giant
+   ultra-condensed capitals (Six Caps) cut into its lower edge, and a
+   small label chip (SHEET 02 / TIMETABLE). Home's is the tall poster
+   plate, its name hanging far below it beside the greeting; the other
+   pages get a band, so nothing real is pushed down (a strip while a
+   game is open). That name is the page's heading: its own h1 stays
+   for a screen reader, unseen. With room, the plate runs to the
+   window's edges and the sheet's marks go in the margins (crosses, a
+   strip of bars, a slug); a very wide window has a tint plate printed
+   down each side as well, so the column is not alone on the sheet.
+   The pictures are not made yet. Every plate is a placeholder drawn
+   here: a flat halftone field, registration crosses in its corners,
+   and a stamp, PLATE PENDING. Each page's picture is one custom
+   property, --gr-plate (see "the plates" below): give it a url() and
+   the placeholder is covered.
+   The site is set on the sheet as a form is: open ruled boxes, square
+   corners, a crosshair rule under each head (a line with a tick near
+   each end), sections numbered, rows ruled. Headings and figures in a
+   heavy condensed face (Anton), tiny labels in the device's monospace,
+   reading text in a plain DIN-like sans (Sofia Sans Semi Condensed).
+   Red is for the plates, for Now and today, and for large type only:
+   it is about 3.7:1 on the dark sheet and 4.1:1 on the light one, so
+   small words are never set in it; on red they are near-white.
+   Nothing moves: no scene, no script, no transition of its own (the
+   page changes at once, as Plain does).
+   (Cyberpunk is a HUD with neon and calibration marks; Swiss is order
+   on white. This is print: ink, halftone, a sheet with its marks.)
+   ══════════════════════════════════════════════════════════════════ */
+[data-skin="grunge"]{
+  --gr-ink:#ecec9a; --gr-sheet:#0c0b0a; --gr-red:#d21c36; --gr-on-red:#fff3e6; --gr-deep:#0c0205; --gr-tone:#1f1e15;
+  --bg:#0c0b0a; --bg-img:url("/images/grunge/grain-d.webp");
+  --panel:#0c0b0a; --panel-2:#1b1a14; --line:#5d5d40;
+  --text:#ecec9a; --muted:#a6a670; --accent:#ecec9a; --accent-ink:#0c0b0a;
+  --font-ui:"Sofia Sans Semi Condensed",Bahnschrift,"DIN Alternate","Segoe UI",system-ui,sans-serif;
+  --font-display:"Anton","Sofia Sans Semi Condensed",Impact,"Arial Narrow",sans-serif;
+  --font-num:ui-monospace,"Cascadia Mono","SF Mono",Consolas,Menlo,monospace;
+  --gr-mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,Menlo,monospace;
+  --gr-six:"Six Caps","Gr Six Fb","Gr Six Fb2",sans-serif;
+  --card-radius:0px; --radius:0px; --tint:10%; --card-accent:5px;
+  --card-border:1px solid var(--line); --shadow:none; --shadow-hi:none;
+  --display-tt:uppercase; --display-ls:.015em; --display-w:400;
+  /* a registration cross, in the sheet's ink and in the plate's */
+  --gr-plus:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6.5 0v13M0 6.5h13' stroke='%23ecec9a'/%3E%3C/svg%3E");
+  --gr-plus-p:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6.5 0v13M0 6.5h13' stroke='%23fff3e6'/%3E%3C/svg%3E");
+  /* the placeholder's stamp: a register target and PLATE PENDING on a chip of sheet */
+  --gr-stamp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='164' height='30'%3E%3Crect width='164' height='30' fill='%230c0b0a'/%3E%3Cg fill='none' stroke='%23ecec9a'%3E%3Ccircle cx='17' cy='15' r='5.5'/%3E%3Cpath d='M17 6v18M8 15h18'/%3E%3C/g%3E%3Ctext x='34' y='18.6' font-family='ui-monospace,Cascadia Mono,SF Mono,Consolas,Menlo,monospace' font-size='10' letter-spacing='2' fill='%23ecec9a'%3EPLATE PENDING%3C/text%3E%3C/svg%3E");
+  /* a crosshair rule: a line with a tick near each end (painted as a background 17px high) */
+  --gr-xrule:linear-gradient(var(--text),var(--text)) 0 8px/100% 1px no-repeat,linear-gradient(var(--text),var(--text)) 22px 0/1px 17px no-repeat,linear-gradient(var(--text),var(--text)) calc(100% - 22px) 0/1px 17px no-repeat;
+  /* a strip of bars */
+  --gr-bars:repeating-linear-gradient(90deg,var(--text) 0 2px,transparent 2px 4px,var(--text) 4px 5px,transparent 5px 8px,var(--text) 8px 11px,transparent 11px 12px,var(--text) 12px 13px,transparent 13px 15px);
+  /* the halftone screen: two lattices of dots, the second set half a step across and down */
+  --gr-dots:radial-gradient(circle at 50% 50%,var(--gr-red) 0 1.9px,transparent 2.4px) 0 0/6px 6px,radial-gradient(circle at 50% 50%,var(--gr-red) 0 1.9px,transparent 2.4px) 3px 3px/6px 6px;
+
+  /* ── the plates: each page's picture. none = not made yet: the placeholder shows.
+        To drop in a finished one, set it for that page (and, if the two differ, for the light sheet), e.g.
+          [data-skin="grunge"][data-pg="home"]{--gr-plate:url("/images/grunge/home.webp")}
+          [data-skin="grunge"][data-mode="light"][data-pg="home"]{--gr-plate:url("/images/grunge/home-light.webp")}
+        It is laid over the placeholder, cut to the plate (center / cover; --gr-plate-pos moves the part kept).
+        The halftone and the ink belong in the picture itself: nothing here screens it. ── */
+  --gr-plate:none; --gr-plate-pos:50% 50%;
+
+  /* ── the sheet's measures (the plate and the name are cut from these) ── */
+  --gr-col:1000px;                         /* the page's column: .wrap's max-width */
+  --gr-pad:20px;                           /* and its padding at each side */
+  --gr-pl:max(var(--gr-pad),env(safe-area-inset-left,0px)); --gr-pr:max(var(--gr-pad),env(safe-area-inset-right,0px));
+  --gr-top:16px;                           /* sheet above the plate */
+  --gr-gap:18px;                           /* and between the plate and the page */
+  --gr-H:clamp(112px,18vh,190px);          /* the plate's height */
+  --gr-R:20px;                             /* its corners */
+  --gr-t:22px;                             /* plate left above the name */
+  --gr-g:10px;                             /* sheet between the plate and the name's letters */
+  --gr-em:1;                               /* the name's width in ems of Six Caps (each page's below) */
+  /* the height of the name's capitals: what the plate leaves, but never so tall that the name outgrows a narrow window */
+  --gr-cap:min(calc(var(--gr-H) - var(--gr-t) - var(--gr-g)),calc((100vw - 2 * var(--gr-pad) - 96px) * .84375 / var(--gr-em)));
+  --gr-c:calc(var(--gr-cap) + var(--gr-g));/* the cut: how far up from the plate's foot the name's space goes */
+  --gr-fs:calc(var(--gr-cap) / .84375);    /* so its size (Six Caps' capitals are .84375 of it) */
+  --gr-w:calc((var(--gr-em) - .047) * var(--gr-fs) + var(--gr-g));   /* the cut's width: the name, and the gap */
+  /* A window with less than 100px of sheet beside the column's text: the plate is exactly as wide as that text and the
+     name's space is cut from its corner. A wider one: the plate runs to 40px from each edge of the window and the
+     space is a bite out of its foot, where the column starts. One set of formulas does both (no breakpoints, so it
+     holds for any column and under the Zoom setting): "x * 9999" is a switch, huge or below zero either side of 0. */
+  --gr-cl:max(var(--gr-pl),calc(50% - var(--gr-col) / 2 + var(--gr-pad)));   /* where the column's text starts, from the left (as a `left`) */
+  --gr-cr:max(var(--gr-pr),calc(50% - var(--gr-col) / 2 + var(--gr-pad)));   /* and how far it ends from the right */
+  --gr-inl:min(var(--gr-cl),max(40px,calc((100px - var(--gr-cl)) * 9999)));  /* the plate's left edge: the text's, or 40px once there is room */
+  --gr-inr:min(var(--gr-cr),max(40px,calc((100px - var(--gr-cr)) * 9999)));
+  --gr-l:max(0px,calc(50% - (var(--gr-col) - 2 * var(--gr-pad)) / 2));       /* plate left of the name's space (in the mask: a share of the plate) */
+  --gr-aw:min(calc(var(--gr-l) * 9999),calc(var(--gr-l) + var(--gr-R)));     /* that part's inner corner (none when there is no such part) */
+  --gr-px:max(16px,calc(var(--gr-w) + 16px - var(--gr-l) * 9999));           /* the plate's top-left cross: in its corner, or clear of the name */
+  /* the stamp: in the middle of the plate right of the name (a percentage in a background's position is of the plate
+     less the stamp, so --gr-l comes out 82px short there; half of that is put back) */
+  --gr-sx:calc(50% + var(--gr-w) / 2 + min(calc(41px + var(--gr-l) / 2),calc(var(--gr-l) * 9999)));
+  --gr-r:calc(100% - var(--gr-l) - var(--gr-w));
+}
+[data-skin="grunge"][data-mode="light"]{
+  --gr-ink:#0d0c0b; --gr-sheet:#e6e3c4; --gr-tone:#d2cfae;
+  --bg:#e6e3c4; --bg-img:url("/images/grunge/grain-l.webp");
+  --panel:#e6e3c4; --panel-2:#d9d6b5; --line:#9a9884;
+  --text:#0d0c0b; --muted:#55534a; --accent:#0d0c0b; --accent-ink:#e6e3c4;
+  --tint:9%;
+  --gr-plus:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6.5 0v13M0 6.5h13' stroke='%230d0c0b'/%3E%3C/svg%3E");
+  --gr-plus-p:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6.5 0v13M0 6.5h13' stroke='%230d0c0b'/%3E%3C/svg%3E");
+  --gr-stamp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='164' height='30'%3E%3Crect width='164' height='30' fill='%23e6e3c4'/%3E%3Cg fill='none' stroke='%230d0c0b'%3E%3Ccircle cx='17' cy='15' r='5.5'/%3E%3Cpath d='M17 6v18M8 15h18'/%3E%3C/g%3E%3Ctext x='34' y='18.6' font-family='ui-monospace,Cascadia Mono,SF Mono,Consolas,Menlo,monospace' font-size='10' letter-spacing='2' fill='%230d0c0b'%3EPLATE PENDING%3C/text%3E%3C/svg%3E");
+}
+
+/* the name's face when Six Caps has not arrived (or never does): the device's own narrowest heavy face, set small
+   enough that the whole name still fits the space cut for it */
+@font-face{font-family:"Gr Six Fb";src:local("Impact"),local("Arial Narrow Bold"),local("ArialNarrow-Bold"),local("Arial Narrow"),local("HelveticaNeue-CondensedBold"),local("Roboto Condensed Bold"),local("RobotoCondensed-Bold");size-adjust:40%}
+@font-face{font-family:"Gr Six Fb2";src:local("Arial"),local("Helvetica"),local("Roboto"),local("Noto Sans");size-adjust:30%}
+
+/* each page's sheet: its number, its name, and the name's width in ems of Six Caps (measured; the cut is made to it).
+   --gr-on switches the plate on: a page not listed here (a game's own page in a frame) has none, as its content would be
+   invalid without it. */
+[data-skin="grunge"][data-pg="home"]{--gr-on:"";--gr-n:"01";--gr-name:"HOME";--gr-em:1}
+[data-skin="grunge"][data-pg="timetable"]{--gr-on:"";--gr-n:"02";--gr-name:"TIMETABLE";--gr-em:1.919;--gr-col:1400px}
+[data-skin="grunge"][data-pg="games"]{--gr-on:"";--gr-n:"03";--gr-name:"GAMES";--gr-em:1.188}
+[data-skin="grunge"][data-pg="calendar"]{--gr-on:"";--gr-n:"04";--gr-name:"CALENDAR";--gr-em:1.813}
+[data-skin="grunge"][data-pg="free"]{--gr-on:"";--gr-n:"05";--gr-name:"FREE PERIODS";--gr-em:2.459}
+[data-skin="grunge"][data-pg="revision"]{--gr-on:"";--gr-n:"06";--gr-name:"REVISION";--gr-em:1.656}
+[data-skin="grunge"][data-pg="resources"]{--gr-on:"";--gr-n:"07";--gr-name:"RESOURCES";--gr-em:2.063}
+[data-skin="grunge"][data-pg="notes"]{--gr-on:"";--gr-n:"08";--gr-name:"NOTES";--gr-em:1.125}
+[data-skin="grunge"][data-pg="themes"]{--gr-on:"";--gr-n:"09";--gr-name:"THEME FINDER";--gr-em:2.538}
+[data-skin="grunge"][data-pg="finder"]{--gr-on:"";--gr-n:"10";--gr-name:"STUDENT FINDER";--gr-em:2.975}
+[data-skin="grunge"][data-pg="mahjong"]{--gr-on:"";--gr-n:"11";--gr-name:"MAHJONG CLUB";--gr-em:2.834}
+[data-skin="grunge"][data-pg="tas"]{--gr-on:"";--gr-n:"12";--gr-name:"TAS";--gr-em:.654}
+/* the timetable's band is slimmer: Now and the top of the week stay on the first screen */
+[data-skin="grunge"][data-pg="timetable"]{--gr-H:clamp(96px,14vh,150px);--gr-gap:14px}
+/* and with a game open the band is a strip, so the game has the window */
+[data-skin="grunge"]:is([data-pg="games"],[data-pg="revision"]):has(#gamestage:not([hidden])){--gr-H:clamp(58px,9vh,80px);--gr-t:12px;--gr-g:7px;--gr-gap:10px;--gr-R:14px}
+
+/* ── the sheet ── */
+[data-skin="grunge"]:not([data-pg="vault"]) body{line-height:1.5;font-synthesis-weight:none;counter-reset:grsec}
+[data-skin="grunge"]:not([data-pg="vault"]) ::selection{background:var(--gr-red);color:var(--gr-on-red)}
+[data-skin="grunge"] .wrap{padding-left:var(--gr-pl);padding-right:var(--gr-pr)}
+
+/* ── the plate: a rounded picture plate across the head of the sheet (body::before), cut for the page's name
+      (.wrap::before, which stands in the cut), with its label chip at the column's right (.wrap::after).
+      Not in Zen (the page paints nothing there), nor in a page shown inside another (a game in a frame). ── */
+[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap{padding-top:calc(var(--gr-top) + var(--gr-H) + var(--gr-gap))}
+[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) body::before{content:var(--gr-on);position:absolute;z-index:0;pointer-events:none;
+  top:var(--gr-top);left:var(--gr-inl);right:var(--gr-inr);height:var(--gr-H);
+  background:var(--gr-plate) var(--gr-plate-pos)/cover no-repeat,
+    var(--gr-stamp) var(--gr-sx) 50%/164px 30px no-repeat,
+    var(--gr-plus-p) var(--gr-px) 16px/13px 13px no-repeat,var(--gr-plus-p) calc(100% - 16px) calc(100% - 16px)/13px 13px no-repeat,
+    var(--gr-dots),linear-gradient(var(--bg),var(--bg));
+  /* the cut, as a mask: the band above it, then the plate left of it and right of it, each with its rounded corners
+     (pieces overlap by a pixel so no seam shows between them) */
+  -webkit-mask:
+    linear-gradient(#000,#000) 0 0/100% calc(100% - var(--gr-c) + 1px) no-repeat,
+    linear-gradient(#000,#000) left bottom/max(0px,calc(var(--gr-l) - var(--gr-R) + 1px)) var(--gr-c) no-repeat,
+    linear-gradient(to left,#000 0 calc(var(--gr-R) + 1px),transparent calc(var(--gr-R) + 1px)) left 0 bottom calc(var(--gr-R) - 1px)/var(--gr-l) calc(var(--gr-c) - var(--gr-R) + 1px) no-repeat,
+    radial-gradient(circle at calc(100% - var(--gr-R)) 0,#000 calc(var(--gr-R) - .5px),transparent var(--gr-R)) left bottom/var(--gr-l) var(--gr-R) no-repeat,
+    radial-gradient(circle at 100% 100%,transparent calc(var(--gr-R) - .5px),#000 var(--gr-R)) left 0 bottom calc(var(--gr-c) - var(--gr-R))/var(--gr-aw) var(--gr-R) no-repeat,
+    radial-gradient(circle at 0 100%,transparent calc(var(--gr-R) - .5px),#000 var(--gr-R)) right 0 bottom calc(var(--gr-c) - var(--gr-R))/calc(var(--gr-r) + var(--gr-R)) var(--gr-R) no-repeat,
+    linear-gradient(#000,#000) right bottom/max(0px,calc(var(--gr-r) - var(--gr-R) + 1px)) var(--gr-c) no-repeat,
+    linear-gradient(to right,#000 0 calc(var(--gr-R) + 1px),transparent calc(var(--gr-R) + 1px)) right 0 bottom calc(var(--gr-R) - 1px)/var(--gr-r) calc(var(--gr-c) - var(--gr-R) + 1px) no-repeat,
+    radial-gradient(circle at var(--gr-R) 0,#000 calc(var(--gr-R) - .5px),transparent var(--gr-R)) right bottom/var(--gr-r) var(--gr-R) no-repeat;
+  mask:
+    linear-gradient(#000,#000) 0 0/100% calc(100% - var(--gr-c) + 1px) no-repeat,
+    linear-gradient(#000,#000) left bottom/max(0px,calc(var(--gr-l) - var(--gr-R) + 1px)) var(--gr-c) no-repeat,
+    linear-gradient(to left,#000 0 calc(var(--gr-R) + 1px),transparent calc(var(--gr-R) + 1px)) left 0 bottom calc(var(--gr-R) - 1px)/var(--gr-l) calc(var(--gr-c) - var(--gr-R) + 1px) no-repeat,
+    radial-gradient(circle at calc(100% - var(--gr-R)) 0,#000 calc(var(--gr-R) - .5px),transparent var(--gr-R)) left bottom/var(--gr-l) var(--gr-R) no-repeat,
+    radial-gradient(circle at 100% 100%,transparent calc(var(--gr-R) - .5px),#000 var(--gr-R)) left 0 bottom calc(var(--gr-c) - var(--gr-R))/var(--gr-aw) var(--gr-R) no-repeat,
+    radial-gradient(circle at 0 100%,transparent calc(var(--gr-R) - .5px),#000 var(--gr-R)) right 0 bottom calc(var(--gr-c) - var(--gr-R))/calc(var(--gr-r) + var(--gr-R)) var(--gr-R) no-repeat,
+    linear-gradient(#000,#000) right bottom/max(0px,calc(var(--gr-r) - var(--gr-R) + 1px)) var(--gr-c) no-repeat,
+    linear-gradient(to right,#000 0 calc(var(--gr-R) + 1px),transparent calc(var(--gr-R) + 1px)) right 0 bottom calc(var(--gr-R) - 1px)/var(--gr-r) calc(var(--gr-c) - var(--gr-R) + 1px) no-repeat,
+    radial-gradient(circle at var(--gr-R) 0,#000 calc(var(--gr-R) - .5px),transparent var(--gr-R)) right bottom/var(--gr-r) var(--gr-R) no-repeat}
+/* the name: its capitals stand on the plate's foot (Home's hang far below it), their left edge on the column's */
+[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::before{content:var(--gr-name);position:absolute;z-index:0;pointer-events:none;
+  left:var(--gr-pl);top:calc(var(--gr-top) + var(--gr-H) - var(--gr-c) + var(--gr-g) + var(--gr-cap) - .947 * var(--gr-fs));
+  margin-left:calc(-.031 * var(--gr-fs));max-width:calc(var(--gr-w) - var(--gr-g) + .06 * var(--gr-fs));overflow:hidden;
+  font:400 var(--gr-fs)/1 var(--gr-six);letter-spacing:0;text-transform:none;white-space:nowrap;color:var(--text)}
+/* its label: a chip of sheet on the plate, at the column's right */
+[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::after{content:"SHEET " var(--gr-n) " / " var(--gr-name);position:absolute;z-index:0;pointer-events:none;
+  right:calc(var(--gr-pr) + 14px);top:calc(var(--gr-top) + 12px);padding:4px 8px 4px 9px;background:var(--bg);color:var(--text);
+  font:400 .59375rem/1.3 var(--gr-mono);letter-spacing:.2em;text-transform:uppercase;white-space:nowrap}
+/* (a screen reader is told the page's name by its own heading, not twice more by these) */
+@supports (content:"a" / ""){
+  [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::before{content:var(--gr-name) / ""}
+  [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::after{content:"SHEET " var(--gr-n) " / " var(--gr-name) / ""}
+}
+
+/* the sheet's own marks, in the margins once there are margins (fixed, so they stay as the page is read): a registration
+   cross in each corner of the window, a strip of bars at the foot of the right margin, and the sheet's slug up the left
+   one. With no margin (the plate at the column's width) the whole thing is moved off the window. */
+[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) body::after{content:"MSC/UN-26 \00B7  SHEET " var(--gr-n) " \00B7  " var(--gr-name) " \00B7  PROOF";
+  position:fixed;inset:0;z-index:0;pointer-events:none;writing-mode:vertical-rl;padding:58px 14px 0 0;
+  transform:translateX(min(0px,calc((var(--gr-cl) - 100px) * 9999))) rotate(180deg);
+  font:400 .5625rem/1 var(--gr-mono);letter-spacing:.34em;text-transform:uppercase;white-space:nowrap;color:var(--muted);
+  background:var(--gr-plus) 12px 12px/13px 13px no-repeat,var(--gr-plus) calc(100% - 12px) 12px/13px 13px no-repeat,
+    var(--gr-plus) 12px calc(100% - 12px)/13px 13px no-repeat,var(--gr-plus) calc(100% - 12px) calc(100% - 12px)/13px 13px no-repeat,
+    var(--gr-bars) 14px 58px/9px 150px no-repeat}
+@supports (content:"a" / ""){
+  [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) body::after{content:"MSC/UN-26 \00B7  SHEET " var(--gr-n) " \00B7  " var(--gr-name) " \00B7  PROOF" / ""}
+}
+
+/* a very wide window (300px or more of sheet each side of the column): the margins are printed too. A tint plate down
+   each side (html::before, ::after), the picture plate's shape and set to its edges, in a coarse screen of the sheet's
+   own ink. They are fixed and lie under everything: the page is read between them, and at its head the picture plate
+   covers their tops. (They are outside <body>, so the Zoom setting is put in by hand; narrower than 220px they have no
+   width at all.) */
+[data-skin="grunge"]{--gr-z:var(--ui-zoom,1);--gr-sw:calc(50% - (var(--gr-col) / 2 + 80px) * var(--gr-z))}
+[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen)::before,
+[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen)::after{content:var(--gr-on);position:fixed;z-index:-1;pointer-events:none;
+  top:calc(var(--gr-top) * var(--gr-z));bottom:calc(16px * var(--gr-z));left:calc(40px * var(--gr-z));
+  width:min(var(--gr-sw),max(0px,calc((var(--gr-sw) - 220px * var(--gr-z)) * 9999)));border-radius:calc(var(--gr-R) * var(--gr-z));
+  background:radial-gradient(circle at 50% 50%,var(--gr-tone) 0 2.2px,transparent 2.8px) 0 0/10px 10px,radial-gradient(circle at 50% 50%,var(--gr-tone) 0 2.2px,transparent 2.8px) 5px 5px/10px 10px}
+[data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen)::after{left:auto;right:calc(40px * var(--gr-z))}
+
+/* a phone or a small tablet: a shorter band, tighter corners, the label down to the sheet's number */
+@media (max-width:699px){
+  [data-skin="grunge"]{--gr-pad:16px;--gr-top:10px;--gr-gap:12px;--gr-H:clamp(76px,12vh,104px);--gr-R:14px;--gr-t:16px;--gr-g:8px}
+  [data-skin="grunge"][data-pg="timetable"]{--gr-H:clamp(64px,10vh,84px);--gr-gap:10px}
+  [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::after{content:"SHEET " var(--gr-n);right:calc(var(--gr-pr) + 9px);top:calc(var(--gr-top) + 8px);padding:3px 6px 3px 7px;font-size:.53125rem}
+  @supports (content:"a" / ""){ [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::after{content:"SHEET " var(--gr-n) / ""} }
+  [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) body::before{background:var(--gr-plate) var(--gr-plate-pos)/cover no-repeat,
+    var(--gr-stamp) calc(100% - 10px) calc(100% - 9px)/131px 24px no-repeat,var(--gr-dots),linear-gradient(var(--bg),var(--bg))}
+}
+
+/* ── Home: the poster. A tall plate; on a wide window the name hangs far below it, the greeting and Now beside it ── */
+[data-skin="grunge"][data-pg="home"]{--gr-col:1240px;--gr-H:clamp(200px,32vh,320px);--gr-R:22px;--gr-g:12px;--gr-c:calc(var(--gr-H) * .56);--gr-cap:calc(var(--gr-c) - var(--gr-g))}
+[data-skin="grunge"][data-pg="home"] .wrap.hub{max-width:var(--gr-col)}
+:root[data-skin="grunge"][data-pg="home"]{--gr-sx:50%;--gr-px:16px}
+@media (max-width:699px){ [data-skin="grunge"][data-pg="home"]{--gr-H:clamp(150px,26vh,220px);--gr-R:16px;--gr-g:9px;--gr-c:calc(var(--gr-H) * .6)} }
+@media (min-width:1100px){
+  [data-skin="grunge"][data-pg="home"]{--gr-H:clamp(260px,46vh,600px);--gr-R:26px;--gr-g:14px;--gr-c:clamp(64px,11vh,116px);--gr-cap:clamp(290px,46vh,440px)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen) .hubbar{margin-left:calc(var(--gr-w) + 14px);min-height:calc(var(--gr-cap) + var(--gr-g) - var(--gr-c) - var(--gr-gap) + 32px);display:flex;flex-direction:column}
+  [data-skin="grunge"][data-pg="home"]:not(.zen) .hubin{flex:1 1 auto;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"id btn" "now now";grid-template-rows:auto minmax(0,1fr);align-items:start;gap:18px 16px}
+  [data-skin="grunge"][data-pg="home"]:not(.zen) .hubnow{height:auto;min-height:7rem;align-self:stretch}
+  [data-skin="grunge"][data-pg="home"]:not(.zen) .hubin>.headbtns{flex-direction:row;align-self:start}
+  [data-skin="grunge"][data-pg="home"]:not(.zen) .hubid h1{font-size:clamp(2rem,6.2cqi,3.25rem);white-space:normal}
+  [data-skin="grunge"][data-pg="home"]:not(.zen) .hubnow .nowcard{justify-content:flex-end;padding:1.1rem 1.3rem}
+  [data-skin="grunge"][data-pg="home"]:not(.zen) .hubnow .nowcard .subj{font-size:clamp(1.75rem,5.4cqi,2.75rem)}
+  /* the rule under the head starts back under the name */
+  :root[data-skin="grunge"][data-pg="home"]:not(.zen) .hubbar::after{left:calc(-1 * (var(--gr-w) + 14px))}
+}
+
+/* ── the head of a page: no box. The site's name a line of monospace, the heading in heavy capitals, and under it
+      all a crosshair rule ── */
+:root[data-skin="grunge"] :is(.topbar,.hubbar,.pagehead){position:relative;background:none;border:0;border-radius:0;box-shadow:none;padding:0 0 30px;margin-bottom:20px}
+:root[data-skin="grunge"] :is(.topbar,.hubbar,.pagehead)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:17px;background:var(--gr-xrule);opacity:.85;pointer-events:none}
+[data-skin="grunge"] :is(.eyebrow,.sitename){font:400 .625rem/1.4 var(--gr-mono);letter-spacing:.32em;text-transform:uppercase;color:var(--text)}
+[data-skin="grunge"] .sitename:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}
+[data-skin="grunge"] :is(.brand h1,.hubid h1,.pagehead h1){font-family:var(--font-display);font-weight:400;letter-spacing:.015em;line-height:1.04;text-transform:uppercase}
+[data-skin="grunge"] .pagehead h1{font-size:clamp(1.625rem,3.4vw,2.25rem)}
+/* where the plate carries the page's name, the heading under it would say it twice: it stays for a screen reader, unseen
+   (Zen, and a page inside another, have no plate and keep it) */
+[data-skin="grunge"]:is([data-pg="games"],[data-pg="calendar"],[data-pg="free"],[data-pg="revision"],[data-pg="resources"],[data-pg="notes"],[data-pg="themes"],[data-pg="finder"],[data-pg="mahjong"],[data-pg="tas"]):not(.embedded,.beta,.zen) .pagehead h1{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[data-skin="grunge"]:is([data-pg="games"],[data-pg="calendar"],[data-pg="free"],[data-pg="revision"],[data-pg="resources"],[data-pg="notes"],[data-pg="themes"],[data-pg="finder"],[data-pg="mahjong"],[data-pg="tas"]):not(.embedded,.beta,.zen) .pagehead{align-items:center;padding-bottom:26px}
+[data-skin="grunge"]:is([data-pg="games"],[data-pg="calendar"],[data-pg="free"],[data-pg="revision"],[data-pg="resources"],[data-pg="notes"],[data-pg="themes"],[data-pg="finder"],[data-pg="mahjong"],[data-pg="tas"]):not(.embedded,.beta,.zen) .phtitle{flex:1 1 0}
+[data-skin="grunge"] .hubid h1{font-size:clamp(1.625rem,6cqi,2.5rem)}
+[data-skin="grunge"] :is(.hubsub,.brand>span,.pagelede){color:var(--muted)}
+[data-skin="grunge"] .hubsub{font:400 .6875rem/1.5 var(--gr-mono);letter-spacing:.14em;text-transform:uppercase;margin-top:8px}
+
+/* Now is a plate: rounded, red, its words near-white; Next is the same shape, ruled */
+[data-skin="grunge"] .nowcard{border:0;color:var(--gr-on-red);
+  background:radial-gradient(circle at 50% 50%,rgba(12,2,5,.32) 0 1.3px,transparent 1.8px) 0 0/5px 5px,radial-gradient(circle at 50% 50%,rgba(12,2,5,.32) 0 1.3px,transparent 1.8px) 2.5px 2.5px/5px 5px,var(--gr-red)}
+[data-skin="grunge"] .nowcard :is(.lbl,.meta,.count,.subj){color:var(--gr-on-red)}
+[data-skin="grunge"] .nowcard .lbl{width:fit-content;padding:3px 8px 2px;background:var(--gr-deep);color:var(--gr-on-red);font:400 .8125rem/1.2 var(--font-display);letter-spacing:.16em}
+[data-skin="grunge"] .nowcard .subj{font-family:var(--font-display);font-weight:400;font-size:1.375rem;letter-spacing:.015em;line-height:1.15;text-transform:uppercase;margin-top:6px}
+[data-skin="grunge"] .nowcard .meta{font-size:.8125rem;font-weight:600;letter-spacing:.04em;opacity:1}
+[data-skin="grunge"] .nowcard + .nowcard{background:none;color:var(--text);box-shadow:inset 0 0 0 1.5px var(--text)}
+[data-skin="grunge"] .nowcard + .nowcard :is(.meta,.count,.subj){color:var(--text)}
+[data-skin="grunge"] .nowcard + .nowcard .lbl{background:var(--text);color:var(--bg)}
+[data-skin="grunge"] a.nowcard:hover{box-shadow:inset 0 0 0 2px var(--gr-on-red)}
+[data-skin="grunge"] .nowcard + a.nowcard:hover{box-shadow:inset 0 0 0 3px var(--text)}
+[data-skin="grunge"] .prog{height:6px;background:color-mix(in srgb,currentColor 26%,transparent)}
+[data-skin="grunge"] .prog i{background:currentColor;transition:none}
+[data-skin="grunge"] .progrow .count{color:inherit}
+/* (the site keeps Home's Now box one fixed height when it has a row to itself: a little taller here, for the label's chip) */
+@container hubbar (max-width:44em){ [data-skin="grunge"] .hubnow{height:6.25rem} }
+@container hubbar (max-width:26em){ [data-skin="grunge"] .hubnow.pair{border:0;color:var(--gr-on-red);padding:.7rem 1rem;gap:6px;
+    background:radial-gradient(circle at 50% 50%,rgba(12,2,5,.32) 0 1.3px,transparent 1.8px) 0 0/5px 5px,radial-gradient(circle at 50% 50%,rgba(12,2,5,.32) 0 1.3px,transparent 1.8px) 2.5px 2.5px/5px 5px,var(--gr-red)}
+  [data-skin="grunge"] .hubnow.pair .nowcard{background:none;box-shadow:none;color:var(--gr-on-red);align-items:center}
+  [data-skin="grunge"] .hubnow.pair .nowcard :is(.meta,.subj){color:var(--gr-on-red)}
+  [data-skin="grunge"] .hubnow.pair .nowcard .lbl{width:3.4em;text-align:center;background:var(--gr-deep);color:var(--gr-on-red)}
+  [data-skin="grunge"] .hubnow.pair .nowcard .subj{font-size:1.0625rem;margin:0} }
+
+/* ── sections: numbered in order down the sheet; a full rule, the name in heavy capitals, the number at the far end ── */
+[data-skin="grunge"] :is(.sechd,.cathd,.forum h2,.tfh){display:flex;align-items:baseline;gap:12px;padding:9px 0 0;border-top:1.5px solid var(--text);
+  font:400 1.375rem/1.1 var(--font-display);letter-spacing:.03em;text-transform:uppercase;color:var(--text)}
+[data-skin="grunge"] :is(.sechd,.cathd,.forum h2,.tfh)::after{counter-increment:grsec;content:counter(grsec,decimal-leading-zero);margin-left:auto;font:400 .625rem/1 var(--gr-mono);letter-spacing:.24em;color:var(--muted)}
+[data-skin="grunge"] :is(.gsec,.fhead){border-top:1.5px solid var(--text);padding-top:8px;align-items:center}
+[data-skin="grunge"] :is(.gsec,.fhead)>:is(h2,.cathd){flex:1 1 auto;margin:0;border-top:0;padding-top:0}
+[data-skin="grunge"] .forum{border-top:0;padding-top:0}
+
+/* ── boxes: open, square, ruled. Home's index is one ruled table of eight cells, each numbered; under the pointer a
+      cell (a card, a tile) is printed solid ── */
+[data-skin="grunge"] .qtiles{gap:0;border-top:1.5px solid var(--text);border-left:1.5px solid var(--text);counter-reset:grtile}
+[data-skin="grunge"] .qtile{border:0;border-right:1.5px solid var(--text);border-bottom:1.5px solid var(--text);border-radius:0;background:none;box-shadow:none;transition:none;counter-increment:grtile}
+[data-skin="grunge"] .qtile::after{content:counter(grtile,decimal-leading-zero);position:absolute;top:9px;right:11px;font:400 .5625rem/1 var(--gr-mono);letter-spacing:.2em;color:var(--muted);pointer-events:none}
+[data-skin="grunge"] .qtile:has(.tilepill)::after{display:none}
+[data-skin="grunge"] .qtile .tname{font:400 1.0625rem/1.1 var(--font-display);letter-spacing:.04em;text-transform:uppercase}
+:root[data-skin="grunge"] :is(.qtile,.tday,.gamecard,.subjcard,.lbbcard,.tfcard):hover{transform:none;box-shadow:none;background:var(--text);color:var(--bg)}
+:root[data-skin="grunge"] :is(.qtile,.tday,.gamecard,.subjcard,.lbbcard):hover :is(.tname,h2,h3,p,small,.tdname,.tdstat,.sub,.gsub,.lbbt,.w,.v,i,.ico,.gi,.tdico)::after,
+:root[data-skin="grunge"] :is(.qtile,.tday,.gamecard,.subjcard,.lbbcard):hover :is(.tname,h2,h3,p,small,.tdname,.tdstat,.sub,.gsub,.lbbt,.w,.v,i,.ico,.gi,.tdico),
+:root[data-skin="grunge"] .qtile:hover::after{color:var(--bg)}
+[data-skin="grunge"] :is(.qtile,.gamecard) .ico{transition:none}
+[data-skin="grunge"] :is(.qtile,.gamecard):hover .ico{transform:none}
+@media (max-width:560px){
+  [data-skin="grunge"] .qtile .tname{font-size:.75rem;letter-spacing:.02em;overflow-wrap:normal;word-break:normal;hyphens:manual}
+  [data-skin="grunge"] .qtile::after{top:5px;right:6px;font-size:.5rem}
+}
+/* Today: three ruled rows' worth of cells, each a rule over a name and its state */
+[data-skin="grunge"] .hubtoday{margin-top:16px}
+[data-skin="grunge"] .tday{border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none;padding:10px 4px;transition:none}
+[data-skin="grunge"] .tdname{font-weight:700;letter-spacing:.02em}
+[data-skin="grunge"] .tdstat{font:400 .625rem/1.5 var(--gr-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+[data-skin="grunge"] :is(.gamecard,.subjcard,.lbbcard,.tfcard){border:1px solid var(--line);border-radius:0;background:none;box-shadow:none;transition:none}
+[data-skin="grunge"] :is(.gamecard h2,.game h2,.tile .tname){font-family:var(--font-display);font-weight:400;letter-spacing:.03em;text-transform:uppercase;font-size:1rem}
+[data-skin="grunge"] :is(.newpill,.gamecard .tag,.gamecard .newbanner,.tilepill){border-radius:0;border:0;background:var(--gr-red);color:var(--gr-on-red);font:700 .625rem/1.6 var(--font-ui);letter-spacing:.14em;text-transform:uppercase}
+[data-skin="grunge"] .newsdot{border-radius:0;width:8px;height:8px;background:var(--gr-red)}
+[data-skin="grunge"] .hubfoot{border-top:1.5px solid var(--text);color:var(--muted)}
+
+/* ── buttons, tabs, fields: square, ruled in ink, capitals; solid under the pointer; the one that matters solid already ── */
+:root[data-skin="grunge"] :is(.btn,.popt,.lbopen,.arrowbtn,.arrowbtn2,.shelfbtn,.modes button,.dayswitch button,.fyears button,.fweeks button,.fyear,
+  .yeartab,.diffpill,.gwdiff,.glbtab,.tmode,.mjcp):not(.gateskip){border-radius:0;border:1.5px solid var(--text);background:var(--bg);color:var(--text);box-shadow:none;
+  font-weight:700;letter-spacing:.07em;text-transform:uppercase;transition:none}
+:root[data-skin="grunge"] :is(.btn,.popt,.lbopen,.yeartab,.tmode,.modes button,.dayswitch button,.fyear):not(.gateskip,.icon){font-size:.78125rem}
+:root[data-skin="grunge"] :is(.btn,.popt,.lbopen,.arrowbtn,.arrowbtn2,.shelfbtn,.modes button,.dayswitch button,.fyears button,.fweeks button,.fyear,
+  .yeartab,.diffpill,.gwdiff,.glbtab,.tmode,.mjcp):not(.gateskip):hover{background:var(--text);color:var(--bg);border-color:var(--text)}
+:root[data-skin="grunge"] :is(.btn.primary,.popt[aria-checked="true"]),
+:root[data-skin="grunge"] :is(.modes button,.dayswitch button,.fyears button,.fweeks button,.fyear,.yeartab,.diffpill,.gwdiff,.glbtab,.tmode,.mjcp)[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+:root[data-skin="grunge"] :is(.btn.primary,.popt[aria-checked="true"]):hover{background:var(--gr-red);color:var(--gr-on-red);border-color:var(--gr-red)}
+:root[data-skin="grunge"] :is(.btn,.arrowbtn):active{transform:none}
+:root[data-skin="grunge"] .btn:disabled,:root[data-skin="grunge"] .btn[aria-disabled="true"]{opacity:.5}
+:root[data-skin="grunge"] .btn.danger{color:var(--text);border-style:dashed}
+:root[data-skin="grunge"] .btn.danger:hover{background:var(--gr-red);color:var(--gr-on-red);border-color:var(--gr-red);border-style:solid}
+:root[data-skin="grunge"] :is(.btn,.popt,.lbopen,.arrowbtn,.arrowbtn2,.shelfbtn,.modes button,.dayswitch button,.yeartab,.tmode,.qtile,.gamecard,.subjcard,.tday):focus-visible{outline:2px solid var(--text);outline-offset:2px}
+:root[data-skin="grunge"] :is(.fnew textarea,.freplybox textarea,.fedit-box textarea,.emailrow,.gatepass,.idrow,.pad,.pin,.tcin input){border-radius:0;border:1.5px solid var(--line);background:var(--bg)}
+:root[data-skin="grunge"] :is(.fnew textarea,.freplybox textarea,.fedit-box textarea,.gatepass,.pad,.pin,.tcin input):focus{outline:0;border-color:var(--text);box-shadow:inset 0 -3px 0 var(--gr-red)}
+:root[data-skin="grunge"] .idrow{opacity:1}
+:root[data-skin="grunge"] .idrow:is(:hover,:focus-within){border-color:var(--text)}
+
+/* ── the forum: ruled rows, not cards; a reply stands in from the margin behind a bar ── */
+:root[data-skin="grunge"] .fpost{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0}
+:root[data-skin="grunge"] .fpost.freply{margin-left:22px;padding-left:14px;background:none;box-shadow:inset 3px 0 0 var(--line)}
+:root[data-skin="grunge"] .fpost.fofficial{box-shadow:inset 3px 0 0 var(--gr-red)}
+:root[data-skin="grunge"] .fpost.fofficial:not(.freply){padding-left:14px}
+[data-skin="grunge"] .fmeta{font:400 .6875rem/1.5 var(--gr-mono);letter-spacing:.06em}
+[data-skin="grunge"] .fmeta b{font:700 .875rem/1.4 var(--font-ui);letter-spacing:.02em}
+[data-skin="grunge"] .flink{text-decoration:underline;text-underline-offset:3px;text-transform:uppercase;letter-spacing:.06em;font-size:.71875rem}
+[data-skin="grunge"] :is(.rx,.rxadd,.ffor,.fyr,.fshow,.fvbtn){border-radius:0}
+[data-skin="grunge"] .rx.mine{border-color:var(--text);background:var(--panel-2)}
+[data-skin="grunge"] .rx.mine b{color:var(--text)}
+[data-skin="grunge"] .fnotes{border:1.5px solid var(--text);background:none}
+[data-skin="grunge"] .fvbox{border:1.5px solid var(--text);box-shadow:none}
+[data-skin="grunge"] .fvhd{background:var(--panel-2)}
+
+/* ── the poll: one ruled box; the question in heavy capitals; the leading bar red ── */
+[data-skin="grunge"] .pcard{background:none;border:1.5px solid var(--text);border-radius:0;box-shadow:none}
+[data-skin="grunge"] .pq{font-family:var(--font-display);font-weight:400;text-transform:uppercase;letter-spacing:.015em;line-height:1.08}
+[data-skin="grunge"] .pchip{border-radius:0;background:none;padding:0;color:var(--text);font:400 .625rem/1.6 var(--gr-mono);letter-spacing:.2em;text-transform:uppercase}
+[data-skin="grunge"] .pchip::before{border-radius:0;background:var(--gr-red);box-shadow:none;animation:none}
+[data-skin="grunge"] .pminbtn{border-radius:0;border:1.5px solid var(--text);background:none;color:var(--text)}
+[data-skin="grunge"] .pminbtn:hover{background:var(--text);color:var(--bg)}
+[data-skin="grunge"] .pbar{border-radius:0;background:var(--panel-2)}
+[data-skin="grunge"] .pfill{border-radius:0;background:color-mix(in srgb,var(--text) 30%,transparent)}
+[data-skin="grunge"] .pbar:nth-child(1) .pfill{background:var(--gr-red)}
+[data-skin="grunge"] .pfoot{border-top:1px solid var(--line)}
+[data-skin="grunge"] .plock span{border-radius:0;border:1.5px solid var(--text);background:var(--bg);box-shadow:none}
+
+/* ── dialogs, sheets, menus: a ruled box on the sheet, its head a solid bar of ink ── */
+[data-skin="grunge"] :is(dialog,.newsdlg,.gatecard,.mscnote){border:1.5px solid var(--text);border-radius:0;box-shadow:none;background:var(--bg)}
+[data-skin="grunge"] .sheet{border:1.5px solid var(--text);border-bottom:0;border-radius:0;box-shadow:none;background:var(--bg)}
+:root[data-skin="grunge"] :is(.dlg-h,.newshead){background:var(--text);color:var(--bg);border-bottom:0}
+:root[data-skin="grunge"] :is(.dlg-h h2,.newshead h2,.sheethd h2){font-family:var(--font-display);font-size:1.25rem;font-weight:400;letter-spacing:.04em;text-transform:uppercase}
+:root[data-skin="grunge"] :is(.dlg-h h2,.newshead h2){color:var(--bg)}
+:root[data-skin="grunge"] :is(.dlg-h,.newshead) .btn{border-color:var(--bg);background:var(--text);color:var(--bg)}
+:root[data-skin="grunge"] :is(.dlg-h,.newshead) .btn:hover{background:var(--bg);color:var(--text);border-color:var(--bg)}
+:root[data-skin="grunge"] .dlg-f{border-top:1.5px solid var(--text)}
+:root[data-skin="grunge"] :is(.field>label,.tbhead span,.ttday b,.adv>summary){font:400 .625rem/1.5 var(--gr-mono);letter-spacing:.2em;text-transform:uppercase;color:var(--text)}
+:root[data-skin="grunge"] :is(.skinbtn,.rxpick,.ftagpop,.origtile,.origtile i){border-radius:0}
+:root[data-skin="grunge"] .skinbtn[aria-pressed="true"]{border-color:var(--text);box-shadow:0 0 0 2px var(--text)}
+[data-skin="grunge"] :is(.rxpick,.ftagpop,.pollnote,.volpop){border:1.5px solid var(--text);box-shadow:none;background:var(--bg)}
+[data-skin="grunge"] .tsw{border-radius:0}
+[data-skin="grunge"] .tsw[aria-checked="true"] i{background:var(--gr-red)}
+
+/* ── the timetable: a ruled grid. The day's name in heavy capitals over a rule, today on a red tab; a class is a box
+      with its subject's colour down the left; the one that's on is printed solid red ── */
+[data-skin="grunge"] .dayhead{text-align:left;padding:4px 0 8px}
+[data-skin="grunge"] .dayhead .dow{font:400 1.125rem/1.1 var(--font-display);letter-spacing:.05em;text-transform:uppercase;transition:none}
+[data-skin="grunge"] .dayhead .rule{height:1.5px;border-radius:0;opacity:1;background:var(--text);margin-top:7px}
+[data-skin="grunge"] :is(.dayhead.today,.dayhead.focus) .dow{display:inline-block;padding:2px 9px 1px;background:var(--gr-red);color:var(--gr-on-red)}
+[data-skin="grunge"] :is(.dayhead.today,.dayhead.focus) .rule{height:4px;background:var(--gr-red);margin-top:4px}
+[data-skin="grunge"] .dayhead:hover .dow{color:var(--text);text-decoration:underline;text-underline-offset:4px}
+[data-skin="grunge"] :is(.dayhead.today,.dayhead.focus):hover .dow{color:var(--gr-on-red)}
+[data-skin="grunge"] .dayhead small{color:inherit}
+[data-skin="grunge"] .lesson{border:1px solid var(--line);border-left:var(--card-accent) solid var(--c,var(--text));border-radius:0;box-shadow:none;transition:none}
+[data-skin="grunge"] .lesson:hover{box-shadow:inset 0 0 0 1.5px var(--text)}
+[data-skin="grunge"] .lesson .s{font-family:var(--font-display);font-weight:400;font-size:.9375rem;letter-spacing:.03em;line-height:1.15;text-transform:uppercase}
+[data-skin="grunge"] .lesson .r{font-family:var(--gr-mono);font-weight:400;letter-spacing:.08em;opacity:1}
+[data-skin="grunge"] .lesson .t{opacity:1}
+[data-skin="grunge"] .lesson .tm{font-family:var(--gr-mono);opacity:1}
+[data-skin="grunge"] .lesson.current{outline:0;background:var(--gr-red)!important;border-color:var(--gr-red);border-left-color:var(--gr-deep);color:var(--gr-on-red)}
+[data-skin="grunge"] .breakbar{background:none;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;opacity:1;color:var(--muted);font-family:var(--gr-mono);letter-spacing:.18em}
+[data-skin="grunge"] .breakbar span{color:var(--text);font-weight:400}
+[data-skin="grunge"] .breakbar em{opacity:1}
+[data-skin="grunge"] .weeklabel{font:400 1.375rem/1 var(--font-display);letter-spacing:.05em;text-transform:uppercase}
+[data-skin="grunge"] .tmark{opacity:1;font-family:var(--gr-mono);font-size:.625rem;letter-spacing:.04em}
+html[data-contrast="high"][data-skin="grunge"] .lesson{border-color:var(--text)}
+
+/* ── the other pages' own parts ── */
+[data-skin="grunge"] :is(.calbar h2,.tfpvhead h2,.mjh,.fphead h2,.tascard h3,.glbhd h3,.card>h3,.trk-head h3,.sp-plan h3,.dlgh h3){font-family:var(--font-display);font-weight:400;letter-spacing:.03em;text-transform:uppercase}
+[data-skin="grunge"] .ldspin,[data-skin="grunge"] .ldinline::before{border-color:color-mix(in srgb,var(--text) 16%,transparent);border-top-color:var(--gr-red)}
+:root[data-skin="grunge"] :is(.wrap select:not(.tfsort),#viewsel){border:1.5px solid var(--text);border-radius:0;background-color:var(--bg);color:var(--text)}
+
+/* the pages' own red and green words, a shade deeper (or lighter) so that small ones clear 4.5:1 on this sheet */
+[data-skin="grunge"] .mjdown{color:#ff6f6f}
+[data-skin="grunge"][data-mode="light"] .mjdown,[data-skin="grunge"][data-mode="light"] .crline .flinklike.danger{color:#a3122a}
+[data-skin="grunge"][data-mode="light"] .mjup{color:#17632d}
+/* today's number in the calendar's week and day views is white on the accent; this accent is pale in the dark sheet */
+[data-skin="grunge"] .tgcol.now .dd{color:var(--accent-ink)}
+
+/* ── square, everywhere (a game in play keeps its own drawing); only the plates, and what is meant to be round, are not ── */
+[data-skin="grunge"]:not([data-pg="vault"],[data-pg="hkmahjong"]) :not(.stage *,.jimmini *),
+[data-skin="grunge"]:not([data-pg="vault"],[data-pg="hkmahjong"]) :not(.stage *,.jimmini *)::before,
+[data-skin="grunge"]:not([data-pg="vault"],[data-pg="hkmahjong"]) :not(.stage *,.jimmini *)::after{border-radius:0!important}
+[data-skin="grunge"]:not([data-pg="vault"]) :is(.ldspin,.rvring,.rvring b,.rvdot,.mjdot,.dgcnav,.qtlives i,.rvlegend i){border-radius:50%!important}
+[data-skin="grunge"]:not([data-pg="vault"]) :is(.ldinline,.qttile.hint)::after,[data-skin="grunge"]:not([data-pg="vault"]) .ldinline::before{border-radius:50%!important}
+[data-skin="grunge"]:not([data-pg="vault"]) body:not(.x)::before{border-radius:var(--gr-R)!important}
+[data-skin="grunge"]:not([data-pg="vault"]) :is(.nowcard,.hubnow.pair){border-radius:18px!important}
+[data-skin="grunge"]:not([data-pg="vault"]) .hubnow.pair .nowcard{border-radius:0!important}
