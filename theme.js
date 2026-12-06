@@ -30,7 +30,7 @@ const set = (k, v) => {
 
 /* the version on the shared files this script loads itself (each theme's
    stylesheet in /skins, fx.js and its scenes); the pages carry the same one */
-const ASSET_V = '20261127p';
+const ASSET_V = '20261127q';
 
 /* Every theme, in the picker's order; `custom` last so it lands bottom-right.
    css:  its stylesheet, /skins/<css>.css (Plain, Classic and Glass are in theme.css)
@@ -80,8 +80,8 @@ const SKINS = [
   { id:'vector',    name:'Vectorheart', mod:true, both:true, ic:'accent', is:'icons', css:'vector', font:'family=Tektur:wdth,wght@75..100,400..900&family=Bai+Jamjuree:ital,wght@0,400;0,500;0,600;0,700;1,400' },
   /* Surrealism: real landscapes with one unexplainable thing in each (skins/surreal.css, tools/surreal/render.py) */
   { id:'surreal',   name:'Surrealism', mod:true, both:true, only:'light', ic:'accent', is:'icons', css:'surreal', js:'surreal', font:'family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,300&family=IBM+Plex+Mono:wght@400;500' },
-  /* Acid Graphics: the rave flyer revived in 3D, one rendered chrome object a page on a smeared, grained field (skins/acid.css, tools/acid/) */
-  { id:'acid',      name:'Acid Graphics', mod:true, both:true, ic:'accent', is:'icons', css:'acid', font:'family=Anybody:wdth,wght@50..150,400..900' },
+  /* Acid Graphix: the rave flyer revived in 3D, one rendered chrome object a page on a smeared, grained field (skins/acid.css, tools/acid/) */
+  { id:'acid',      name:'Acid Graphix', mod:true, both:true, ic:'accent', is:'icons', css:'acid', font:'family=Anybody:wdth,wght@50..150,400..900' },
   /* Cities Collection: a digital postcard of one city each, all drawn by skins/cities.css (html[data-city]).
      city: its time zone, the locale its clock speaks, and its name as the city writes it. */
   { id:'sydney',    name:'Sydney',    both:true, ic:'accent', is:'icons', css:'cities', js:'cities', font:'family=Unbounded:wght@600;800',
@@ -267,7 +267,7 @@ const THUMBS = (() => {
       '<rect x="8" y="6" width="62" height="12" rx="3" fill="#160b26" fill-opacity=".86" stroke="#fff" stroke-opacity=".16" stroke-width=".6"/><rect x="8.8" y="17.3" width="60.4" height=".6" fill="#ff5fae"/>' +
       '<rect x="13" y="10.2" width="30" height="3.6" rx=".8" fill="url(#c)"/>' +
       [8, 41].map(x => '<rect x="' + x + '" y="23" width="29" height="17" rx="3" fill="#160b26" fill-opacity=".84" stroke="#fff" stroke-opacity=".14" stroke-width=".6"/><rect x="' + (x + 5) + '" y="28" width="6" height="6" rx="1.4" fill="#ff5fae"/>').join('')],
-    /* Acid Graphics: lilac with a band of acid green smeared down in streaks, a heart in black chrome with a wire round it
+    /* Acid Graphix: lilac with a band of acid green smeared down in streaks, a heart in black chrome with a wire round it
        out to the right; rounded paper sheets outlined in ink, the head's sticker leading a rule to an arrowhead and its bottom edge dripping */
     acid: ['#c4b3f7', '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bdf04a" stop-opacity="0"/><stop offset=".4" stop-color="#bdf04a"/><stop offset=".7" stop-color="#c8f27a" stop-opacity=".7"/><stop offset="1" stop-color="#bdf04a" stop-opacity="0"/></linearGradient>' +
       '<radialGradient id="h" cx=".34" cy=".3" r=".8"><stop offset="0" stop-color="#6b6478"/><stop offset=".35" stop-color="#211c2b"/><stop offset=".8" stop-color="#0b0910"/><stop offset="1" stop-color="#3b3150"/></radialGradient></defs>' +

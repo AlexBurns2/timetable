@@ -231,17 +231,22 @@ TR.blueprint = fade(120, 440);                   // the sheet is plotted again, 
 TR.synth = fade(130, 420);                       // the page sets a few pixels like the sun; the next one rises into place out of a warm haze (synth.css). Only the page moves; the 3D scene behind is its own
 TR.acid = fade(110, 300);                        // the page fades out and back; the field and the object behind it stay put (acid.css)
 /* Vectorheart: the page rides its margins' bars: up and out along them, and the next one comes up from below along its own
-   (vector.css --vh-ux/--vh-uy, the way up the left side's bars, each page's own). Fast, a hard ease-out, never past its
-   place; the margins stay and cross-fade. With a view transition (Chromium; theme.js opts in) vhReveal, by the pagereveal
-   below, moves the browser's pictures of the two pages; otherwise vector.css moves the page itself (fx-out, fx-enter).
-   Reduce motion: a plain cross-fade. */
+   (vector.css --vh-ux/--vh-uy, the way up the left side's bars, each page's own). It goes and comes in its parts (the head,
+   each panel, each tile), the ones furthest along the bars first, so the angle shows in the order as well as in the travel
+   (the owner: "so it clearly looks like its coming in at an angle"). Each part is solid for nearly all of its way; a hard
+   ease-out, never past its place. The margins' pictures do not move: with a view transition the next page's is let in
+   along its own bars, behind a clean front square to them (vhReveal); without one it is simply there. The way in is the
+   page's own parts moving (vhEnter, below). The way out, with a view transition (Chromium; theme.js opts in), is the browser's pictures of the old page's
+   parts (vhReveal, by the pagereveal below); without one, vector.css slides the column out whole (fx-out). Reduce
+   motion: a plain cross-fade. */
 const vhDir = () => { const cs = getComputedStyle(root), x = parseFloat(cs.getPropertyValue('--vh-ux')), y = parseFloat(cs.getPropertyValue('--vh-uy'));
   return isFinite(x) && isFinite(y) && (x || y) ? [x, y] : [.707, -.707]; };
 const vhCalm = () => { try { return attr('data-motion') === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 TR.vector = {
-  outMs:230, inMs:460,
-  out(n, done){ if (vtArmed()){ n.vt = 1; done(); return; } root.classList.add('fx-out'); after(vhCalm() ? 120 : 220, done); },
-  in(n, done){ after(vhCalm() ? 230 : 420, done); }
+  outMs:200, inMs:600,
+  out(n, done){ if (vtArmed()){ n.vt = 1; done(); return; } root.classList.add('fx-out'); after(vhCalm() ? 120 : 190, done); },
+  in(n, done){ const w = document.querySelector('.wrap'); if (w && !vhCalm()) try { vhEnter(w, vhDir(), vhNow(), 0); } catch {}
+    after(vhCalm() ? 230 : 560, done); }
 };
 
 /* Maximalism: bands of type slide in from alternate sides, carrying the name of the page ahead, and on through */
@@ -268,24 +273,34 @@ TR.paper = {
   in(n, done){ const L = root.querySelector('.pp-sheet'); if (L) L.classList.add('go'); after(360, done); }
 };
 /* Notebook, where the browser has view transitions across pages (Chromium, Safari 18.2+; theme.js opts in): the page being left
-   turns over like a page in a book (the owner: "actually bend like a book page, not roll"). It is hinged at its left edge, the
-   spine: the side the timetable's red margin is on, and the way a page goes over as you read on. Its free edge lifts first and
-   the sheet bends in one wide curve as it swings up towards the spine, the page on it leaning and narrowing, the shade deepening
-   where it turns from the light; at the crest of the curve the plain back of the paper comes over as it passes upright, and it
-   is gone, the next page lying underneath, where its soft shadow draws back to the spine.
+   turns over like a page in a book (the owner: "actually bend like a book page, not roll"). The sheet is the page's own column,
+   not the window (the owner: "relative to the content not to the page"): it is hinged at the column's left edge, the spine, the
+   side the timetable's red margin is on and the way a page goes over as you read on, and on a wide screen the margins either
+   side lie still. Its free edge lifts first and the sheet bends in one wide curve as it swings up towards the spine, the page
+   on it leaning and narrowing, the shade deepening where it turns from the light. It is seen from straight above the spine, so
+   as it comes upright it is edge on: it closes to the spine's line and is gone, the next page lying underneath, where its soft
+   shadow draws back to the spine. (Its free edge never passes upright, so its back is never seen and nothing crosses the spine.)
    The browser's picture of a page is one flat image, and one flat plane turning reads as card, not paper. So as the page is left
-   (pageswap) it is copied into narrow upright strips side by side (ppStrips), each a picture of its own (pp-s0, pp-s1 ...), and on
-   the next page each strip is turned a little further than the one before it (ppTurn): together they bend. Only transforms,
-   filters and opacity change, so the browser runs it while the next page loads. Reduce motion, going back, or no strips: the
-   browser's short cross-fade. (paper.css: the strips, the paper's back, the shadow.) */
+   (pageswap) the sheet is copied into narrow upright strips side by side (ppStrips), each a picture of its own (pp-s0, pp-s1 ...),
+   and on the next page each strip is turned a little further than the one before it (ppTurn): together they bend. A strip is
+   flat, so one shade each would step from strip to strip; each has a ramp of shade over it as well (ppTurn's pp-ramps), from the
+   shade at its spine side to the shade at its far side, so the shading runs smoothly across the sheet. Only transforms, filters
+   and opacity change, so the browser runs it while the next page loads. Reduce motion, going back, or no strips: the browser's
+   short cross-fade. (paper.css: the strips, the ramps, the shadow.) */
 const PP_MS = 720;
 const ppCalm = () => { try { return attr('data-motion') === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 function ppStrips(){
   const b = document.body; if (!b) return null;
   const src = [...b.getElementsByTagName('*')]; if (src.length > 6000) return null;      /* (a very long page: copying it would hold up the change) */
-  /* n strips, w wide (each copy costs a few ms of layout, so not too many); each but the first also reaches f px back over the one
-     before it, fading in across that (paper.css), so the shading and the turn blend from strip to strip instead of stepping */
-  const W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight, n = Math.max(6, Math.min(12, Math.round(W / 160))), w = Math.ceil(W / n), f = Math.round(Math.min(18, w * .15));      /* (wider, the two strips' copies of what is under it part and show double as they turn) */
+  /* the sheet: from X0 to X1, the page's column (.wrap) and 8 px either side. Where that leaves under 48 px of margin (a laptop, a
+     phone, a page with no column) the sheet runs to the window's edge instead, so no sliver is left lying beside it */
+  const W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight;
+  let X0 = 0, X1 = W;
+  try { const r = document.querySelector('.wrap').getBoundingClientRect();
+    if (r.width > 240){ const a = Math.floor(r.left) - 8, z = Math.ceil(r.right) + 8; if (a >= 48 && a < W - 240) X0 = a; if (W - z >= 48 && z > X0 + 240) X1 = z; } } catch {}
+  /* n strips across it, w wide (each copy costs a few ms of layout, so not too many); each but the first also reaches f px back over
+     the one before it, fading in across that (paper.css), so the turn blends from strip to strip instead of stepping */
+  const L = X1 - X0, n = Math.max(6, Math.min(12, Math.round(L / 110))), w = Math.ceil(L / n), f = Math.round(Math.min(18, w * .15));      /* (wider, the two strips' copies of what is under it part and show double as they turn) */
   /* one copy of the page, made ready: no scripts or styles (the page's own still apply), frames and media as empty boxes of their
      size (a copy would load them again); what a copy loses (scroll positions inside the page, canvases' pictures) is put back below */
   const tpl = b.cloneNode(true), cp = [...tpl.getElementsByTagName('*')], keep = [];
@@ -304,7 +319,7 @@ function ppStrips(){
   const hs = getComputedStyle(root), bs = getComputedStyle(b), bg = hs.backgroundImage !== 'none' || hs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? hs : bs;
   const host = document.createElement('div'); host.className = 'pp-strips'; host.setAttribute('aria-hidden', 'true');
   for (let i = 0; i < n; i++){
-    const x = i ? i * w - f : 0, sw = Math.min(W, (i + 1) * w + 2) - x;      /* (and 2 px past its end, so no seam opens) */
+    const x = X0 + (i ? i * w - f : 0), sw = Math.min(X1, X0 + (i + 1) * w + 2) - x;      /* (and 2 px past its end, so no seam opens) */
     const s = document.createElement('div'), cb = document.createElement('div'), icb = document.createElement('div'), c = i < n - 1 ? tpl.cloneNode(true) : tpl;
     s.className = 'pp-strip'; s.style.cssText = 'left:' + x + 'px;width:' + sw + 'px;height:' + H + 'px;view-transition-name:pp-s' + i + ';view-transition-class:pp-s';
     /* the window (what the page's fixed things and background are placed in), then the page's own frame, scrolled as it was */
@@ -319,7 +334,7 @@ function ppStrips(){
     if (el.scrollTop || el.scrollLeft){ c.scrollTop = el.scrollTop; c.scrollLeft = el.scrollLeft; }
     if (el.tagName === 'CANVAS' && el.width && el.height) try { c.getContext('2d').drawImage(el, 0, 0); } catch {}
   });
-  return { host, n, w, f, W, H };
+  return { host, n, w, f, W, H, x0:X0, L };
 }
 /* The copies are made as the page is left (TR.paper.out: the next page is already on its way, so the work is done while it
    comes), unseen until the browser takes its pictures (pageswap); a page left some other way makes them then. Still here a few
@@ -336,52 +351,64 @@ addEventListener('pageswap', e => {
     if (skin() !== 'paper' || !e.viewTransition || !on() || ppCalm() || ty === 'traverse' || ty === 'reload'){ if (ppKit){ ppKit.host.remove(); ppKit = null; } return; }      /* (going back: no page to turn) */
     const k = ppKit || ppStrips(); ppKit = null; if (!k) return;
     k.host.style.opacity = '1';
-    sessionStorage.setItem('msc.ppturn', JSON.stringify({ t:Date.now(), n:k.n, w:k.w, f:k.f, W:k.W, H:k.H }));
+    sessionStorage.setItem('msc.ppturn', JSON.stringify({ t:Date.now(), n:k.n, w:k.w, f:k.f, W:k.W, H:k.H, x0:k.x0, L:k.L }));
     addEventListener('pageshow', () => k.host.remove(), { once:true });      // (back here from the cache)
   } catch {}
 });
+/* a strip's box on the sheet (px from the spine): where it starts and ends as laid side by side (a, z), and the box itself (from, to),
+   which reaches back over the strip before it and a touch past its own end (ppStrips) */
+const ppBox = (k, i) => { const a = i * k.w, z = Math.min(k.L, (i + 1) * k.w); return { a, z, from:i ? a - k.f : 0, to:Math.min(k.L, (i + 1) * k.w + 2) }; };
 function ppTurn(vt){
   let k = null; try { k = JSON.parse(sessionStorage.getItem('msc.ppturn') || 'null'); sessionStorage.removeItem('msc.ppturn'); } catch {}
   let back = false; try { back = navigation.activation.navigationType === 'traverse'; } catch {}
+  if (k){ k.n = Math.round(+k.n); k.w = +k.w; k.f = +k.f || 0; k.H = +k.H; k.x0 = +k.x0 || 0; k.L = +k.L || +k.W; if (!(k.n >= 1 && k.n <= 16 && k.w > 0 && k.L > 0 && k.H > 0)) k = null; }
   const turn = !!k && Date.now() - k.t < 10000 && !back && !ppCalm(), cls = turn ? 'pp-vt' : 'pp-vt-calm';
   root.classList.add(cls);
-  const L = turn ? layer('pp-shade', '<i></i>') : null;      /* (the sheet's shadow on this page) */
-  if (L){ L.style.viewTransitionName = 'pp-shade'; root.style.setProperty('--pp-f', (+k.f || 0) + 'px'); }
+  const L = turn ? layer('pp-shade', '<i></i>') : null;      /* (the sheet's shadow on this page: as wide as the sheet, from the spine) */
+  /* and one empty box a strip, the strip's size and under its name: with it each strip's group has a second picture, clear, over
+     the strip's own, and paper.css paints the ramp of shade on that (ppRun sets how strong) */
+  const G = turn ? layer('pp-ramps') : null;
+  if (L){
+    L.style.cssText += ';left:' + k.x0 + 'px;right:auto;width:' + k.L + 'px;view-transition-name:pp-shade'; root.style.setProperty('--pp-f', k.f + 'px');
+    for (let i = 0; i < k.n; i++){ const bx = ppBox(k, i), d = document.createElement('i');
+      d.style.cssText = 'position:absolute;top:0;left:' + (k.x0 + bx.from) + 'px;width:' + (bx.to - bx.from) + 'px;height:' + k.H + 'px;view-transition-name:pp-s' + i + ';view-transition-class:pp-s'; G.appendChild(d); }
+  }
   vt.ready.then(() => { if (turn) try { ppRun(k); } catch { try { vt.skipTransition(); } catch {} } }, () => {});
-  vt.finished.finally(() => { if (L) L.remove(); root.classList.remove(cls); root.style.removeProperty('--pp-f'); });
+  vt.finished.finally(() => { if (L) L.remove(); if (G) G.remove(); root.classList.remove(cls); root.style.removeProperty('--pp-f'); });
 }
 function ppRun(k){
-  const n = k.n, w = k.w, W = k.W, H = k.H, cx = W / 2, cy = H / 2, D = 4 * W, R = Math.PI / 180, K = 36;
+  const n = k.n, H = k.H, x0 = k.x0, L = k.L, cy = H / 2, D = 4 * L, R = Math.PI / 180, K = 36;
   const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
-  /* at a time t (0 to 1): the sheet's angle at the spine, and how much further it has turned by the free edge (degrees). The edge
-     goes first and the curve deepens as the sheet swings up (a circular arc, the bend spread evenly along it); past upright, out
-     of sight, it eases off again */
-  const spine = t => 95 * Math.pow(t, 1.6), bend = t => 60 * sm(t / .35) * (1 - .7 * sm((t - .8) / .2));      /* (the sheet's edge then sweeps to the spine evenly, gone at t = .9) */
-  /* the light comes from above, a little from the right: the sheet darkens as it turns away from it; its back (past upright)
-     is lit, brightest at the crest */
-  const lit = th => {
-    const f = th > Math.PI / 2 ? .45 * Math.sin(th) - Math.cos(th) : Math.cos(th) - .45 * Math.sin(th);
-    return Math.max(.84, 1 + .17 * (f / 1.0966 - .912)) + .07 * Math.exp(-Math.pow((th / R - 95) / 18, 2));
-  };
-  const proj = (x, z) => cx + (x - cx) * D / (D - z);
-  const sheet = [...Array(n)].map(() => []), face = [...Array(n)].map(() => []), shade = [];
+  /* at a time t (0 to 1), in degrees: the sheet's angle at the spine, and its angle at the free edge. The edge goes first (eased
+     off the page, then quickly up) and the sheet between them is one even arc; the edge then waits just short of upright while
+     the spine comes up to it, so the sheet straightens as it closes and its edge sweeps to the spine evenly. The edge is never
+     past upright: the sheet's face is all that is ever seen, and at t = 1 it is edge on to the eye, which is straight above
+     the spine (the perspective's origin), so it ends at nothing with no fade */
+  const spine = t => 90 * Math.pow(t, 1.6), edge = t => 90 * (1 - Math.pow(1 - t, 3)) * sm(t / .12);
+  /* the light comes from above, a little from the right: the sheet darkens as it turns away from it, smoothly down to .84 as it
+     comes upright (no floor it could hit part way across the sheet, which would show as a line) */
+  const lit = th => .84 + .16 * Math.pow(Math.max(0, ((Math.cos(th) - .45 * Math.sin(th)) / 1.0966 + .4104) / 1.3223), 1.5);
+  const sheet = [...Array(n)].map(() => []), ramp = [...Array(n)].map(() => []), shade = [];
   for (let j = 0; j <= K; j++){
-    const t = j / K, a = spine(t) * R, c = bend(t) * R;
+    const t = j / K, a = spine(t) * R, c = Math.max(0, edge(t) * R - a);
     let x = 0, z = 0, far = 0, top = 0;
     for (let i = 0; i < n; i++){
-      const u0 = i * w / W, u1 = Math.min(1, (i + 1) * w / W), th = a + c * (u0 + u1) / 2;
-      sheet[i].push({ offset:t, transform:'translate(' + cx + 'px,' + cy + 'px) perspective(' + D + 'px) translate(' + (-cx) + 'px,' + (-cy) + 'px) translate3d(' + x.toFixed(1) + 'px,0,' + z.toFixed(1) + 'px) rotateY(' + (-th / R).toFixed(2) + 'deg)' + (i ? ' translateX(' + (-k.f) + 'px)' : ''),
-        filter:'brightness(' + lit(th).toFixed(3) + ')' });
-      face[i].push({ offset:t, opacity:th > Math.PI / 2 ? 0 : 1 });      /* (past upright the strip shows its back: the plain paper behind it, paper.css) */
-      x += (u1 - u0) * W * Math.cos(th); z += (u1 - u0) * W * Math.sin(th);
-      far = Math.max(far, proj(x, z)); top = Math.max(top, z);
+      const bx = ppBox(k, i), ws = bx.z - bx.a, th0 = a + c * bx.a / L, th1 = a + c * bx.z / L, th = (th0 + th1) / 2;
+      /* the strip's shade: the sheet's own at each of its two sides, the line between them carried on to the ends of its box. All
+         of it gets the lighter end's (a filter); the ramp, clear at that end and black at the other, takes it down to the darker */
+      const g = (lit(th1) - lit(th0)) / ws, b0 = lit(th0) - g * (bx.a - bx.from), b1 = lit(th1) + g * (bx.to - bx.z);
+      sheet[i].push({ offset:t, transform:'translate(' + x0 + 'px,' + cy + 'px) perspective(' + D + 'px) translate3d(' + x.toFixed(1) + 'px,' + (-cy) + 'px,' + z.toFixed(1) + 'px) rotateY(' + (-th / R).toFixed(2) + 'deg)' + (i ? ' translateX(' + (-k.f) + 'px)' : ''),
+        filter:'brightness(' + b0.toFixed(4) + ')' });
+      ramp[i].push({ offset:t, opacity:Math.max(0, 1 - b1 / b0).toFixed(4) });
+      x += ws * Math.cos(th); z += ws * Math.sin(th);
+      far = Math.max(far, x * D / (D - z)); top = Math.max(top, z);
     }
     /* the shadow reaches a little past the sheet, further and fainter the higher the sheet is, and goes with it */
-    const reach = Math.max(0, far) + W * (.04 + .1 * Math.min(1, top / W));
-    shade.push({ offset:t, transform:'scaleX(' + Math.min(1.5, reach / W).toFixed(4) + ')', opacity:((1 - .45 * Math.min(1, top / W)) * (1 - sm((t - .72) / .28))).toFixed(3) });
+    const reach = far + L * (.04 + .1 * Math.min(1, top / L));
+    shade.push({ offset:t, transform:'translateX(' + x0 + 'px) scaleX(' + Math.min(1.5, reach / L).toFixed(4) + ')', opacity:((1 - .45 * Math.min(1, top / L)) * (1 - sm((t - .72) / .28))).toFixed(3) });
   }
   const o = { duration:PP_MS, easing:'linear', fill:'both' }, pe = s => Object.assign({ pseudoElement:'::view-transition-' + s }, o);
-  for (let i = 0; i < n; i++){ root.animate(sheet[i], pe('group(pp-s' + i + ')')); root.animate(face[i], pe('old(pp-s' + i + ')')); }
+  for (let i = 0; i < n; i++){ root.animate(sheet[i], pe('group(pp-s' + i + ')')); root.animate(ramp[i], pe('new(pp-s' + i + ')')); }
   root.animate(shade, pe('group(pp-shade)'));
 }
 
@@ -1031,35 +1058,123 @@ function xpReveal(vt){
     wait();
   }, () => {});
 }
-/* Vectorheart's view transition (TR.vector): the page being left names its column (vh-out) and notes which way its bars
-   run; the new page names its own (vh-in). The old picture slides up and out along the old page's bars, the new one comes
-   up from below along its own; the rest (the margins) cross-fades (vector.css vh-vt). Reduce motion: the browser's own
-   cross-fade of the whole page. */
+/* Vectorheart's page change (TR.vector).
+   A page's parts (vhParts): the column's own boxes that are in the window, and, inside a plain holder (nothing drawn of its
+   own, nothing clipped, 2 to 12 things in it and no loose text), the things it holds instead, down to three deep. Over 24
+   parts: one level less, and at last the column whole. Each with how far along the bars (d, the way up them) its middle is,
+   from 0 (the furthest along: it leads) to 1. */
+function vhParts(w, d){
+  const W = innerWidth, H = innerHeight;
+  const plain = cs => cs.backgroundColor === 'rgba(0, 0, 0, 0)' && cs.backgroundImage === 'none' && cs.boxShadow === 'none' && cs.borderTopWidth === '0px' && cs.borderRightWidth === '0px' &&
+    cs.borderBottomWidth === '0px' && cs.borderLeftWidth === '0px' && cs.overflowX === 'visible' && cs.overflowY === 'visible' && cs.clipPath === 'none' && cs.opacity === '1' && cs.filter === 'none';
+  const loose = el => { for (const n of el.childNodes) if (n.nodeType === 3 && n.nodeValue.trim()) return true; return false; };
+  const take = (el, deep, out) => {
+    for (const c of el.children){
+      const cs = getComputedStyle(c); if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'fixed') continue;
+      if (cs.display === 'contents'){ take(c, deep, out); continue; }
+      const r = c.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0) || r.bottom <= 0 || r.top >= H || r.right <= 0 || r.left >= W) continue;
+      if (deep > 0 && c.children.length >= 2 && c.children.length <= 12 && plain(cs) && !loose(c)){ const n0 = out.length; take(c, deep - 1, out); if (out.length > n0) continue; }
+      out.push({ el:c, s:(r.left + r.width / 2) * d[0] + (Math.max(0, r.top) + Math.min(H, r.bottom)) / 2 * d[1] });
+    }
+    return out;
+  };
+  let out = null;
+  for (let deep = 3; deep >= 0 && !out; deep--){ const o = take(w, deep, []); if (o.length && o.length <= 24) out = o; }
+  if (!out) out = [{ el:w, s:0 }];
+  const lo = Math.min(...out.map(o => o.s)), hi = Math.max(...out.map(o => o.s));
+  out.forEach(o => { o.q = hi > lo ? (hi - o.s) / (hi - lo) : 0; });
+  return out;
+}
+const VH_IN = 340, VH_SPREAD = 160, VH_WIPE = 400;
+const vhNow = () => { const t = document.timeline && document.timeline.currentTime; return typeof t === 'number' ? t : performance.now(); };      /* (the animations' own clock) */
+const vhBack = () => Math.max(84, Math.min(210, .09 * Math.hypot(innerWidth, innerHeight)));
+/* The way in: each part rides in along the page's bars from a short way back (far enough to read as a line, 84 to 210 px),
+   the leaders first, the last setting off up to 160 ms after; solid from 50 ms in, with well over half its way still to
+   go, and eased out gently enough that the line it comes along is seen. The parts
+   themselves move (nothing is left on them afterwards), on one timetable worked out from where each is: t0 is when the
+   change began, lead how long after that the first sets off. A page still filling itself in is watched until the
+   timetable has run out: a part that turns up late, or is drawn again by the page's script, joins where it would be by
+   then (or simply appears, if its time has passed), so nothing sets off twice and nothing waits for it. */
+function vhEnter(w, d, t0, lead){
+  const back = vhBack(), seen = [], from = (-d[0] * back).toFixed(1) + 'px ' + (-d[1] * back).toFixed(1) + 'px';
+  let mo = null, pend = false;
+  const run = () => {
+    pend = false;
+    const now = vhNow() - t0; if (now > lead + VH_SPREAD + VH_IN){ if (mo){ mo.disconnect(); mo = null; } return; }
+    let parts; try { parts = vhParts(w, d); } catch { return; }
+    const spread = Math.min(VH_SPREAD, 30 * Math.max(0, parts.length - 1));
+    for (const p of parts){
+      if (seen.some(x => x === p.el || x.contains(p.el) || p.el.contains(x))) continue;      /* (it, what holds it or what it holds is already on its way) */
+      seen.push(p.el);
+      const t = lead + spread * p.q - now; if (t + VH_IN <= 0) continue;
+      try {
+        p.el.animate([{ translate:from }, { translate:'0px 0px' }], { duration:VH_IN, delay:t, easing:'cubic-bezier(.22,.6,.3,1)', fill:'backwards' });
+        p.el.animate([{ opacity:0 }, { opacity:1 }], { duration:50, delay:t, easing:'linear', fill:'backwards' });
+      } catch {}
+    }
+  };
+  run();
+  try { mo = new MutationObserver(() => { if (!pend){ pend = true; requestAnimationFrame(run); } });
+    mo.observe(w, { childList:true, subtree:true, attributes:true, attributeFilter:['hidden', 'class'] }); } catch {}
+  setTimeout(() => { if (mo){ mo.disconnect(); mo = null; } }, lead + VH_SPREAD + VH_IN + 200);
+}
+/* The view transition. The page being left names its parts (vh-o0, vh-o1 ...; and the column, vh-ow, for whatever of it is in
+   no part) and notes which way its bars run and how far along them each part is; on the new page the browser's pictures
+   of them slide up and out along the old page's bars, the leaders first. The new page names only its column (vh-in: one
+   box that is always there; a part named on its own would end the whole transition if the page's script took it away),
+   kept unseen until the old parts are off, and its parts ride in inside it (vhEnter). The rest (the margins, the column's
+   ground) is let in along the new page's bars by a mask slid over the browser's picture of it (in vhReveal; vector.css
+   vh-wipe holds both pictures solid meanwhile, and vh-vt is the cross-fade should the mask not take). Reduce motion: the
+   browser's own cross-fade of the whole page. */
+const vhUnname = () => { try { document.querySelectorAll('[style*="view-transition-name"]').forEach(el => { if (/^vh-/.test(el.style.viewTransitionName)) el.style.viewTransitionName = ''; }); } catch {} };
 addEventListener('pageswap', e => {
   try {
     if (skin() !== 'vector' || !e.viewTransition || !on() || vhCalm()) return;
     const w = document.querySelector('.wrap'); if (!w) return;
-    const d = vhDir(); sessionStorage.setItem('msc.vhout', JSON.stringify({ x:d[0], y:d[1], t:Date.now() }));
-    w.style.viewTransitionName = 'vh-out';
-    addEventListener('pageshow', () => { w.style.viewTransitionName = ''; }, { once:true });      // (back here from the cache)
+    vhUnname();
+    const d = vhDir(), parts = vhParts(w, d), whole = parts[0].el === w;
+    sessionStorage.setItem('msc.vhout', JSON.stringify({ x:d[0], y:d[1], t:Date.now(), q:parts.map(o => +o.q.toFixed(2)), w:whole ? 0 : 1 }));
+    parts.forEach((o, i) => { o.el.style.viewTransitionName = 'vh-o' + i; }); if (!whole) w.style.viewTransitionName = 'vh-ow';
+    addEventListener('pageshow', vhUnname, { once:true });      // (back here from the cache)
   } catch {}
 });
 function vhReveal(vt){
   let o = null; try { o = JSON.parse(sessionStorage.getItem('msc.vhout') || 'null'); sessionStorage.removeItem('msc.vhout'); } catch {}
-  const w = document.querySelector('.wrap');
+  const w = document.querySelector('.wrap'), t0 = vhNow();
   root.classList.add('vh-vt');
-  vt.finished.finally(() => { root.classList.remove('vh-vt'); if (w) w.style.viewTransitionName = ''; });
+  vt.finished.finally(() => { root.classList.remove('vh-vt', 'vh-wipe'); if (w) w.style.viewTransitionName = ''; });
   if (vhCalm() || !w) return;
+  const d = vhDir(), fresh = o && Date.now() - o.t < 10000, oq = fresh && Array.isArray(o.q) ? o.q.slice(0, 24) : [], lead = oq.length ? 180 : 0;
   w.style.viewTransitionName = 'vh-in';
+  try { vhEnter(w, d, t0, lead); } catch {}
   vt.ready.then(() => {
-    const d = vhDir(), od = o && Date.now() - o.t < 10000 ? [o.x, o.y] : d, D = Math.hypot(innerWidth, innerHeight), pe = n => '::view-transition-' + n;
-    const mv = (k, f) => 'translate(' + (k[0] * f * D).toFixed(1) + 'px,' + (k[1] * f * D).toFixed(1) + 'px)';
-    /* the old page accelerates away and is gone (faded) before the new one is far in, so the two are barely seen together */
+    const od = fresh ? [+o.x || 0, +o.y || 0] : d, D = Math.hypot(innerWidth, innerHeight), pe = n => '::view-transition-' + n;
+    const mv = (k, px) => 'translate(' + (k[0] * px).toFixed(1) + 'px,' + (k[1] * px).toFixed(1) + 'px)';
     const A = (k, f, o) => { try { root.animate(f, Object.assign({ fill:'both', pseudoElement:pe(k) }, o)); } catch {} };
-    A('old(vh-out)', [{ transform:'none' }, { transform:mv(od, .2) }], { duration:220, easing:'cubic-bezier(.4,0,.75,.35)' });
-    A('old(vh-out)', [{ opacity:1 }, { opacity:0 }], { duration:150, easing:'linear' });
-    A('new(vh-in)', [{ transform:mv(d, -.3) }, { transform:'none' }], { duration:360, delay:100, easing:'cubic-bezier(.16,1,.3,1)' });
-    A('new(vh-in)', [{ opacity:0 }, { opacity:1 }], { duration:180, delay:100, easing:'cubic-bezier(.2,.6,.4,1)' });
+    /* the old parts pull away along their bars, the leaders first, each solid for the first half of its time (so it is seen
+       to set off along the line) and gone by its end: all of it over as the new ones start, so the two pages are barely
+       seen together */
+    const far = Math.max(110, Math.min(220, .1 * D));
+    const go = (k, q) => { const t = 40 * Math.max(0, Math.min(1, +q || 0));
+      A('old(' + k + ')', [{ transform:'none' }, { transform:mv(od, far) }], { duration:160, delay:t, easing:'cubic-bezier(.4,0,1,.7)' });
+      A('old(' + k + ')', [{ opacity:1 }, { opacity:1, offset:.5 }, { opacity:0 }], { duration:160, delay:t, easing:'linear' }); };
+    oq.forEach((q, i) => go('vh-o' + i, q)); if (fresh && o.w) go('vh-ow', .5);
+    /* the new column: there, but unseen, until the first of its parts sets off; and its picture kept up until the last is in
+       (the transition lasts as long as its longest animation) */
+    A('new(vh-in)', [{ opacity:0 }, { opacity:0, offset:.99 }, { opacity:1 }], { duration:Math.max(1, lead), easing:'linear' });
+    A('new(vh-in)', [{ translate:'0px 0px' }, { translate:'0px 0px' }], { duration:lead + VH_SPREAD + VH_IN + 20 });
+    /* the margins and the column's ground: the new page's picture is let in along its own bars, behind a front square to
+       them that runs from the corner they come from to the one they make for (a mask on the browser's picture of the new
+       page, slid along the bars; the old page stays whole beneath it). Should it not take, the two cross-fade (vh-vt) */
+    try {
+      const W = innerWidth, H = innerHeight, span = Math.abs(d[0]) * W + Math.abs(d[1]) * H, soft = Math.max(12, Math.min(24, .01 * span)), M = span / 2 + soft;      /* (a clean cut, as the pictures are: only wide enough not to shimmer) */
+      const bw = W + 2 * M, bh = H + 2 * M, G = Math.abs(d[0]) * bw + Math.abs(d[1]) * bh, ang = Math.atan2(d[0], -d[1]) * 180 / Math.PI;
+      const img = 'linear-gradient(' + ang.toFixed(2) + 'deg,#000 0,#000 ' + (G / 2 - soft / 2).toFixed(1) + 'px,transparent ' + (G / 2 + soft / 2).toFixed(1) + 'px,transparent 100%)';
+      const mk = u => ({ [AE_MASK + 'Image']:img, [AE_MASK + 'Size']:bw.toFixed(1) + 'px ' + bh.toFixed(1) + 'px', [AE_MASK + 'Repeat']:'no-repeat',
+        [AE_MASK + 'Position']:(W / 2 + d[0] * u - bw / 2).toFixed(1) + 'px ' + (H / 2 + d[1] * u - bh / 2).toFixed(1) + 'px' });
+      root.animate([mk(-(span / 2 + soft / 2)), mk(span / 2 + soft / 2)], { duration:VH_WIPE, delay:40, easing:'cubic-bezier(.3,.1,.3,1)', fill:'both', pseudoElement:pe('new(root)') });
+      root.classList.add('vh-wipe');
+    } catch {}
   }, () => {});
 }
 addEventListener('pagereveal', e => {

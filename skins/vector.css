@@ -95,22 +95,22 @@ html.zen[data-skin="vector"] body::before,html.zen[data-skin="vector"] body::aft
 }
 
 /* ⟪vh-ground⟫ written by tools/vector/gen.mjs (see the note at the top); the pictures are /images/vh/*.svg, also written by it */
-[data-skin="vector"][data-pg="home"]{--vh-l:url("/images/vh/home-l-light.svg?v=3");--vh-r:url("/images/vh/home-r-light.svg?v=3");--vh-strip:url("/images/vh/home-s-light.svg?v=3");--vh-ux:0.707;--vh-uy:-0.707}
-[data-skin="vector"][data-mode="dark"][data-pg="home"]{--vh-l:url("/images/vh/home-l-dark.svg?v=3");--vh-r:url("/images/vh/home-r-dark.svg?v=3");--vh-strip:url("/images/vh/home-s-dark.svg?v=3")}
-[data-skin="vector"][data-pg="timetable"]{--vh-l:url("/images/vh/timetable-l-light.svg?v=3");--vh-r:url("/images/vh/timetable-r-light.svg?v=3");--vh-strip:url("/images/vh/timetable-s-light.svg?v=3");--vh-ux:-0.500;--vh-uy:-0.866}
-[data-skin="vector"][data-mode="dark"][data-pg="timetable"]{--vh-l:url("/images/vh/timetable-l-dark.svg?v=3");--vh-r:url("/images/vh/timetable-r-dark.svg?v=3");--vh-strip:url("/images/vh/timetable-s-dark.svg?v=3")}
-[data-skin="vector"]:is([data-pg="games"],[data-pg="mahjong"]){--vh-l:url("/images/vh/games-l-light.svg?v=3");--vh-r:url("/images/vh/games-r-light.svg?v=3");--vh-strip:url("/images/vh/games-s-light.svg?v=3");--vh-ux:0.707;--vh-uy:-0.707}
-[data-skin="vector"][data-mode="dark"]:is([data-pg="games"],[data-pg="mahjong"]){--vh-l:url("/images/vh/games-l-dark.svg?v=3");--vh-r:url("/images/vh/games-r-dark.svg?v=3");--vh-strip:url("/images/vh/games-s-dark.svg?v=3")}
-[data-skin="vector"][data-pg="calendar"]{--vh-l:url("/images/vh/calendar-l-light.svg?v=3");--vh-r:url("/images/vh/calendar-r-light.svg?v=3");--vh-strip:url("/images/vh/calendar-s-light.svg?v=3");--vh-ux:-0.707;--vh-uy:-0.707}
-[data-skin="vector"][data-mode="dark"][data-pg="calendar"]{--vh-l:url("/images/vh/calendar-l-dark.svg?v=3");--vh-r:url("/images/vh/calendar-r-dark.svg?v=3");--vh-strip:url("/images/vh/calendar-s-dark.svg?v=3")}
-[data-skin="vector"]:is([data-pg="revision"],[data-pg="notes"]){--vh-l:url("/images/vh/revision-l-light.svg?v=3");--vh-r:url("/images/vh/revision-r-light.svg?v=3");--vh-strip:url("/images/vh/revision-s-light.svg?v=3");--vh-ux:0.500;--vh-uy:-0.866}
-[data-skin="vector"][data-mode="dark"]:is([data-pg="revision"],[data-pg="notes"]){--vh-l:url("/images/vh/revision-l-dark.svg?v=3");--vh-r:url("/images/vh/revision-r-dark.svg?v=3");--vh-strip:url("/images/vh/revision-s-dark.svg?v=3")}
-[data-skin="vector"][data-pg="free"]{--vh-l:url("/images/vh/free-l-light.svg?v=3");--vh-r:url("/images/vh/free-r-light.svg?v=3");--vh-strip:url("/images/vh/free-s-light.svg?v=3");--vh-ux:-0.500;--vh-uy:-0.866}
-[data-skin="vector"][data-mode="dark"][data-pg="free"]{--vh-l:url("/images/vh/free-l-dark.svg?v=3");--vh-r:url("/images/vh/free-r-dark.svg?v=3");--vh-strip:url("/images/vh/free-s-dark.svg?v=3")}
-[data-skin="vector"][data-pg="resources"]{--vh-l:url("/images/vh/resources-l-light.svg?v=3");--vh-r:url("/images/vh/resources-r-light.svg?v=3");--vh-strip:url("/images/vh/resources-s-light.svg?v=3");--vh-ux:-0.707;--vh-uy:-0.707}
-[data-skin="vector"][data-mode="dark"][data-pg="resources"]{--vh-l:url("/images/vh/resources-l-dark.svg?v=3");--vh-r:url("/images/vh/resources-r-dark.svg?v=3");--vh-strip:url("/images/vh/resources-s-dark.svg?v=3")}
-[data-skin="vector"]:is([data-pg="themes"],[data-pg="finder"]){--vh-l:url("/images/vh/themes-l-light.svg?v=3");--vh-r:url("/images/vh/themes-r-light.svg?v=3");--vh-strip:url("/images/vh/themes-s-light.svg?v=3");--vh-ux:0.707;--vh-uy:-0.707}
-[data-skin="vector"][data-mode="dark"]:is([data-pg="themes"],[data-pg="finder"]){--vh-l:url("/images/vh/themes-l-dark.svg?v=3");--vh-r:url("/images/vh/themes-r-dark.svg?v=3");--vh-strip:url("/images/vh/themes-s-dark.svg?v=3")}
+[data-skin="vector"][data-pg="home"]{--vh-l:url("/images/vh/home-l-light.svg?v=4");--vh-r:url("/images/vh/home-r-light.svg?v=4");--vh-strip:url("/images/vh/home-s-light.svg?v=4");--vh-ux:0.707;--vh-uy:-0.707}
+[data-skin="vector"][data-mode="dark"][data-pg="home"]{--vh-l:url("/images/vh/home-l-dark.svg?v=4");--vh-r:url("/images/vh/home-r-dark.svg?v=4");--vh-strip:url("/images/vh/home-s-dark.svg?v=4")}
+[data-skin="vector"][data-pg="timetable"]{--vh-l:url("/images/vh/timetable-l-light.svg?v=4");--vh-r:url("/images/vh/timetable-r-light.svg?v=4");--vh-strip:url("/images/vh/timetable-s-light.svg?v=4");--vh-ux:-0.500;--vh-uy:-0.866}
+[data-skin="vector"][data-mode="dark"][data-pg="timetable"]{--vh-l:url("/images/vh/timetable-l-dark.svg?v=4");--vh-r:url("/images/vh/timetable-r-dark.svg?v=4");--vh-strip:url("/images/vh/timetable-s-dark.svg?v=4")}
+[data-skin="vector"]:is([data-pg="games"],[data-pg="mahjong"]){--vh-l:url("/images/vh/games-l-light.svg?v=4");--vh-r:url("/images/vh/games-r-light.svg?v=4");--vh-strip:url("/images/vh/games-s-light.svg?v=4");--vh-ux:0.707;--vh-uy:-0.707}
+[data-skin="vector"][data-mode="dark"]:is([data-pg="games"],[data-pg="mahjong"]){--vh-l:url("/images/vh/games-l-dark.svg?v=4");--vh-r:url("/images/vh/games-r-dark.svg?v=4");--vh-strip:url("/images/vh/games-s-dark.svg?v=4")}
+[data-skin="vector"][data-pg="calendar"]{--vh-l:url("/images/vh/calendar-l-light.svg?v=4");--vh-r:url("/images/vh/calendar-r-light.svg?v=4");--vh-strip:url("/images/vh/calendar-s-light.svg?v=4");--vh-ux:-0.707;--vh-uy:-0.707}
+[data-skin="vector"][data-mode="dark"][data-pg="calendar"]{--vh-l:url("/images/vh/calendar-l-dark.svg?v=4");--vh-r:url("/images/vh/calendar-r-dark.svg?v=4");--vh-strip:url("/images/vh/calendar-s-dark.svg?v=4")}
+[data-skin="vector"]:is([data-pg="revision"],[data-pg="notes"]){--vh-l:url("/images/vh/revision-l-light.svg?v=4");--vh-r:url("/images/vh/revision-r-light.svg?v=4");--vh-strip:url("/images/vh/revision-s-light.svg?v=4");--vh-ux:0.500;--vh-uy:-0.866}
+[data-skin="vector"][data-mode="dark"]:is([data-pg="revision"],[data-pg="notes"]){--vh-l:url("/images/vh/revision-l-dark.svg?v=4");--vh-r:url("/images/vh/revision-r-dark.svg?v=4");--vh-strip:url("/images/vh/revision-s-dark.svg?v=4")}
+[data-skin="vector"][data-pg="free"]{--vh-l:url("/images/vh/free-l-light.svg?v=4");--vh-r:url("/images/vh/free-r-light.svg?v=4");--vh-strip:url("/images/vh/free-s-light.svg?v=4");--vh-ux:-0.500;--vh-uy:-0.866}
+[data-skin="vector"][data-mode="dark"][data-pg="free"]{--vh-l:url("/images/vh/free-l-dark.svg?v=4");--vh-r:url("/images/vh/free-r-dark.svg?v=4");--vh-strip:url("/images/vh/free-s-dark.svg?v=4")}
+[data-skin="vector"][data-pg="resources"]{--vh-l:url("/images/vh/resources-l-light.svg?v=4");--vh-r:url("/images/vh/resources-r-light.svg?v=4");--vh-strip:url("/images/vh/resources-s-light.svg?v=4");--vh-ux:-0.707;--vh-uy:-0.707}
+[data-skin="vector"][data-mode="dark"][data-pg="resources"]{--vh-l:url("/images/vh/resources-l-dark.svg?v=4");--vh-r:url("/images/vh/resources-r-dark.svg?v=4");--vh-strip:url("/images/vh/resources-s-dark.svg?v=4")}
+[data-skin="vector"]:is([data-pg="themes"],[data-pg="finder"]){--vh-l:url("/images/vh/themes-l-light.svg?v=4");--vh-r:url("/images/vh/themes-r-light.svg?v=4");--vh-strip:url("/images/vh/themes-s-light.svg?v=4");--vh-ux:0.707;--vh-uy:-0.707}
+[data-skin="vector"][data-mode="dark"]:is([data-pg="themes"],[data-pg="finder"]){--vh-l:url("/images/vh/themes-l-dark.svg?v=4");--vh-r:url("/images/vh/themes-r-dark.svg?v=4");--vh-strip:url("/images/vh/themes-s-dark.svg?v=4")}
 /* ⟪/vh-ground⟫ */
 
 /* ── the head of a page carries a label strip: its unit, its name (and in katakana), the angle, a code; a barcode at
@@ -384,17 +384,20 @@ html[data-contrast="high"][data-skin="vector"] .lesson{box-shadow:inset 0 0 0 2p
 
 /* ── changing page (fx.js TR.vector): the page rides its margins' bars. It slides up and out along them (--vh-ux, --vh-uy:
       the way up the left side's bars, each page's own, written by tools/vector/gen.mjs) and the next page comes up from
-      below along its own, fast, with a hard ease-out and never past its place; the margins stay where they are and
-      cross-fade. With a view transition (Chromium; theme.js opts in) fx.js vhReveal moves the browser's pictures of the two
-      pages and these rules only set the margins' cross-fade; otherwise the page itself moves, as here. Nothing leaves the
+      below along its own, in its parts, one after another, each solid for most of its way, with a hard ease-out and never
+      past its place (fx.js vhEnter moves the parts themselves); the margins' pictures stay where they are. With a
+      view transition (Chromium; theme.js opts in) fx.js vhReveal moves the browser's pictures of the old page's parts
+      and lets the new margins in along their own bars behind a clean front (a mask slid over the new page's picture:
+      vh-wipe keeps both pictures solid under it; vh-vt is the cross-fade if the mask does not take); otherwise the old
+      page goes whole, as here, and the new margins are simply there. Nothing leaves the
       window sideways (no scroll bar for the moment). Reduce motion: a plain cross-fade. ── */
 html[data-skin="vector"]:is(.fx-out,.fx-enter),html[data-skin="vector"]:is(.fx-out,.fx-enter) body{overflow-x:clip}
-html[data-skin="vector"].fx-out .wrap{opacity:0;transform:translate(calc(var(--vh-ux) * 22vmax),calc(var(--vh-uy) * 22vmax));
-  transition:opacity .15s linear,transform .22s cubic-bezier(.4,0,.75,.35)}
-html[data-skin="vector"].fx-enter .wrap{animation:vhin .36s cubic-bezier(.16,1,.3,1) both,fxfade .18s cubic-bezier(.2,.6,.4,1) both}
-@keyframes vhin{from{transform:translate(calc(var(--vh-ux) * -33vmax),calc(var(--vh-uy) * -33vmax))}to{transform:none}}
+html[data-skin="vector"].fx-out .wrap{opacity:0;transform:translate(calc(var(--vh-ux) * 9vmax),calc(var(--vh-uy) * 9vmax));
+  transition:opacity .09s linear .09s,transform .18s cubic-bezier(.4,0,1,.7)}
 @media (prefers-reduced-motion:reduce){
   html[data-skin="vector"].fx-out .wrap{transform:none;transition:opacity .12s ease}
   html[data-skin="vector"].fx-enter .wrap{animation:fxfade .22s ease both}
 }
+html.vh-vt,html.vh-vt body{overflow-x:clip}
 html.vh-vt::view-transition-old(root),html.vh-vt::view-transition-new(root){animation-duration:.42s}
+html.vh-wipe::view-transition-old(root),html.vh-wipe::view-transition-new(root){animation:none;opacity:1;mix-blend-mode:normal}

@@ -6494,3 +6494,274 @@ ease-in), stepped at an exact 30 fps; `strips/strip-*.jpg` across each loop's se
   scripts (art only, nothing on the site loads them; the theme isn't built yet). Two blind reviews failed its Home poster
   (a plate, then hairline seams); `tools/dystopia/PLAN.md` has their findings, the sizes that read, and a by-hand plan.
 - Next free stamp: `20261127q` / v148.
+
+## 8.234 Acid Graphix: more motion, a louder interface (version `20261127q`, `CACHE_VERSION` v148)
+
+The owner (6 Dec), three things: "rename acid graphics to Acid Graphix"; "Add more animation, mainly the backgrounds. The liquid
+on the timetable page can swirl, the stylised text in the margins can dribble, the grainy background on the homepage and
+whatnot can shimmer, the heart can slowly bob (the heart feels a bit dull at the moment because its only movement is the
+beats, in between which theres nothing happening), the star should also bob up and down as it spins. Also, I meant that the
+thorns should spin along their axis, maybe twist is a better word. Currently it seems that the sprite just literally spins.";
+"Make the UI a bit more bombastic and fitting for the theme. I think the stuff in the margins could also move slightly with
+the cursor, so the UI feels less detatched."
+
+**The name**: Acid Graphix wherever it shows (theme.js `SKINS`, so the Theme finder and Settings) and in the comments of the
+theme's own files. The id stays `acid`. Older sections here and PHOTO-LOG keep the old spelling.
+
+**What moves now** (Animation on only, as 8.233; `fx/acid.js`, its numbers together at the top):
+- The timetable's liquid swirls. A few broad eddies (6 at 1920 × 1080, 8 at most) each wind the bands about their own middle
+  one way and back, a turn of up to 14° over 46 to 74 s, each at its own pace and never in step (`SWIRL`). A turn about a
+  point keeps areas, so bands neither bunch nor tear. At 1920 × 1080 a band is carried at most 38 px from where it lies
+  (about 27 each way on the main swing, 260 px from an eddy's middle), at 4 px a second at most; a phone gets about a third
+  of that. The picture's edges are held still (the first version pulled the edge in and showed its mirror image). 8.233's
+  slow flow and sheen carry on underneath.
+- The other pages' field glitters (`GLINT`). Single grains (1.5 px) catch the light that goes round once in 43 s, each when
+  the light reaches its own angle: one swells and fades over about 2.5 s. About a third of the grains can, most of them
+  faintly, and they come in broad drifting bands. No random numbers per frame: every glint is a smooth curve of time.
+  Measured over 12 s at ten shots a second: the most any pixel changed between two shots was 8 of 255 (99.9% of them 3 or less).
+  After dark half as strong, toward lilac.
+- The heart floats between beats (`FLOAT.heart`): a bob of ±1.3% of its height every 6.8 s (±7 px at 1920), a rock of ±1.5°
+  every 10.3 s, a sway of ±3 px every 13.7 s; periods that share no beat, so the path never closes. The beat is as it was.
+- The star's bob is ±3.5% of its height every 8 s (±20 px at 1920; it was ±1.1%), 16 px a second at most.
+- The vine twists about its own stem. The loop stays where it is; the thorns travel round the stem and the stem's
+  reflections slide along it. A turn every 40 s (`MOVE.twist`). The picture itself is never turned any more: every frame is
+  a render of the vine built turned (render.py `thorns()` builds it at any angle; scene `thorns-twist`, which replaces
+  `thorns-twirl`).
+  - To loop on half a turn the vine had to be the same after 180°: its thorns now stand in opposite pairs, and the stem is a
+    little oval (11%) and wound like a twisted bar (the winding is what makes the reflections slide; a round stem turning on
+    itself shows nothing). So the still changed too: 34 thorns in 17 pairs for 23 single ones, and the wound stem.
+  - 45 frames, 4° apart: the most that keeps the pack under the star's (1406 KB; the star's is 1503). As the page shows it a
+    thorn's tip is 46 px from the stem's middle (the longest 65), so from one frame to the next it moves about 3 px across
+    the field (the longest up to 4.5, and that only while it points at us and lies over the stem). Blended halfway the tip
+    is drawn twice that far apart at half strength: at the page's size it reads as one tip, a little soft (looked at on the
+    page at its own size and at 3×). 60 frames (3°) would be 1.9 MB; a whole turn at 4° 90 frames and 2.8 MB.
+  - The seam: the step from the last frame to the first is the size of any other (mean change 1.99 of 255; the others 1.85 to
+    2.13). Frame 0 is the still, within a pixel (the best fit of one over the other is no shift at all).
+- The page's name in the left margin dribbles (`DRIP`). A canvas over the stylesheet's own mask, in its colour
+  (`html.ac-namelive`; `html::before` hides while it shows). The places are found from the mask itself: undersides with a
+  thick stroke above and clear air below, up to 6 a word, apart from each other. At each, after a wait of 2 to 8 s, a drip
+  lengthens for 5 to 9.5 s (20 to 38 px, as wide as a share of the stroke it hangs from), its neck closes, a drop lets go
+  and falls (it lands on the letter below, or fades out within 230 px), the stem draws back and it starts again. Each place
+  has its own random sequence, so they never fall in step.
+- The margins lean toward the mouse (`FOLLOW`): the chrome object by 12 px at most, the name by 8, with the mouse at the
+  window's corner. Eased twice over, so it starts and stops softly: a third of the way after 0.3 s, 90% after 1.1 s. They
+  return when the mouse leaves the window or the window loses focus. A mouse only (`pointerType`): a finger moves nothing.
+  The field, the liquid and the page itself never follow. Both the float and the lean are the canvas moved by a transform,
+  never redrawn for it.
+
+**Louder** (skins/acid.css, the "louder" section; the shapes from tools/acid/shapes.py):
+- Titles: a page's name is now up to 72 px (was 46), Anybody at its widest and heaviest (150%, 900), filled with the
+  timetable's liquid, outlined (ink; near white after dark) and printed a second time off register behind (acid; violet
+  after dark). The fill is a strip of the liquid, `images/acid/type-l.webp` and `type-d.webp` (960 × 264, 24 and 26 KB;
+  `tools/acid/pack.py type`), cut to the letters with `background-clip:text`; a browser without it keeps ink letters. The
+  size is what the longest single word (RESOURCES, 9.3 em) can have beside the buttons, so two-word names stand on two lines
+  (Theme finder, Student finder, Mahjong club; Free periods fits on one). Home's greeting and the timetable's
+  name have the same fill at about their old size (there is no room beside Now and Next). On a phone the size is the old one.
+  With Accessibility's high contrast the titles are plain letters in the text's colour (as Synthwave's are).
+- The head of each page stands on an acid slab (a hard offset, outlined), with a starburst seal stuck on its bottom left
+  corner (smaller and further in where the page fills the window).
+- Outlines are 2 px (were 1.5); the drips are redrawn to match.
+- Names of things: bigger label bars with an acid edge. The site's name sticker has an outline and a hard shadow.
+- NEW tags are tilted stickers: outlined, a hard shadow, bigger.
+- Home's tiles have their names in wide capitals, as the games' cards have (not on a phone, where they must wrap).
+- A tile pointed at lifts off an acid slab (in place of round 2's echo). Buttons have a hard shadow and go down onto it when
+  pressed. With Animation on the lift has a little spring and a press squashes (2% wider, 5% flatter; a button 6% and 12%);
+  with it off or with Reduce motion there is no spring and no squash.
+- The calendar's numerals are big (17 px, today's 28).
+- Unchanged: body text, the timetable's cells, the forms, the poll and forum sheets and their echo. Corners stay round.
+
+**Weight**:
+- Every Acid page: one title strip, 24 KB (26 after dark). fx/acid.js 47 KB (17 gzipped; was 24 and 9). skins/acid.css
+  54 KB (13 gzipped; was 45 and 11).
+- Revision, Notes, Resources, Finder: the vine's pack 1406 KB (was 1092), its still 58 KB (was 56); fetched as before only
+  with Animation on and from 1200 px wide. Six of its 45 frames are held decoded at once (under 9 MB).
+- Nothing else new is fetched: the dribbling name reads the mask the stylesheet already shows; the glitter, the swirl, the
+  float and the lean are arithmetic. No request to the API, no new host; vercel.json untouched.
+
+**Cost** (as 8.233: headless Chrome on the owner's machine, real GPU, 10 s of steady running; 8.233's own file measured again
+the same way beside it):
+- Main thread per drawn frame at 1920 × 1080: Home 0.7 ms (8.233: 0.5), Games 0.55 (0.5), Timetable 0.4 (0.4 to 0.7),
+  Revision 0.7, Calendar 0.9 to 1.3 (0.7; the star's 90 frames decode as it turns, and now it is also carried and the name
+  drawn). 3440 × 1440 the same. The scene's frame() 0.03 to 0.27 ms (max 0.8). About 2 ms a second of style work is the two
+  transforms. Animation off: nothing.
+- 28.7 to 28.8 frames a second everywhere, no long gaps (95th percentile 35 ms). GPU time not profiled: the swirl adds a
+  loop of 8 small rotations a pixel, the glitter two hashes.
+
+**Checked**: Home, Timetable, Games, Calendar, Revision, light and dark, at 1920 × 1080, 1366 × 768, 3440 × 1440 and
+390 × 844: no sideways scroll, no page or console errors, every canvas live where it should be (a phone: the field only, and
+the chain). Every page's head at 1366, 1024, 768 and 390 (title sizes, nothing over the buttons). Mahjong, TAS, Free, Themes,
+Notes, Resources, Finder, the HK mahjong lobby, the Settings dialog, the forum, the "Separated" header. Animation off, Reduce
+motion and prefers-reduced-motion on five pages: `data-fx` off, no pack fetched, no canvas shown, nothing live, and two loads
+of a page give the same picture. Off mid-page: back to the stills. Resizing 1920 to 1366 to 1000 to 390 and back: the name
+and the object go and return. The pointer with real mouse events (CDP): a touch drag leaves the lean at 0; the mouse to a
+corner, the ease, the other corner, out of the window (back to 0 within 3 s); `body`, `.fx-bg` and `.wrap` never get a
+transform. The dribble on all ten names. The swirl over 60 s, light, dark, phone and ultrawide: bands whole, edges still.
+Legibility (the audit of 8.215: each text against the pixels behind it) over eight pages at 1920 and five on a phone, both modes:
+nothing flagged but the filled titles, which that method can't measure (their fill is a picture; they read by their outline,
+ink on paper or near white on the dark sheet, and were looked at one by one, at a phone's size too).
+
+**Not checked**: real Safari and Firefox (`background-clip:text` with a stroke, `text-wrap:balance`, the `scale` and `rotate`
+properties, container units; where one is missing the older rule or a plain title shows), real phones, a retina screen, a
+weak GPU, a real hand on the mouse (the lean was driven by events, not felt).
+
+**For the owner to look at**:
+- The vine's still is a different picture now (pairs of thorns, the wound stem). If the old vine matters more than the
+  weight, the same twist works for it as a whole turn: 90 frames, 2.8 MB.
+- The drips hang straight down the screen, while the tongues already drawn on the names run sideways (the names stand on end).
+- The seal on each head's corner, and the two-line titles (they make those heads 70 px taller). Either goes with one rule.
+- Speeds, all in fx/acid.js: the vine's turn (`MOVE.twist.turn`, 40 s), the star's bob (`FLOAT.star`), the falling drop
+  (`DRIP.gravity`, `DRIP.speed`: the fastest thing here, a few pixels wide), the swirl (`SWIRL.turn`, `SWIRL.periods`).
+- The Theme finder's drawn icon for the theme still shows round 2's head (no slab, no seal).
+- `images/acid/type-l.webp` and `type-d.webp` are new files: they go in with the commit.
+
+**Shots and films** (scratch, agentG): `before\` and `after\` (the five pages, both modes, four sizes, same names);
+`film-final-*.mp4` (Home, Timetable, Calendar after dark, Revision, and Home with the mouse crossing), 1920 × 1080 at their
+real speed; sheets of frames: `liq-l-sheet.jpg`, `sw-d-sheet.jpg`, `glint2-l-sheet.png`, `drips-sheet.jpg`, `vine-l-sheet.jpg`,
+`vine-seam-strip.jpg`.
+- Next free stamp: `20261127r` / v149.
+
+## 8.235 Notebook: scattered note colours, the turn hinged at the column, smooth shading (with 8.234 in `20261127q`, v148)
+
+The owner (6 Dec): "make the colour of the sticky notes in the notebook theme not organised into columns, it should just be
+random like an actual scrapbook. Also the page shouldn't always hinge from the left side of the screen, it should be relative
+to the content not to the page. Would also be nice if you could subtly interpolate the shading so it looks less blocky".
+
+**Sticky notes** (`skins/paper.css`, `.qtile`):
+- Colour and tilt went by `nth-child(4n+k)`, which in Home's four columns is by column. They now go by the note's place in a
+  run of eight: yellow, blue, pink, yellow / green, pink, yellow, blue, each with its own tilt (from -1.4 to 1.3 degrees). No
+  two the same side by side or one above the other, in four columns or in two; uneven counts on purpose (three yellow, one
+  green). Dark mode has the same order in its own four colours.
+- It is a fixed order, not a new one each load: a scrapbook's notes keep their colours from one visit to the next.
+
+**The page turn** (`fx.js` ppStrips, ppBox, ppTurn, ppRun; this replaces what 8.229 says about the hinge, the paper's back and
+the `face` animations):
+- The sheet is now the page's column, not the window: `.wrap`'s box and 8 px either side (`X0` to `X1` in ppStrips). On the
+  owner's ultrawide the whole 3440 px window used to swing about its far left edge; now the 1016 px column turns where it is
+  read and the margins either side lie still (what is in them changes at once; Notebook draws nothing there). Where a side
+  would be left with under 48 px of margin (windows about 1110 px wide and under: tablets, phones) the sheet runs to the window's
+  edge on that side, and a page with no `.wrap` (404, hkmahjong, q, vault) turns the whole window as before.
+- `msc.ppturn` (sessionStorage) also carries `x0` and `L` (the spine's x and the sheet's width); ppTurn checks the numbers and
+  falls back to the window if they are missing (a page left by the older script).
+- The eye is straight above the spine (the perspective's origin is `x0`, mid height; distance 4 sheet widths). So an upright
+  sheet is edge on. The curves in ppRun are the angle at the spine (`90 * t^1.6`) and at the free edge
+  (`90 * (1 - (1 - t)^3)`, eased in over the first 12%): the edge lifts first, the sheet between is one even arc (up to about
+  49 degrees of bend at half way), the edge waits just short of upright and the spine comes up to it, so the sheet straightens
+  as it closes on the spine's line and ends at nothing, with no fade and no pop. The free edge never passes upright, so the
+  back of the paper is never seen and nothing crosses to the left of the spine (the old turn went off the left of the
+  window; with the spine in mid screen it would have flopped onto the left margin).
+- Strips: `n = round(L / 110)`, 6 to 12 (it was `W / 160`): 9 across the column at 1366 and up, 12 on the timetable's wider
+  column, 7 on a tablet, 6 on a phone. No more copies of the page than before on any of those but the tablet (one more), and
+  each strip is at most 118 px wide where the ultrawide's were 287.
+- Shading: a strip is flat, so one `brightness()` each stepped from strip to strip (softened only over the 18 px they
+  overlap). Each strip now also has a ramp. ppTurn puts one empty box a strip on the next page (`.pp-ramps`), the strip's size
+  and under the strip's own name (`pp-s<i>`), so each strip's group has a second, clear picture over the strip's; paper.css
+  paints `linear-gradient(to right, transparent, #000)` on it (`::view-transition-new(*.pp-s)`). ppRun gives the group the
+  brightness of the strip's lighter (spine) side and sets the ramp's opacity so the far side comes down to its own shade, both
+  worked out from the sheet's angle at the strip's two sides and carried on to the ends of its box. The shade runs on from one
+  strip into the next. The light is as it was (above, a little from the right) but eases down to .84 at upright instead of
+  hitting a floor at about 68 degrees, which would have shown as a line part way across the sheet.
+- The shadow (`.pp-shade`) is as wide as the sheet and starts at the spine.
+- `skins/paper.css`: the one new rule, and the comments. `--pp-back` stays as plain paper under each strip's picture (seen only
+  if a picture fails).
+
+**Checked** (Chromium, the local preview; scratchpad `me/ppturn.mjs` slows the animations over CDP, then holds the turn at
+set times and shoots each):
+- Home to Calendar at 3440 x 1440, 1920 x 1080, 1366 x 768, 820 x 1180, 390 x 844, and 1920 dark; the timetable to Home at
+  1920 (its column is 1400 wide); Home scrolled down 500 px to Games at 1366. The sheet is the column where there is room and
+  the window where there isn't, the layers are gone afterwards, no page errors.
+- Shading, measured: with the page's content hidden, the median brightness of each pixel column across the sheet falls
+  evenly from spine to edge (about 1 level in 255 every 40 px, at 20% of the way through and at half way), and no column
+  differs from the next by more than the paper's own grain (1.1) at any strip's join.
+- `agentB/turn/regress.mjs` (the other looks' page changes) and `checks3.mjs` (Reduce motion, Animation off, going back) print
+  what they printed before the change.
+
+**Not checked:** Safari (as in 8.229: `view-transition-class`, and animations on the pseudo-elements; the ramp also needs a
+background to paint on `::view-transition-new`, which Chromium does). Real phones.
+
+- Next free stamp: `20261127r` / v149.
+
+## 8.236 Vectorheart: the page change rides the bars, barcodes at their own heights, no thin off-angle rules (with 8.234 and 8.235 in `20261127q`, v148)
+
+The owner (6 Dec, with a picture of Home): "the page transitions should follow the actual angle of the page and so should the
+UI, so it clearly looks like its coming in at an angle. Also small irk but the barcodes shouldn't be aligned vertically,
+looks too uniform. Also remove some of the random stray unaligned lines."
+
+My reading of the first sentence, which the owner has not confirmed: both the change of the margins' pictures ("the page
+transitions") and the interface's own parts ("the UI") should travel along the page's bars. Before this the column settled
+a few pixels along them and everything else cross-faded, which read as a fade.
+
+**The page change** (`fx.js` vhDir, vhParts, vhEnter, vhReveal, the `pageswap` listener, `TR.vector`; `skins/vector.css`, the
+"changing page" block). This replaces what 8.230 says about the page change.
+- The direction is each page's own: `--vh-ux` / `--vh-uy`, the way up the left side's bars, written into vector.css by
+  `tools/vector/gen.mjs` (45 degrees up to the right on Home and Games, up to the left on Calendar and Resources; 60 degrees
+  on the timetable, Free periods, Revision and Notes).
+- **The parts.** `vhParts` takes the column's visible boxes (the head, each panel, each tile; a holder with no ground of its
+  own is opened up to three deep, and more than 24 parts falls back a level) and places each along the bars, `q` from 0 (the
+  furthest along, which leads) to 1.
+- **Out.** The old page names its parts on `pageswap` (`vh-o0` ..., and the column `vh-ow` for what is in no part) and leaves
+  the direction and each `q` in `sessionStorage` (`msc.vhout`). The new page slides the browser's pictures of them 110 to
+  220 px up along the *old* page's bars: 160 ms each, the leaders first (up to 40 ms apart), solid for the first half.
+- **In.** `vhEnter` moves the new page's parts themselves (WAAPI `translate` and `opacity`, nothing left on them after):
+  each from 84 to 210 px back along the *new* page's bars, 340 ms, `cubic-bezier(.22,.6,.3,1)`, solid from 50 ms in (with
+  over half its way still to go), the leaders first and the last up to 160 ms after. The first sets off 180 ms after the
+  change begins, when the old parts are all but gone. Nothing overshoots.
+- **Why the new page's parts are not named.** They were at first. A named element that the arriving page's script then takes
+  away or draws again ends the whole view transition at once, with no error: Games re-renders its cards as it loads, and the
+  timetable to Games change stopped after about 130 ms. So the new page names only its column (`vh-in`, always there); the
+  browser's picture of it is live, so the parts moving inside it show. A `MutationObserver` on the column runs until the
+  timetable has played out: a part that turns up late or is drawn again joins where it would be by then (a negative delay),
+  or simply appears if its time has passed. Times are on `document.timeline`, the animations' own clock.
+- **The margins and the column's ground.** With a view transition the new page's picture is let in along its own bars: a
+  `linear-gradient` mask on `::view-transition-new(root)`, its edge square to the bars, slid from the corner the bars come
+  from to the one they make for (400 ms from 40 ms in; the edge 12 to 24 px soft, so a clean cut as the pictures are). The
+  old picture stays whole beneath (`html.vh-wipe`: no fade on either, no blend), so the two dense pictures are never seen
+  through each other, which the cross-fade did. `html.vh-vt` keeps the old .42 s cross-fade for a browser where the mask
+  does not take. On the three pages whose right side mirrors the left (timetable, Calendar, Theme finder) the front follows
+  the left side's bars on both sides.
+- **Without view transitions** (`TR.vector`): the old column slides out whole along its bars (`fx-out`, 180 ms), the new
+  page's parts ride in the same way (`vhEnter` with no lead), the margins are simply there.
+- **Reduce motion** (the setting or the system's): no travel; a plain fade, as before.
+- **A phone fault found on the way.** Parts arriving from the right (the 60 degree pages) widened the page for a moment; a
+  phone then changes its layout width, and the browser cancels a view transition whose viewport changed. `html.vh-vt body`
+  now clips sideways as well as `html` (the rule was written `html.vh-vt:is(*,body)`, which is only `html`).
+- It lasts 180 + 160 + 340 ms at the longest; clicks wait until it is over, as with Notebook's turn (720 ms).
+
+**The margins' pictures** (`tools/vector/gen.mjs`, `V` 3 to 4; `images/vh/*-l-*.svg` and `*-r-*.svg` rewritten, the strips
+unchanged):
+- **Barcode plates.** Both sides of every page had the same three heights (330, 620, 180 of 1000), so each pair sat in a row
+  across the page and the pair at the window's edges was in the same place on every page. `platesOf(g)` now deals them: eight
+  levels down the window, one side takes the even ones and the other the odd, by the page's seed. No two plates of a page
+  are level; a side's own are at least two levels apart; the pair at the edges and the pair mid-margin at least three; a
+  plate keeps off its side's target, equaliser and checker; the timetable's mid-margin plates sit further out because its
+  column is wider. A page can still give `plates:[[x, y], ...]` on a side to set them by hand.
+- **Off-angle lines.** Each side had four lines 15 degrees off its bars: three thin rules with arrow tips and one 26-unit
+  bar. The thin rules are gone (they are what read as strays among bars that all keep one line); the bar stays, as the one
+  deliberate crossing. The random draws for the rules are still taken, so nothing else in a picture moved.
+
+**Checked** (Chromium, the local preview; scratchpad `me/turn.mjs` slows the animations over CDP, holds every finite animation
+at set times on one clock and shoots each; `me/probe.mjs` shoots a page as it stands):
+- The change held at 60 ms steps: timetable to Games (the one that used to stop early), Home to Calendar and back, Games to
+  the timetable, Revision to Home, Home scrolled 400 px to Games; at 3440 x 1440, 3440 x 1235, 1920 x 1080, 1920 x 950,
+  1366 x 768, 1366 x 650 and 390 x 844; light and dark. In each the transition runs to its end, no name is left on any
+  element, the page is no wider than the window, and there are no page errors.
+- Without view transitions (`CSSViewTransitionRule` deleted): Home to Games rides in the same way.
+- Reduce motion: no view transition, the page is simply there.
+- `agentB/turn/regress.mjs` (ten looks, Home to Games) prints what it printed before.
+- The pictures: all eight pages at 3440 x 1235, four at laptop sizes, before and after side by side on four; the plates'
+  places read back from the SVGs (`me/plates.mjs`).
+
+**Not checked:** in motion at full speed on the owner's screen (the frames are held stills; whether 340 ms and 84 to 210 px
+read as "clearly" is the owner's call); Safari (the mask on a view-transition picture is what Aero's wall already uses, but
+this one was not run there); real phones; the bfcache path beyond the code (`pageshow` clears the names).
+
+**Open, the owner's to decide:** the wipe of the margins is new motion across the whole window (crisp, 400 ms, nothing covers
+the screen). If it is too much, deleting the `try { ... vh-wipe ... }` block in vhReveal brings the cross-fade back and
+leaves the parts' travel as it is. Whether the one off-angle bar a side should go too.
+
+**Also, Acid Graphix (8.234), one phone fix found on review:** the timetable's two status cards are about 120 px wide on a
+phone, and their titles (17 px, 800, `font-stretch:125%`, upper case) are clamped to two lines by index.html's own
+`max-width:600px` rule. "ENGINEERING" did not fit a line and "Enjoy the weekend" lost a word ("ENJOY THE…"; it had fitted
+before the header gained its offset frame). `skins/acid.css`: under 600 px the timetable's `.nowcard .subj` is
+`font-stretch:88%` with a third line allowed. Measured at 390 x 844: both titles fit whole on two lines.
+
+- Next free stamp: `20261127r` / v149.

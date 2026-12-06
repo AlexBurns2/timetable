@@ -1,4 +1,4 @@
-/* Acid graphics: each page's name set in Anybody at its widest and heaviest, white on black, as the raw for the warped
+/* Acid Graphix: each page's name set in Anybody at its widest and heaviest, white on black, as the raw for the warped
    names in the margin (tools/acid/pack.py words bends them; skins/acid.css shows them). Drawn by headless Chrome, which
    fetches the typeface from Google Fonts as the site does, so no font file is downloaded or kept.
    usage: node tools/acid/words.mjs <out folder>   (writes word-<name>.png) */

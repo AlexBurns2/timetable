@@ -1,12 +1,12 @@
-"""Acid graphics (skins/acid.css): the chrome objects, rendered offline in Blender (Cycles) from shapes made here in code.
+"""Acid Graphix (skins/acid.css): the chrome objects, rendered offline in Blender (Cycles) from shapes made here in code.
 Nothing here runs on the site; the pictures it makes are packed for the web by tools/acid/pack.py.
 
   heart   a puffy heart in dark chrome (metaballs, so the lobes and the dip between them are one smooth surface), a thin
           barbed wire wound round it, its two cut ends tucked behind (Home)
   chain   a heavy chain of polished links hanging in a deep sag, both ends out of the frame (Games, Mahjong, TAS)
   star    a four-point star, its arms ridged and its sides drawn in, standing on one point (Calendar, Free, Themes)
-  thorns  a thorny vine in a loop, thick in the middle and drawn to needles at both ends, rose thorns hooked along it
-          (Revision, Notes, Resources, Finder)
+  thorns  a thorny vine in a loop, thick in the middle and drawn to needles at both ends, a little oval and wound like a
+          twisted bar, rose thorns hooked along it in opposite pairs (Revision, Notes, Resources, Finder)
 
 Lit by a real studio (Poly Haven's Studio Small 03, CC0) and by two long soft boxes tinted the theme's lilac and acid
 green, so the reflections carry its colours; the background is left clear (the page puts the object on its own field).
@@ -26,14 +26,13 @@ way, so its first frame is the still (anim.py writes the still from it):
   chain-swing    the chain turned about the line through the two points it hangs from (both out of the frame), so its sag
                  swings a little toward us and away, and to the side (frames at even steps of the angle, the middle one the still)
   star-spin      the star turning about its own long axis, half a turn: it looks the same from behind, so half a turn loops
-  thorns-twirl   the vine turning in the plane of the picture. The vine never moves here: the studio (the HDRI and every light)
-                 is turned the other way about the line from the camera through the middle of the loop, a whole turn in even
-                 steps, and the page turns each picture back by its own angle, so the vine turns smoothly and its reflections
-                 stay where the lights are
+  thorns-twist   the vine turning about its own stem, half a turn: the loop stays where it is, the thorns travel round the stem
+                 and the stem's winding slides along it. Its thorns stand in opposite pairs and the stem is a little oval, so
+                 half a turn brings the same vine back and loops
   usage: as above with the scene's name, then optionally the number of frames:
       ... -P tools/acid/render.py -- star-spin <out folder> <hdr> 1600 400 [frames]
-  writes <out folder>/<scene>/<nnn>.png and <out folder>/<scene>/meta.json (the frames' settings, and where the camera's axis
-  meets the picture, for the twirl), and <out folder>/<object>.png, the still (frame 0)."""
+  writes <out folder>/<scene>/<nnn>.png and <out folder>/<scene>/meta.json (the frames' settings), and <out folder>/<object>.png,
+  the still (frame 0)."""
 import bpy, bmesh, math, sys, os, random, json
 from mathutils import Vector, Matrix, Euler
 from mathutils.bvhtree import BVHTree
@@ -487,79 +486,85 @@ def thorns():
     light('rim', (2, 4, 3), (3, 0.5), (1, 1, 1), 900)
     # one stem, thick in the middle and drawn to a needle at both ends, rising from low left, round in a loop that crosses
     # itself, and off to a point on the right; it rises and falls in depth so it passes over itself
-    n = 900; pts = []
+    n = 900; P = []
     for i in range(n):
         u = i / (n - 1); t = -0.35 + 1.9 * math.pi * u * 1.08
         x = 1.15 * math.sin(t) + 1.25 * (u - .5) * 1.6
         z = 0.95 * math.cos(t) * (0.75 + 0.25 * u) - 0.35 + 0.5 * u
         y = 0.28 * math.sin(2 * t + 0.6)
-        pts.append(Vector((x, y, z)))
+        P.append(Vector((x, y, z)))
     r0 = 0.055
     rad = lambda u: max(0.0, math.sin(math.pi * u)) ** 0.55
-    parts = [tube(pts, r0, ring=18, taper=rad)]
-    # rose thorns: a wide base on the stem, hooked back along it, alternately to either side and now and then toward us
-    k = 0
-    for i in range(40, n - 40, 34):
-        u = i / (n - 1); rr = r0 * rad(u)
-        if rr < 0.022: continue
-        t = (pts[i + 1] - pts[i - 1]).normalized()
-        side = t.cross(Vector((0, 1, 0))).normalized()
-        if side.length < .5: side = Vector((1, 0, 0))
-        up = t.cross(side).normalized()
-        s = 1 if k % 2 else -1
-        out = (side * s * (0.9 if k % 3 else 0.35) + up * (0.0 if k % 3 else 0.85 * s) - t * 0.35).normalized()
-        ln = rr * rng.uniform(3.2, 5.2)
-        parts.append(thorn(pts[i] - t * rr * 0.2, out, -t * rng.uniform(.35, .6), ln, rr * 0.95, ring=14, seg=16))
-        k += 1
-    V, F = join(parts)
-    o = mesh_obj('thorns', V, F, chrome('thorns', rough=0.05))
+    # the stem's own frame at each point, carried along it without twisting (as tube() does), and the length so far
+    T = [(P[min(i + 1, n - 1)] - P[max(i - 1, 0)]).normalized() for i in range(n)]
+    N = [(Vector((0, 0, 1)) - T[0] * T[0].z).normalized()]
+    for i in range(1, n):
+        v = N[-1] - T[i] * N[-1].dot(T[i]); N.append(v.normalized() if v.length > 1e-9 else N[-1])
+    B = [T[i].cross(N[i]) for i in range(n)]
+    S = [0.0]
+    for i in range(1, n): S.append(S[-1] + (P[i] - P[i - 1]).length)
+    # The stem is not round but a little oval (FLUTE), and the oval winds along it (WIND, radians a unit of length), like a
+    # bar that has been twisted: so when the stem turns about its own centreline the winding travels along it and the
+    # reflections slide. The thorns grow in opposite pairs from the oval's two ridges, so each pair stands turned from the
+    # last, and the whole vine is the same after half a turn (the moving scene loops on that).
+    FLUTE, WIND, RING = 0.11, 3.6, 28
+    ridge = lambda i: WIND * S[i]                                  # where the ridge is at point i, before any turn
+    stations = []
+    i = 44
+    while i < n - 44:
+        rr = r0 * rad(i / (n - 1))
+        if rr >= 0.022:
+            stations.append((i, rr, rr * rng.uniform(3.2, 5.2), rng.uniform(.35, .6)))     # (point, the stem's radius there, the pair's length and hook)
+        i += rng.randint(40, 56)
+    th_faces = None
+    def build(phi):
+        """every vertex with the stem turned phi (radians) about its own centreline"""
+        V = []
+        for i in range(n):
+            r = r0 * rad(i / (n - 1)); a0 = ridge(i) + phi
+            for k in range(RING):
+                q = 2 * math.pi * k / RING
+                V.append(P[i] + (N[i] * math.cos(q + a0) + B[i] * math.sin(q + a0)) * (r * (1 + FLUTE * math.cos(2 * q))))
+        V.append(P[0]); V.append(P[n - 1])
+        parts = []
+        for i, rr, ln, hook in stations:
+            a0 = ridge(i) + phi
+            for half in (0, math.pi):
+                out = (N[i] * math.cos(a0 + half) + B[i] * math.sin(a0 + half) - T[i] * 0.35).normalized()
+                parts.append(thorn(P[i] - T[i] * rr * 0.2, out, -T[i] * hook, ln, rr * 0.95, ring=14, seg=16))
+        tv, tf = join(parts)
+        return V, tv, tf
+    V, tv, tf = build(0.0)
+    F = []
+    for i in range(n - 1):
+        for k in range(RING):
+            k2 = (k + 1) % RING
+            F.append((i * RING + k, i * RING + k2, (i + 1) * RING + k2, (i + 1) * RING + k))
+    c0, c1 = n * RING, n * RING + 1
+    for k in range(RING):
+        F.append((k, c0, (k + 1) % RING)); F.append(((n - 1) * RING + k, (n - 1) * RING + (k + 1) % RING, c1))
+    off = len(V)
+    F += [tuple(q + off for q in f) for f in tf]
+    o = mesh_obj('thorns', V + tv, F, chrome('thorns', rough=0.05))
     o.rotation_euler = (math.radians(4), math.radians(-6), math.radians(-8))
     bpy.context.view_layer.update()
-    if ANIM == 'twirl': return twirl(o, pts)
+    def turn_to(deg):
+        def f():
+            V, tv, _ = build(math.radians(deg))
+            flat = [c for v in V + tv for c in v]
+            o.data.vertices.foreach_set('co', flat); o.data.update()
+        return f
+    if ANIM == 'twist': return twist(o, turn_to)
     frame_and_render([o])
 
-def twirl(o, path):
-    """the vine turning in the picture's plane, about the middle of its loop, its reflections staying with the lights.
-    Turning the vine by an angle under a still studio looks exactly like turning the studio the other way about the camera's
-    axis and then turning the whole picture: so the camera is aimed at the middle of the loop, the vine stays put, and the studio
-    (the HDRI and the four lights) is turned about that axis in even steps through a whole turn. The page turns frame k back by
-    its own angle about the point where the axis meets the picture (meta.json: centre), and blends the two nearest frames, so
-    the vine turns smoothly and only the reflections step (by a few degrees, each blended into the next)."""
-    from bpy_extras.object_utils import world_to_camera_view
-    n = NFRAMES or 36                                   # (10 degrees apart: blended, the step from one to the next doesn't show)
-    mw = o.matrix_world
-    P = [mw @ p for p in path]
-    # the loop: the stretch of the vine between where it crosses itself (seen from the camera, it lies in x and z)
-    best = (9e9, 0, 0)
-    for i in range(0, len(P), 3):
-        for j in range(i + 120, len(P), 3):
-            d = (P[i].x - P[j].x) ** 2 + (P[i].z - P[j].z) ** 2
-            if d < best[0]: best = (d, i, j)
-    _, i0, j0 = best
-    centre = sum(P[i0:j0], Vector()) / (j0 - i0)
-    cam = sc.camera
-    cam.rotation_euler = (centre - cam.location).to_track_quat('-Z', 'Y').to_euler()
-    bpy.context.view_layer.update()
-    frame_camera([o])
-    # every light on one rig about the camera, turned about the camera's own axis (its local z, toward us)
-    rig = bpy.data.objects.new('studio', None); sc.collection.objects.link(rig)
-    rig.matrix_world = cam.matrix_world.copy()
-    bpy.context.view_layer.update()
-    for L in [x for x in sc.objects if x.type == 'LIGHT']:
-        w = L.matrix_world.copy(); L.parent = rig; L.matrix_parent_inverse = rig.matrix_world.inverted(); L.matrix_world = w
-    axis = (cam.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized()
-    R0 = Euler(tuple(mp.inputs['Rotation'].default_value), 'XYZ').to_matrix()
-    base = rig.matrix_world.copy()
-    def at(deg):
-        def f():
-            Q = Matrix.Rotation(math.radians(deg), 3, axis)
-            rig.matrix_world = base @ Matrix.Rotation(math.radians(deg), 4, 'Z')
-            mp.inputs['Rotation'].default_value = (R0 @ Q.inverted()).to_euler('XYZ')
-        return f
-    c = world_to_camera_view(sc, cam, centre)
-    angles = [360.0 * k / n for k in range(n)]
-    run_frames([at(a) for a in angles], {'angles': angles, 'turn': 360, 'centre': [c.x * SIZE, (1 - c.y) * SIZE],
-                                          'sense': 'studio turned anticlockwise (as seen) by angle; show the frame turned clockwise by it'})
+def twist(o, turn_to):
+    """the vine turning about its own stem: the loop stays where it is, the thorns travel round the stem and the stem's winding
+    travels along it (thorns() builds it turned by any angle). Half a turn in even steps: the thorns stand in opposite pairs and
+    the stem is oval, so after half a turn it is the same vine, and the half turn loops."""
+    n = NFRAMES or 45                                   # (4 degrees apart: a thorn's tip then moves about 3 px a frame as the page shows it; see HANDOFF 8.234)
+    angles = [180.0 * k / n for k in range(n)]
+    frame_camera([o], poses=[turn_to(a) for a in range(0, 180, 12)])
+    run_frames([turn_to(a) for a in angles], {'angles': angles, 'turn': 180})
 
-if ANIM and ANIM != {'heart': 'beat', 'chain': 'swing', 'star': 'spin', 'thorns': 'twirl'}.get(OBJ): sys.exit('no such scene: ' + SCENE)
+if ANIM and ANIM != {'heart': 'beat', 'chain': 'swing', 'star': 'spin', 'thorns': 'twist'}.get(OBJ): sys.exit('no such scene: ' + SCENE)
 {'heart': heart, 'chain': chain, 'star': star, 'thorns': thorns}[OBJ]()

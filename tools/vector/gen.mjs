@@ -182,15 +182,16 @@ function field(p, side, o){
     if (R() < .55){ const big = R() < .3, sz = big ? 150 : 60, n2 = 3 + Math.floor(R() * 4);
       marks += chevRun(ta + 260 + R() * 700, c + (big ? 100 : 40), n2, sz, sz * .55, big ? 34 : 15, R() < .5 ? p.k : p.r, big && R() < .5, R() < .15); }
   });
-  /* a few lines at the other angle (60 against 45, 45 against 60), crossing the bundles: thin rules with arrow tips,
-     one mid bar */
+  /* one line at the other angle (60 against 45, 45 against 60), crossing the bundles: a mid bar. There were three thin
+     rules with arrow tips at that angle as well; among bars that all keep one line they read as strays, and are gone (the
+     draws for them are still taken, so the rest of the picture is as it was) */
   const al2 = al + (Math.abs(Math.abs(al) % 90 - 45) < 1 ? 15 : -15) * (al > 0 ? 1 : -1);
   const vx = Math.cos(rad(al2)), vy = Math.sin(rad(al2));
   const Q = (t, c) => F.M(vx * t + -vy * c, vy * t + vx * c);
   for (let i = 0; i < 4; i++){ const c = (i - 1.5) * 260 + 400 + R() * 120, t0 = -400 + R() * 600, t1 = t0 + 900 + R() * 1400;
+    if (i !== 2) continue;
     const pts = [Q(t0, c), Q(t1, c)];
-    front += `<path d='M${f(pts[0][0])} ${f(pts[0][1])}L${f(pts[1][0])} ${f(pts[1][1])}' stroke='${p.k}' stroke-width='${i === 2 ? 26 : 4}' stroke-linecap='${i === 2 ? 'round' : 'butt'}'/>`;
-    if (i !== 2){ const dir = F.A(al2); marks += `<g transform='translate(${f(pts[1][0])} ${f(pts[1][1])}) rotate(${f(dir)})'><path d='M-24 -14L0 0L-24 14' fill='none' stroke='${p.k}' stroke-width='4'/></g>`; } }
+    front += `<path d='M${f(pts[0][0])} ${f(pts[0][1])}L${f(pts[1][0])} ${f(pts[1][1])}' stroke='${p.k}' stroke-width='26' stroke-linecap='round'/>`; }
 
   /* ── marks of the page: a target, plates, a checker, the wordmark, a hex grid or an equaliser, a huge chevron ── */
   const at = (x, y) => F.M(x, y);
@@ -223,7 +224,7 @@ function field(p, side, o){
     const stroke = (dx, c) => `<path d='${d}' transform='translate(${f(X + dx)} ${f(y0 + dx)})' fill='none' stroke='${c}' stroke-width='${f(sw)}' stroke-linecap='square' stroke-linejoin='miter'/>`;
     marks += stroke(off, p.k) + stroke(0, p.r); }
   if (o.huge){ const [x, y] = at(o.huge[0], o.huge[1]); marks += chev(x, y, F.A(al + (o.huge[2] || 0)), 3, 300, 170, 64, p.r); }
-  /* label plates last, like stickers over everything */
+  /* label plates last, like stickers over everything (where: platesOf, below) */
   (o.plates || [[150, 330], [760, 620], [1450, 180]]).forEach(([x, y], i) => { const [X] = at(x, y); marks += plate(X - 95, y - 16, 190, 32, p.w, p.k, o.code, o.seed + i); });
   return defs + back + mid + front + marks;
 }
@@ -250,6 +251,27 @@ const PG = {
   themes:    { ang:-45, mirror:true, l:{ seed:81, wtext:'THEMES', word:[600, 560, 28], code:'08-45', target:[110, 135, 100] },
                          r:{ seed:82, num:[300, 160, 300], code:'08-46', eq:[50, 990, 18], huge:[200, 780] } }
 };
+/* where a page's label plates go: three a side, by how far in from the window's edge (at the edge, where every window
+   shows them; mid-margin, for wide windows; far in, for the widest), every one at its own height. Eight levels down the
+   window: one side takes the even ones and the other the odd, dealt by the page's seed, so no two plates of a page are
+   level (they were: both sides had the same three heights on every page, so each pair sat in a row across it), a side's
+   own are at least two levels apart, the pair at the edges and the pair mid-margin at least three, and no two pages put
+   theirs in the same places. A plate keeps off its side's target, equaliser and checker. The timetable's page is wider, so its mid-margin plates sit further out. */
+function platesOf(g){
+  const R = rng(g.l.seed * 131 + 17), wide = (g.l.wmax || 700) < 700;
+  const deal = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const hit = (o, x, y) => (o.target && Math.abs(x - o.target[0]) < o.target[2] + 125 && Math.abs(y - o.target[1]) < o.target[2] + 45) ||
+    (o.eq && y > 730 && x > o.eq[0] - 110 && x < o.eq[0] + o.eq[2] * 30 + 110) || (o.checker && Math.abs(x - o.checker[0]) < 140 && Math.abs(y - o.checker[1] - 18) < 50);
+  /* where across and how far off its level each sits, first; then levels are dealt until they suit */
+  const at = [[120, 150], wide ? [560, 700] : [640, 820], [1380, 1540]].map(([a, b]) => ['l', 'r'].map(() => [Math.round(a + R() * (b - a)), (R() - .5) * 40]));
+  const Y = (k, jit) => Math.round(150 + k * 100 + jit);
+  let lv, n = 0, ok = false;
+  while (!ok && n++ < 400){ const ev = R() < .5; lv = [deal(ev ? [0, 2, 4, 6] : [1, 3, 5, 7]), deal(ev ? [1, 3, 5, 7] : [0, 2, 4, 6])];
+    ok = Math.abs(lv[0][0] - lv[1][0]) >= 3 && Math.abs(lv[0][1] - lv[1][1]) >= 3 &&
+      at.every((pair, i) => pair.every(([x, jit], s) => !hit(g[s ? 'r' : 'l'], x, Y(lv[s][i], jit)))); }
+  if (!ok) console.log('plates: no clean deal for seed', g.l.seed);
+  return { l:at.map((pair, i) => [pair[0][0], Y(lv[0][i], pair[0][1])]), r:at.map((pair, i) => [pair[1][0], Y(lv[1][i], pair[1][1])]) };
+}
 const PAGES = { home:['home'], timetable:['timetable'], games:['games', 'mahjong'], calendar:['calendar'], revision:['revision', 'notes'],
   free:['free'], resources:['resources'], themes:['themes', 'finder'] };
 
@@ -270,7 +292,7 @@ const STRIP = { home:[-45, ['w', 'r', 'k', 'g'], 'ring'], timetable:[60, ['k', '
   resources:[45, ['k', 'k', 'r', 'w'], 'chev'], themes:[-45, ['r', 'w', 'k', 'g'], 'ring'] };
 
 /* ── write: each piece to images/vh/<page>-<l|r|s>-<mode>.svg, and the block of rules that point at them ── */
-const IMG = new URL('images/vh/', ROOT), V = '3';
+const IMG = new URL('images/vh/', ROOT), V = '4';
 fs.mkdirSync(IMG, { recursive:true });
 for (const old of fs.readdirSync(IMG)) if (old.endsWith('.svg')) fs.unlinkSync(new URL(old, IMG));
 const enc = s => "url(\"data:image/svg+xml," + s.replace(/"/g, "'").replace(/#/g, '%23').replace(/</g, '%3C').replace(/>/g, '%3E') + "\")";
@@ -280,7 +302,7 @@ const PIECES = {}; let bytes = 0;
 for (const [id, pgs] of Object.entries(PAGES)){
   const sel = pgs.map(g => `[data-pg="${g}"]`), one = sel.length > 1 ? `:is(${sel.join(',')})` : sel[0];
   for (const mode of ['light', 'dark']){
-    const p = PAL[mode], g = PG[id], u = {}, cl = (side) => Object.assign({ ang:g.ang, mirror:g.mirror }, g[side]);
+    const p = PAL[mode], g = PG[id], u = {}, pl = platesOf(g), cl = (side) => Object.assign({ ang:g.ang, mirror:g.mirror, plates:pl[side] }, g[side]);
     for (const [k, body, ar, vb] of [['l', field(p, 'l', cl('l')), 'xMinYMax meet', '0 -1000 2000 2000'], ['r', field(p, 'r', cl('r')), 'xMaxYMax meet', '0 -1000 2000 2000'],
         ['s', stripOf(p, ...STRIP[id]), 'xMinYMid slice', '0 0 1600 60']]){
       const t = svg(body, ar, vb); fs.writeFileSync(new URL(`${id}-${k}-${mode}.svg`, IMG), t); bytes += t.length;
@@ -300,7 +322,7 @@ out += '/* ⟪/vh-ground⟫ */';
 const css = fs.readFileSync(CSS, 'utf8');
 const a = css.indexOf('/* ⟪vh-ground⟫'), b = css.indexOf('/* ⟪/vh-ground⟫ */');
 if (a < 0 || b < 0) { console.log('markers not found'); process.exit(1); }
-fs.writeFileSync(CSS, css.slice(0, a) + out + css.slice(b + '/* ⟪/vh-ground⟫ */'.length));
+fs.writeFileSync(CSS, css.slice(0, a) + (css.includes('\r\n') ? out.replace(/\r?\n/g, '\r\n') : out) + css.slice(b + '/* ⟪/vh-ground⟫ */'.length));      // (in the file's own line endings)
 console.log('ground written', out.length, 'chars of css,', Math.round(bytes / 1024), 'KB of svg');
 
 /* a contact sheet: each page's ground at six window sizes, a tenth of their size, with the column drawn in */

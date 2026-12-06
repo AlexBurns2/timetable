@@ -1,4 +1,4 @@
-"""Acid Graphics: the small line drawings the interface uses (skins/acid.css), written into the block between
+"""Acid Graphix: the small line drawings the interface uses (skins/acid.css), written into the block between
 /* shapes:begin */ and /* shapes:end */ there.
 
   drips      the head of each page is a sheet of paper that has started to melt: its bottom edge runs into four drips
@@ -8,6 +8,8 @@
   arrow      the arrowhead that ends a long rule (ink; acid after dark)
   arrowrule  a short rule and its arrowhead, after a link
   plusi      a + where the calendar's lines cross (ink; lilac after dark)
+  seal       a starburst sticker with a four-point star in its middle, stuck on the corner of each page's head (acid, outlined
+             in ink: the same in both modes)
 Drawings used as masks are black; the CSS colours them.
 
 usage: python tools/acid/shapes.py
@@ -23,7 +25,7 @@ def svg(W, H, body):
     return 'url("data:image/svg+xml,' + s.replace('#', '%23').replace('"', "'") + '")'
 
 
-def drips(paper, edge, sw=1.5):
+def drips(paper, edge, sw=2):
     """four drips off a sheet's bottom edge. y0 is the middle of the sheet's border in the picture (the CSS puts the
     picture's top 4 px above the border's top); each drip leaves the border with a small fillet, narrows to its neck
     and ends in a bulb a little wider than the neck. Paper fills it (and covers the border where it leaves), then the
@@ -46,6 +48,23 @@ def drips(paper, edge, sw=1.5):
         paper_d += p + 'L%.2f %.2fL%.2f %.2fZ' % (cx + a + f, y0 - 1.2, cx - a - f, y0 - 1.2)
     body = "<path d='%s' fill='%s'/><path d='%s' fill='none' stroke='%s' stroke-width='%g'/>" % (paper_d, paper, ink_d, edge, sw)
     return svg(W, H, body)
+
+
+def seal(n=16, R=30, r=24.5, sw=1.8):
+    """a starburst: n points between two circles, about the middle of a 64 px box; a four-point star (the labels' own) in
+    its middle"""
+    c = 32
+    pts = []
+    for i in range(n * 2):
+        a = math.pi * i / n - math.pi / 2
+        q = R if i % 2 == 0 else r
+        pts.append('%.2f %.2f' % (c + q * math.cos(a), c + q * math.sin(a)))
+    d = 'M' + 'L'.join(pts) + 'Z'
+    s = 1.05                                                      # the star: the 20-unit drawing, scaled about the middle
+    star = ('M10 0C10.6 6.4 13.6 9.4 20 10C13.6 10.6 10.6 13.6 10 20C9.4 13.6 6.4 10.6 0 10C6.4 9.4 9.4 6.4 10 0Z')
+    body = ("<path d='%s' fill='%s' stroke='%s' stroke-width='%g' stroke-linejoin='round'/>"
+            "<path transform='translate(%.2f %.2f) scale(%g)' d='%s' fill='%s'/>") % (d, ACID, INK, sw, c - 10 * s, c - 10 * s, s, star, INK)
+    return svg(64, 64, body)
 
 
 def barcode(seed=7):
@@ -87,7 +106,7 @@ def block():
             '--ac-plusi:' + svg(11, 11, "<path d='M5 0h1v11H5zM0 5h11v1H0z' fill='%s'/>" % (LILAC if dark else INK)),
         ]
         L.append(sel + '{\n  ' + ';\n  '.join(props) + '}')
-    props = ['--ac-floor:' + floor(), '--ac-barcode:' + barcode(),
+    props = ['--ac-floor:' + floor(), '--ac-barcode:' + barcode(), '--ac-seal:' + seal(),
              '--ac-arrowrule:' + svg(18, 9, "<path d='M0 4h12v1H0z'/><path d='M10 .5L17.5 4.5L10 8.5Z'/>")]
     L.append(':root[data-skin="acid"]{\n  ' + ';\n  '.join(props) + '}')
     L.append('/* shapes:end */')

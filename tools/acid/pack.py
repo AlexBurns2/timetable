@@ -1,6 +1,6 @@
-"""Acid graphics (skins/acid.css): everything it shows, made offline and packed small for the web.
+"""Acid Graphix (skins/acid.css): everything it shows, made offline and packed small for the web.
 
-  python tools/acid/pack.py <renders folder> <out folder: images/acid> [objects fields liquid words grain]
+  python tools/acid/pack.py <renders folder> <out folder: images/acid> [objects fields liquid type words grain]
 
   The renders folder holds render.py's PNGs (heart, chain, star, thorns) and words.mjs's word-*.png. Run with -I from the
   repo root, never from inside a download folder. Final settings used: render.py at 1600 px and 400 samples.
@@ -20,6 +20,9 @@ writes
   word-<page>.webp
           each page's name, poured (word()): letters swell and shrink along it, it rides a slow wave, drips run off
           its feet; turned on end; an alpha mask that the stylesheet colours
+  type-l.webp, type-d.webp
+          a strip of the same liquid, for the letters of the big titles to be filled with (background-clip:text): the part
+          of the pour with the most green in it by day, green and orange after dark
   grain.webp
           a tile of film grain (grey, clumped a little), laid over the page with soft light
 
@@ -223,7 +226,7 @@ def grain(n=256, seed=1):
     return np.repeat(np.clip(g, 0, 1)[..., None], 3, -1)
 
 if __name__ == '__main__':
-    what = sys.argv[3:] or ['objects', 'fields', 'liquid', 'words', 'grain']
+    what = sys.argv[3:] or ['objects', 'fields', 'liquid', 'type', 'words', 'grain']
     if 'objects' in what:
         for nm, size in (('heart', 900), ('chain', 1000), ('star', 860), ('thorns', 960)): pack_object(nm, size)
     if 'fields' in what:
@@ -239,6 +242,12 @@ if __name__ == '__main__':
             # upright, for phones: the middle of it, as tall as it is
             h, w = img.shape[:2]; pw = round(h * 0.56); x0 = (w - pw) // 2
             save_webp(img[:, x0:x0 + pw], nm + '-p.webp', q=72)
+    if 'type' in what:
+        # the titles' fill: a strip of the liquid, 1200 x 330 of it, kept a little smaller (the stylesheet lays it at 1200 px
+        # wide; the letters are big and outlined, and it is a liquid: the softness doesn't show)
+        for dark, nm in ((False, 'type-l'), (True, 'type-d')):
+            img = liquid(dark)
+            save_webp(img[180:510, 60:1260], nm + '.webp', q=70, size=(960, 264))
     if 'words' in what:
         # (the raw words are rendered by tools/acid/words.mjs into the renders folder)
         for k, nm in enumerate(('msc', 'games', 'calendar', 'free', 'revision', 'resources', 'themes', 'notes', 'finder', 'mahjong')):

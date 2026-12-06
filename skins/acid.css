@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════
-   ACID GRAPHICS — the rave flyer come back as a screen: the late 2010s'
+   ACID GRAPHIX — the rave flyer come back as a screen: the late 2010s'
    revival of acid house printwork, made with 3D software. Liquid metal,
    thorns and chains, colour smeared as if dragged across a scanner,
    heavy grain, and wide grotesque capitals. Psychedelia with a straight
@@ -35,9 +35,16 @@
      stickers; acid green marks what's chosen and what's on now. The line
      drawings are made by tools/acid/shapes.py.
    - Grain over the ground and, softly, over the paper.
-   - With Animation on, the field flows and the object moves, slowly and
-     only a little (fx/acid.js; the animation block at the end); with it
-     off, all of it stands still. Changing page, the page only fades.
+   - Round 3 made it louder (the "louder" section): much bigger titles
+     filled with the liquid, the head on an acid slab with a starburst
+     seal, 2 px outlines, tilted stickers, tiles that lift off a slab.
+   - With Animation on (fx/acid.js; the animation block at the end) the
+     field flows and glitters, the timetable's liquid swirls, the object
+     moves (the heart beats and floats, the chain swings, the star turns
+     and bobs, the vine twists about its own stem), the name in the left
+     margin dribbles, and the two things in the margins lean a few pixels
+     toward the mouse. All of it slow. With Animation off, all of it
+     stands still. Changing page, the page only fades.
    ══════════════════════════════════════════════════════════════════ */
 :root[data-skin="acid"]{
   --ac-ink:#0e0b14; --ac-paper:#f8f6fd; --ac-lilac:#c4b3f7; --ac-acid:#c3f53c;
@@ -104,7 +111,7 @@
   --ac-w:clamp(200px,min(40vh,calc(var(--ac-m) * .8 + 60px)),440px);--ac-ar:1.367;--ac-t:max(16px,calc(40vh - var(--ac-w) * .78))}
 /* the vine lies low */
 :root[data-skin="acid"]:is([data-pg="revision"],[data-pg="notes"],[data-pg="resources"],[data-pg="finder"]){
-  --ac-w:clamp(240px,min(54vh,calc(var(--ac-m) + 120px)),620px);--ac-ar:.949;--ac-t:calc(62vh - var(--ac-w) * .5)}
+  --ac-w:clamp(240px,min(54vh,calc(var(--ac-m) + 120px)),620px);--ac-ar:.928;--ac-t:calc(62vh - var(--ac-w) * .5)}
 /* narrower than 1200 px the page covers the margins (a small laptop, a tablet, a phone): the heart, the star and the vine
    would only show as a cut-off edge behind the sheets, so they stay out; the chain still hangs into the top right corner,
    where the gutter shows its links. The page's layout is left as it is. */
@@ -154,6 +161,9 @@ html.zen[data-skin="acid"] body{background:transparent}
   font-family:var(--font-ui);font-stretch:62%;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
 [data-skin="acid"] :is(.qtile .tname,.tdname,.nowcard .subj,.lesson .s,.gamecard h3,.tile h3){font-stretch:112%;font-weight:700;letter-spacing:-.005em}
 [data-skin="acid"] .nowcard .subj{text-transform:uppercase;font-weight:800;font-stretch:125%}
+/* the timetable's two status cards are about 120 px wide on a phone: at 125% a long word ("ENGINEERING") did not fit one line and the title
+   lost words to the two-line clamp ("ENJOY THE…"); narrower letters there, and a third line if it is needed */
+@media (max-width:600px){ [data-skin="acid"][data-pg="timetable"] .nowcard .subj{font-stretch:88%;-webkit-line-clamp:3} }
 /* the site's name: a sticker */
 [data-skin="acid"] :is(.eyebrow,.sitename){display:inline-block;width:fit-content;padding:3px 10px 2px;border-radius:999px;background:var(--ac-acid);color:var(--ac-ink);
   font-size:.6875rem;letter-spacing:.14em;margin-bottom:8px}
@@ -189,16 +199,17 @@ html.zen[data-skin="acid"] body{background:transparent}
    (Round 2, 5 December: corners stay round. Cut corners belong to Cyberpunk and Vectorheart.) */
 /* shapes:begin (written by tools/acid/shapes.py; edit that, not this) */
 :root[data-skin="acid"]{
-  --ac-drips:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='40' viewBox='0 0 300 40'><path d='M30.80 4.75C33.33 4.75 35.40 6.82 35.40 9.35C35.40 7.63 36.41 8.25 36.41 11.66C36.41 14.14 33.80 14.14 33.80 17.55A6.20 6.20 0 0 0 46.20 17.55C46.20 14.14 43.59 14.14 43.59 11.66C43.59 8.25 44.60 7.63 44.60 9.35C44.60 6.82 46.67 4.75 49.20 4.75L49.20 3.55L30.80 3.55ZM107.00 4.75C109.53 4.75 111.60 6.82 111.60 9.35C111.60 14.95 113.01 15.75 113.01 20.15C113.01 23.35 110.00 23.35 110.00 27.75A8.00 8.00 0 0 0 126.00 27.75C126.00 23.35 122.99 23.35 122.99 20.15C122.99 15.75 124.40 14.95 124.40 9.35C124.40 6.82 126.47 4.75 129.00 4.75L129.00 3.55L107.00 3.55ZM178.00 4.75C180.53 4.75 182.60 6.82 182.60 9.35C182.60 4.27 183.35 4.75 183.35 7.39C183.35 9.31 181.20 9.31 181.20 11.95A4.80 4.80 0 0 0 190.80 11.95C190.80 9.31 188.65 9.31 188.65 7.39C188.65 4.75 189.40 4.27 189.40 9.35C189.40 6.82 191.47 4.75 194.00 4.75L194.00 3.55L178.00 3.55ZM236.60 4.75C239.13 4.75 241.20 6.82 241.20 9.35C241.20 11.11 242.26 11.75 242.26 15.27C242.26 17.83 239.60 17.83 239.60 21.35A6.40 6.40 0 0 0 252.40 21.35C252.40 17.83 249.74 17.83 249.74 15.27C249.74 11.75 250.80 11.11 250.80 9.35C250.80 6.82 252.87 4.75 255.40 4.75L255.40 3.55L236.60 3.55Z' fill='%23f6f4fe'/><path d='M30.80 4.75C33.33 4.75 35.40 6.82 35.40 9.35C35.40 7.63 36.41 8.25 36.41 11.66C36.41 14.14 33.80 14.14 33.80 17.55A6.20 6.20 0 0 0 46.20 17.55C46.20 14.14 43.59 14.14 43.59 11.66C43.59 8.25 44.60 7.63 44.60 9.35C44.60 6.82 46.67 4.75 49.20 4.75M107.00 4.75C109.53 4.75 111.60 6.82 111.60 9.35C111.60 14.95 113.01 15.75 113.01 20.15C113.01 23.35 110.00 23.35 110.00 27.75A8.00 8.00 0 0 0 126.00 27.75C126.00 23.35 122.99 23.35 122.99 20.15C122.99 15.75 124.40 14.95 124.40 9.35C124.40 6.82 126.47 4.75 129.00 4.75M178.00 4.75C180.53 4.75 182.60 6.82 182.60 9.35C182.60 4.27 183.35 4.75 183.35 7.39C183.35 9.31 181.20 9.31 181.20 11.95A4.80 4.80 0 0 0 190.80 11.95C190.80 9.31 188.65 9.31 188.65 7.39C188.65 4.75 189.40 4.27 189.40 9.35C189.40 6.82 191.47 4.75 194.00 4.75M236.60 4.75C239.13 4.75 241.20 6.82 241.20 9.35C241.20 11.11 242.26 11.75 242.26 15.27C242.26 17.83 239.60 17.83 239.60 21.35A6.40 6.40 0 0 0 252.40 21.35C252.40 17.83 249.74 17.83 249.74 15.27C249.74 11.75 250.80 11.11 250.80 9.35C250.80 6.82 252.87 4.75 255.40 4.75' fill='none' stroke='%230e0b14' stroke-width='1.5'/></svg>");
+  --ac-drips:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='40' viewBox='0 0 300 40'><path d='M30.80 5.00C33.33 5.00 35.40 7.07 35.40 9.60C35.40 7.88 36.41 8.50 36.41 11.91C36.41 14.39 33.80 14.39 33.80 17.80A6.20 6.20 0 0 0 46.20 17.80C46.20 14.39 43.59 14.39 43.59 11.91C43.59 8.50 44.60 7.88 44.60 9.60C44.60 7.07 46.67 5.00 49.20 5.00L49.20 3.80L30.80 3.80ZM107.00 5.00C109.53 5.00 111.60 7.07 111.60 9.60C111.60 15.20 113.01 16.00 113.01 20.40C113.01 23.60 110.00 23.60 110.00 28.00A8.00 8.00 0 0 0 126.00 28.00C126.00 23.60 122.99 23.60 122.99 20.40C122.99 16.00 124.40 15.20 124.40 9.60C124.40 7.07 126.47 5.00 129.00 5.00L129.00 3.80L107.00 3.80ZM178.00 5.00C180.53 5.00 182.60 7.07 182.60 9.60C182.60 4.52 183.35 5.00 183.35 7.64C183.35 9.56 181.20 9.56 181.20 12.20A4.80 4.80 0 0 0 190.80 12.20C190.80 9.56 188.65 9.56 188.65 7.64C188.65 5.00 189.40 4.52 189.40 9.60C189.40 7.07 191.47 5.00 194.00 5.00L194.00 3.80L178.00 3.80ZM236.60 5.00C239.13 5.00 241.20 7.07 241.20 9.60C241.20 11.36 242.26 12.00 242.26 15.52C242.26 18.08 239.60 18.08 239.60 21.60A6.40 6.40 0 0 0 252.40 21.60C252.40 18.08 249.74 18.08 249.74 15.52C249.74 12.00 250.80 11.36 250.80 9.60C250.80 7.07 252.87 5.00 255.40 5.00L255.40 3.80L236.60 3.80Z' fill='%23f6f4fe'/><path d='M30.80 5.00C33.33 5.00 35.40 7.07 35.40 9.60C35.40 7.88 36.41 8.50 36.41 11.91C36.41 14.39 33.80 14.39 33.80 17.80A6.20 6.20 0 0 0 46.20 17.80C46.20 14.39 43.59 14.39 43.59 11.91C43.59 8.50 44.60 7.88 44.60 9.60C44.60 7.07 46.67 5.00 49.20 5.00M107.00 5.00C109.53 5.00 111.60 7.07 111.60 9.60C111.60 15.20 113.01 16.00 113.01 20.40C113.01 23.60 110.00 23.60 110.00 28.00A8.00 8.00 0 0 0 126.00 28.00C126.00 23.60 122.99 23.60 122.99 20.40C122.99 16.00 124.40 15.20 124.40 9.60C124.40 7.07 126.47 5.00 129.00 5.00M178.00 5.00C180.53 5.00 182.60 7.07 182.60 9.60C182.60 4.52 183.35 5.00 183.35 7.64C183.35 9.56 181.20 9.56 181.20 12.20A4.80 4.80 0 0 0 190.80 12.20C190.80 9.56 188.65 9.56 188.65 7.64C188.65 5.00 189.40 4.52 189.40 9.60C189.40 7.07 191.47 5.00 194.00 5.00M236.60 5.00C239.13 5.00 241.20 7.07 241.20 9.60C241.20 11.36 242.26 12.00 242.26 15.52C242.26 18.08 239.60 18.08 239.60 21.60A6.40 6.40 0 0 0 252.40 21.60C252.40 18.08 249.74 18.08 249.74 15.52C249.74 12.00 250.80 11.36 250.80 9.60C250.80 7.07 252.87 5.00 255.40 5.00' fill='none' stroke='%230e0b14' stroke-width='2'/></svg>");
   --ac-arrow:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='11' viewBox='0 0 12 11'><path d='M1 1L11.5 5.5L1 10Z' fill='%230e0b14'/></svg>");
   --ac-plusi:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 11 11'><path d='M5 0h1v11H5zM0 5h11v1H0z' fill='%230e0b14'/></svg>")}
 :root[data-skin="acid"][data-mode="dark"]{
-  --ac-drips:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='40' viewBox='0 0 300 40'><path d='M30.80 4.75C33.33 4.75 35.40 6.82 35.40 9.35C35.40 7.63 36.41 8.25 36.41 11.66C36.41 14.14 33.80 14.14 33.80 17.55A6.20 6.20 0 0 0 46.20 17.55C46.20 14.14 43.59 14.14 43.59 11.66C43.59 8.25 44.60 7.63 44.60 9.35C44.60 6.82 46.67 4.75 49.20 4.75L49.20 3.55L30.80 3.55ZM107.00 4.75C109.53 4.75 111.60 6.82 111.60 9.35C111.60 14.95 113.01 15.75 113.01 20.15C113.01 23.35 110.00 23.35 110.00 27.75A8.00 8.00 0 0 0 126.00 27.75C126.00 23.35 122.99 23.35 122.99 20.15C122.99 15.75 124.40 14.95 124.40 9.35C124.40 6.82 126.47 4.75 129.00 4.75L129.00 3.55L107.00 3.55ZM178.00 4.75C180.53 4.75 182.60 6.82 182.60 9.35C182.60 4.27 183.35 4.75 183.35 7.39C183.35 9.31 181.20 9.31 181.20 11.95A4.80 4.80 0 0 0 190.80 11.95C190.80 9.31 188.65 9.31 188.65 7.39C188.65 4.75 189.40 4.27 189.40 9.35C189.40 6.82 191.47 4.75 194.00 4.75L194.00 3.55L178.00 3.55ZM236.60 4.75C239.13 4.75 241.20 6.82 241.20 9.35C241.20 11.11 242.26 11.75 242.26 15.27C242.26 17.83 239.60 17.83 239.60 21.35A6.40 6.40 0 0 0 252.40 21.35C252.40 17.83 249.74 17.83 249.74 15.27C249.74 11.75 250.80 11.11 250.80 9.35C250.80 6.82 252.87 4.75 255.40 4.75L255.40 3.55L236.60 3.55Z' fill='%23110f17'/><path d='M30.80 4.75C33.33 4.75 35.40 6.82 35.40 9.35C35.40 7.63 36.41 8.25 36.41 11.66C36.41 14.14 33.80 14.14 33.80 17.55A6.20 6.20 0 0 0 46.20 17.55C46.20 14.14 43.59 14.14 43.59 11.66C43.59 8.25 44.60 7.63 44.60 9.35C44.60 6.82 46.67 4.75 49.20 4.75M107.00 4.75C109.53 4.75 111.60 6.82 111.60 9.35C111.60 14.95 113.01 15.75 113.01 20.15C113.01 23.35 110.00 23.35 110.00 27.75A8.00 8.00 0 0 0 126.00 27.75C126.00 23.35 122.99 23.35 122.99 20.15C122.99 15.75 124.40 14.95 124.40 9.35C124.40 6.82 126.47 4.75 129.00 4.75M178.00 4.75C180.53 4.75 182.60 6.82 182.60 9.35C182.60 4.27 183.35 4.75 183.35 7.39C183.35 9.31 181.20 9.31 181.20 11.95A4.80 4.80 0 0 0 190.80 11.95C190.80 9.31 188.65 9.31 188.65 7.39C188.65 4.75 189.40 4.27 189.40 9.35C189.40 6.82 191.47 4.75 194.00 4.75M236.60 4.75C239.13 4.75 241.20 6.82 241.20 9.35C241.20 11.11 242.26 11.75 242.26 15.27C242.26 17.83 239.60 17.83 239.60 21.35A6.40 6.40 0 0 0 252.40 21.35C252.40 17.83 249.74 17.83 249.74 15.27C249.74 11.75 250.80 11.11 250.80 9.35C250.80 6.82 252.87 4.75 255.40 4.75' fill='none' stroke='%23a898de' stroke-width='1.5'/></svg>");
+  --ac-drips:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='40' viewBox='0 0 300 40'><path d='M30.80 5.00C33.33 5.00 35.40 7.07 35.40 9.60C35.40 7.88 36.41 8.50 36.41 11.91C36.41 14.39 33.80 14.39 33.80 17.80A6.20 6.20 0 0 0 46.20 17.80C46.20 14.39 43.59 14.39 43.59 11.91C43.59 8.50 44.60 7.88 44.60 9.60C44.60 7.07 46.67 5.00 49.20 5.00L49.20 3.80L30.80 3.80ZM107.00 5.00C109.53 5.00 111.60 7.07 111.60 9.60C111.60 15.20 113.01 16.00 113.01 20.40C113.01 23.60 110.00 23.60 110.00 28.00A8.00 8.00 0 0 0 126.00 28.00C126.00 23.60 122.99 23.60 122.99 20.40C122.99 16.00 124.40 15.20 124.40 9.60C124.40 7.07 126.47 5.00 129.00 5.00L129.00 3.80L107.00 3.80ZM178.00 5.00C180.53 5.00 182.60 7.07 182.60 9.60C182.60 4.52 183.35 5.00 183.35 7.64C183.35 9.56 181.20 9.56 181.20 12.20A4.80 4.80 0 0 0 190.80 12.20C190.80 9.56 188.65 9.56 188.65 7.64C188.65 5.00 189.40 4.52 189.40 9.60C189.40 7.07 191.47 5.00 194.00 5.00L194.00 3.80L178.00 3.80ZM236.60 5.00C239.13 5.00 241.20 7.07 241.20 9.60C241.20 11.36 242.26 12.00 242.26 15.52C242.26 18.08 239.60 18.08 239.60 21.60A6.40 6.40 0 0 0 252.40 21.60C252.40 18.08 249.74 18.08 249.74 15.52C249.74 12.00 250.80 11.36 250.80 9.60C250.80 7.07 252.87 5.00 255.40 5.00L255.40 3.80L236.60 3.80Z' fill='%23110f17'/><path d='M30.80 5.00C33.33 5.00 35.40 7.07 35.40 9.60C35.40 7.88 36.41 8.50 36.41 11.91C36.41 14.39 33.80 14.39 33.80 17.80A6.20 6.20 0 0 0 46.20 17.80C46.20 14.39 43.59 14.39 43.59 11.91C43.59 8.50 44.60 7.88 44.60 9.60C44.60 7.07 46.67 5.00 49.20 5.00M107.00 5.00C109.53 5.00 111.60 7.07 111.60 9.60C111.60 15.20 113.01 16.00 113.01 20.40C113.01 23.60 110.00 23.60 110.00 28.00A8.00 8.00 0 0 0 126.00 28.00C126.00 23.60 122.99 23.60 122.99 20.40C122.99 16.00 124.40 15.20 124.40 9.60C124.40 7.07 126.47 5.00 129.00 5.00M178.00 5.00C180.53 5.00 182.60 7.07 182.60 9.60C182.60 4.52 183.35 5.00 183.35 7.64C183.35 9.56 181.20 9.56 181.20 12.20A4.80 4.80 0 0 0 190.80 12.20C190.80 9.56 188.65 9.56 188.65 7.64C188.65 5.00 189.40 4.52 189.40 9.60C189.40 7.07 191.47 5.00 194.00 5.00M236.60 5.00C239.13 5.00 241.20 7.07 241.20 9.60C241.20 11.36 242.26 12.00 242.26 15.52C242.26 18.08 239.60 18.08 239.60 21.60A6.40 6.40 0 0 0 252.40 21.60C252.40 18.08 249.74 18.08 249.74 15.52C249.74 12.00 250.80 11.36 250.80 9.60C250.80 7.07 252.87 5.00 255.40 5.00' fill='none' stroke='%23a898de' stroke-width='2'/></svg>");
   --ac-arrow:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='11' viewBox='0 0 12 11'><path d='M1 1L11.5 5.5L1 10Z' fill='%23c3f53c'/></svg>");
   --ac-plusi:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 11 11'><path d='M5 0h1v11H5zM0 5h11v1H0z' fill='%23c4b3f7'/></svg>")}
 :root[data-skin="acid"]{
   --ac-floor:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='120' viewBox='0 0 240 120'><defs><linearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='0' x2='240' y2='0'><stop offset='0' stop-opacity='0'/><stop offset='.62' stop-opacity='1'/></linearGradient></defs><path d='M37.26 0L-156.00 120M49.79 0L-122.00 120M62.32 0L-88.00 120M74.84 0L-54.00 120M87.37 0L-20.00 120M99.89 0L14.00 120M112.42 0L48.00 120M124.95 0L82.00 120M137.47 0L116.00 120M150.00 0L150.00 120M162.53 0L184.00 120M175.05 0L218.00 120M187.58 0L252.00 120M200.11 0L286.00 120M212.63 0L320.00 120M225.16 0L354.00 120M237.68 0L388.00 120M250.21 0L422.00 120M262.74 0L456.00 120M275.26 0L490.00 120M287.79 0L524.00 120M300.32 0L558.00 120M312.84 0L592.00 120M325.37 0L626.00 120M337.89 0L660.00 120M0 2.31H240M0 8.62H240M0 18.61H240M0 32.15H240M0 49.13H240M0 69.47H240M0 93.11H240M0 120.00H240' fill='none' stroke='url(%23g)' stroke-width='1'/></svg>");
   --ac-barcode:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='132' height='24' viewBox='0 0 132 24'><path d='M0 0h1v24h-1zM3 0h3v19h-3zM9 0h1v24h-1zM11 0h2v24h-2zM14 0h2v24h-2zM17 0h1v24h-1zM19 0h4v24h-4zM24 0h3v24h-3zM28 0h2v24h-2zM31 0h1v19h-1zM33 0h1v24h-1zM37 0h1v24h-1zM41 0h4v24h-4zM46 0h2v24h-2zM49 0h1v19h-1zM51 0h2v19h-2zM54 0h2v24h-2zM58 0h4v24h-4zM65 0h2v24h-2zM68 0h4v24h-4zM73 0h1v24h-1zM77 0h2v24h-2zM81 0h1v24h-1zM83 0h1v24h-1zM85 0h4v24h-4zM91 0h2v19h-2zM94 0h4v24h-4zM100 0h1v24h-1zM104 0h2v24h-2zM108 0h1v24h-1zM111 0h2v24h-2zM114 0h1v24h-1zM117 0h3v24h-3zM122 0h1v24h-1zM125 0h1v24h-1z'/></svg>");
+  --ac-seal:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'><path d='M32.00 2.00L36.78 7.97L43.48 4.28L45.61 11.63L53.21 10.79L52.37 18.39L59.72 20.52L56.03 27.22L62.00 32.00L56.03 36.78L59.72 43.48L52.37 45.61L53.21 53.21L45.61 52.37L43.48 59.72L36.78 56.03L32.00 62.00L27.22 56.03L20.52 59.72L18.39 52.37L10.79 53.21L11.63 45.61L4.28 43.48L7.97 36.78L2.00 32.00L7.97 27.22L4.28 20.52L11.63 18.39L10.79 10.79L18.39 11.63L20.52 4.28L27.22 7.97Z' fill='%23c3f53c' stroke='%230e0b14' stroke-width='1.8' stroke-linejoin='round'/><path transform='translate(21.50 21.50) scale(1.05)' d='M10 0C10.6 6.4 13.6 9.4 20 10C13.6 10.6 10.6 13.6 10 20C9.4 13.6 6.4 10.6 0 10C6.4 9.4 9.4 6.4 10 0Z' fill='%230e0b14'/></svg>");
   --ac-arrowrule:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='9' viewBox='0 0 18 9'><path d='M0 4h12v1H0z'/><path d='M10 .5L17.5 4.5L10 8.5Z'/></svg>")}
 /* shapes:end */
 :root[data-skin="acid"]{--ac-edge2:var(--ac-ink);--ac-echo:rgba(14,11,20,.5);--ac-rL:20px;--ac-rS:14px}
@@ -208,7 +219,7 @@ html.zen[data-skin="acid"] body{background:transparent}
 :root[data-skin="acid"]:is([data-pg="calendar"],[data-pg="free"],[data-pg="finder"],[data-pg="resources"],[data-pg="notes"],[data-pg="mahjong"]) .wrap,
 [data-skin="acid"] :is(.qtile,.tday,.gamecard,.tile,.tfcard,.lbbcard,.fpanel,.fpost,.card){
   background-color:var(--panel);background-image:url(../images/acid/grain.webp);background-size:256px 256px;background-blend-mode:soft-light;
-  -webkit-backdrop-filter:none;backdrop-filter:none;border:1.5px solid var(--ac-edge2);border-radius:var(--ac-rS);box-shadow:none}
+  -webkit-backdrop-filter:none;backdrop-filter:none;border:2px solid var(--ac-edge2);border-radius:var(--ac-rS);box-shadow:none}
 :root[data-skin="acid"]:not([data-header="split"]) :is(.topbar,.hubbar,.pagehead),
 [data-skin="acid"] :is(.pcard,.forum,.game,.stage,.gamestage,dialog,.newsdlg,.gatecard),
 :root[data-skin="acid"]:is([data-pg="calendar"],[data-pg="free"],[data-pg="finder"],[data-pg="resources"],[data-pg="notes"],[data-pg="mahjong"]) .wrap{border-radius:var(--ac-rL)}
@@ -392,14 +403,90 @@ html[data-motion="reduced"][data-skin="acid"] :is(.qtile,.gamecard,.tile,.tday,.
 :root[data-skin="acid"]:not([data-mode="dark"]) .mjup{color:#1d7a37}
 [data-skin="acid"] .gamestage:not([hidden]){padding:16px 18px 20px}
 
+/* ── louder (round 3, 6 December: the owner wanted the interface "a bit more bombastic and fitting for the theme") ──
+   One step further in the flyer's own language, and all of it print:
+   - the titles are much bigger and are filled with the timetable's liquid (a strip of it, images/acid/type-l.webp and
+     type-d.webp from tools/acid/pack.py type, cut to the letters), outlined, and printed a second time off register
+     behind; where a browser can't cut a picture to letters they stay ink. A page's title takes the size its longest
+     word (RESOURCES, 9.3 em at this width) can have beside the buttons, so two words stand on two lines;
+   - the head of each page stands on an acid slab, with a starburst seal stuck on its corner;
+   - outlines are 2 px; names of things are bigger label bars with an acid edge; what's new is a tilted sticker;
+   - a tile pointed at lifts off an acid slab; buttons have a hard shadow and squash when pressed (the spring and the
+     squash only with Animation on).
+   Body text, the timetable's cells and the forms are as they were. Corners stay round. */
+:root[data-skin="acid"]{--ac-type:url(../images/acid/type-l.webp);--ac-tedge:var(--ac-ink);--ac-tslab:var(--ac-acid);--ac-hard:var(--ac-ink)}
+:root[data-skin="acid"][data-mode="dark"]{--ac-type:url(../images/acid/type-d.webp);--ac-tedge:#efe9ff;--ac-tslab:#5b30e0;--ac-hard:#6a52cf}
+/* titles */
+[data-skin="acid"] .pagehead h1{font-size:clamp(1.6rem,calc((100cqi - 13.5rem) / 9.9),4.5rem);font-weight:900;line-height:.94;text-wrap:balance}
+[data-skin="acid"] .hubid h1{font-size:clamp(1.25rem,3.6cqi,2.25rem)!important}
+/* (a narrow head, a phone: the size it had, which was set so RESOURCES and REVISION fit beside the buttons) */
+@container pagehead (max-width:34em){
+  [data-skin="acid"] .pagehead h1{font-size:clamp(1.2rem,6.4cqi,1.6rem);font-weight:800}
+}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  [data-skin="acid"] :is(.pagehead h1,.hubid h1,.brand h1){background:var(--ac-type) -170px 50%/720px auto;-webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;-webkit-text-stroke:.045em var(--ac-tedge);paint-order:stroke fill;
+    filter:drop-shadow(.05em .05em 0 var(--ac-tslab));padding:.04em .1em .1em .04em;margin:-.04em -.1em -.1em -.04em}
+  /* (a strip is 1200 px long as a big title has it, and a title starts 280 px along, where its bands are closest) */
+  [data-skin="acid"] .pagehead h1{background-position:-280px 46%;background-size:1200px auto}
+}
+/* High contrast (Accessibility): the titles plain, in the text's own colour */
+html[data-contrast="high"][data-skin="acid"] :is(.pagehead h1,.hubid h1,.brand h1){background:none;-webkit-text-fill-color:currentColor;-webkit-text-stroke:0;filter:none}
+/* the head: on an acid slab; the seal on its bottom left corner */
+:root[data-skin="acid"]:not([data-header="split"]) :is(.topbar,.hubbar,.pagehead){box-shadow:7px 7px 0 -2px var(--ac-acid),7px 7px 0 0 var(--ac-edge2)}
+:root[data-skin="acid"]:not([data-header="split"]) :is(.topbar,.hubbar,.pagehead)::before{content:"";position:absolute;z-index:2;left:-33px;bottom:-33px;width:58px;height:58px;
+  pointer-events:none;background:var(--ac-seal) center/contain no-repeat;transform:rotate(-14deg);filter:drop-shadow(2px 2.5px 0 var(--ac-hard))}
+:root[data-skin="acid"]:is([data-pg="calendar"],[data-pg="free"],[data-pg="finder"],[data-pg="resources"],[data-pg="notes"],[data-pg="mahjong"]):not([data-header="split"]) .pagehead{box-shadow:none;border-bottom-width:2px}
+/* (where the page fills the window the seal is smaller and further in, so the screen's edge doesn't cut it) */
+@media (max-width:1040px){
+  :root[data-skin="acid"]:not([data-header="split"]) :is(.topbar,.hubbar,.pagehead)::before{left:-12px;bottom:-26px;width:42px;height:42px}
+}
+@media (max-width:640px){
+  :root[data-skin="acid"]:not([data-header="split"]) :is(.topbar,.hubbar,.pagehead){box-shadow:5px 5px 0 -2px var(--ac-acid),5px 5px 0 0 var(--ac-edge2)}
+}
+/* names of things: bigger bars, an acid edge */
+[data-skin="acid"] :is(.sechd,.cathd,.tfh,.pchip,.forum .fhead h2){font-size:.8125rem;padding:.5em 1em .42em .75em;box-shadow:3px 3px 0 var(--ac-acid)}
+[data-skin="acid"] :is(.sechd,.cathd,.tfh,.pchip,.forum .fhead h2)::before{width:1.2em;height:1.2em}
+[data-skin="acid"] .tfsec:has(> .tfh:first-child){background-position:100% 8px,0 13px}
+[data-skin="acid"] :is(.eyebrow,.sitename){border:1.5px solid var(--ac-ink)}
+:root[data-skin="acid"]:not([data-header="split"]) :is(.hubid,.phtitle)>:is(.eyebrow,.sitename){box-shadow:2px 2px 0 var(--ac-ink),0 0 0 8px var(--panel)}
+/* what's new: a sticker, put on by hand */
+[data-skin="acid"] :is(.newpill,.gamecard .newbanner){border:1.5px solid var(--ac-ink);box-shadow:2px 2px 0 var(--ac-hard);rotate:-6deg;font-weight:800;font-size:.75rem;padding:2px 9px 1px}
+@media (max-width:560px){ [data-skin="acid"] :is(.tilepill,.tday .newpill){font-size:.5625rem;padding:0 5px} }
+/* Home's tiles: their names in the wide capitals, as the games' are */
+@media (min-width:561px){ [data-skin="acid"] .qtile .tname{text-transform:uppercase;font-stretch:125%;font-weight:800;letter-spacing:0} }
+/* pointed at: the tile lifts off an acid slab (in place of round 2's echo) */
+@media (hover:hover){
+  [data-skin="acid"] :is(.qtile,.gamecard,.tile:not(.soon),.tday,.tfcard,.lbbcard):hover{outline:0;transform:translate(-2px,-3px);
+    box-shadow:5px 6px 0 -2px var(--ac-acid),5px 6px 0 0 var(--ac-edge2)}
+}
+[data-skin="acid"] :is(.qtile,.gamecard,.tile,.tday,.tfcard,.lbbcard){transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease}
+html[data-motion="reduced"][data-skin="acid"] :is(.qtile,.gamecard,.tile,.tday,.tfcard,.lbbcard){transition:none}
+html[data-motion="reduced"][data-skin="acid"] :is(.qtile,.gamecard,.tile,.tday,.tfcard,.lbbcard):hover{transform:none}
+/* buttons: a hard shadow under each; pressed, it goes down onto it */
+:root[data-skin="acid"] :is(.btn,.arrowbtn,.arrowbtn2):not(.gateskip){box-shadow:2px 2px 0 var(--ac-hard)}
+:root[data-skin="acid"] :is(.btn,.arrowbtn,.arrowbtn2):not(.gateskip):active{box-shadow:0 0 0 var(--ac-hard)}
+/* with Animation on: the tile's lift springs a little, and a press squashes (wider and flatter, then back) */
+html[data-fx="on"][data-skin="acid"] :is(.qtile,.gamecard,.tile,.tday,.tfcard,.lbbcard){transition:transform .34s cubic-bezier(.3,1.7,.5,1),scale .3s cubic-bezier(.3,1.7,.5,1),box-shadow .2s ease,background-color .2s ease}
+html[data-fx="on"][data-skin="acid"] :is(.qtile,.gamecard,.tile:not(.soon),.tday,.tfcard,.lbbcard):active{scale:1.02 .95;transition-duration:.08s}
+html[data-fx="on"][data-skin="acid"] :is(.btn,.arrowbtn,.arrowbtn2):not(.gateskip){transition:transform .3s cubic-bezier(.3,1.8,.5,1),scale .3s cubic-bezier(.3,1.8,.5,1),box-shadow .1s,background .15s,color .15s}
+html[data-fx="on"][data-skin="acid"] :is(.btn,.arrowbtn,.arrowbtn2):not(.gateskip):active{transform:translate(2px,2px);scale:1.06 .88;transition-duration:.07s}
+/* the calendar's numerals: big */
+:root[data-skin="acid"][data-pg="calendar"] .dnum{font-size:1.0625rem;font-weight:800;font-stretch:125%;letter-spacing:-.02em;line-height:1}
+:root[data-skin="acid"][data-pg="calendar"] .day.today .dnum{font-size:1.75rem}
+@media (max-width:640px){
+  :root[data-skin="acid"][data-pg="calendar"] .dnum{font-size:.8125rem}
+  :root[data-skin="acid"][data-pg="calendar"] .day.today .dnum{font-size:1.0625rem}
+}
+
 /* ── changing page: the page fades out and back; the ground never moves (fx.js TR.acid) ── */
 html[data-skin="acid"].fx-out .wrap{opacity:0;transition:opacity .11s ease}
 html[data-skin="acid"].fx-enter .wrap{animation:acin .3s ease-out backwards}
 @keyframes acin{from{opacity:0}}
 
 /* ══ the animation block (fx/acid.js) ═══════════════════════════════════════════════════════════════════════════════════
-   With Animation on, fx/acid.js draws the field (on the timetable, the liquid) flowing slowly on fx.js's canvas, and the
-   page's chrome object moving on a canvas of its own, lined up on the still. Each canvas stays hidden (.ac-wait) until it
+   With Animation on, fx/acid.js draws the field (on the timetable, the liquid) flowing slowly on fx.js's canvas, the
+   page's chrome object moving on a canvas of its own, lined up on the still, and the name in the left margin on a third. Each canvas stays hidden (.ac-wait) until it
    shows the stylesheet's own picture, then takes over (the object's fades in over the still, the same picture, in .4 s);
    with Animation off, or until then, everything above stands as it is.
    - The field's canvas lies under the grain. The grain stays the stylesheet's: once the canvas shows (html.ac-live),
@@ -412,7 +499,11 @@ html[data-skin="acid"] .fx-bg.ac-wait{visibility:hidden}
 html.ac-live[data-skin="acid"] body::before{background:url(../images/acid/grain.webp) 0 0/256px 256px repeat,var(--ac-field) 50% 50%/0 0 no-repeat;
   background-blend-mode:normal;mix-blend-mode:soft-light}      /* (the field stays listed, at no size, so fx/acid.js can still read which it is) */
 html[data-skin="acid"] .ac-obj{position:fixed;z-index:-1;pointer-events:none;display:block;max-width:none;margin:0;
-  background:none;border:0;border-radius:0;box-shadow:none;image-rendering:auto;transition:opacity .4s ease}
+  background:none;border:0;border-radius:0;box-shadow:none;image-rendering:auto;transition:opacity .4s ease;will-change:transform}
 html[data-skin="acid"] .ac-obj.ac-wait{opacity:0}
 html.ac-objlive[data-skin="acid"] body::after{visibility:hidden}
+/* the name in the left margin, dribbling: a canvas where html::before is (the same mask, the same colour, and its drips),
+   which hides while it shows (html.ac-namelive). Both margin canvases are moved by fx/acid.js (the float; the lean toward
+   the mouse), never redrawn for it. */
+html.ac-namelive[data-skin="acid"]::before{visibility:hidden}
 html.zen[data-skin="acid"] .ac-obj,[data-skin="acid"][data-pg="hkmahjong"] .ac-obj{display:none}

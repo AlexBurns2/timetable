@@ -1,6 +1,7 @@
 # Dystopia Home poster: what failed, and how to make it work
 
-Written 6 December 2026, after two prototypes (README.md, rounds 2 and 3) failed independent blind reviews.
+Written 6 December 2026, after two prototypes (README.md, rounds 2 and 3) failed independent blind reviews. Updated the
+same day for rounds 4 and 5 on the new photo, and for two ChatGPT edits the owner made of it.
 
 ## What the first review found (round 2, the cheek plate)
 
@@ -71,6 +72,37 @@ Round 2 was too much (a slab) and round 3 too little (hairlines). This is the mi
 - **For print**, every gap must be at least two halftone dots wide. Keep folds, creases and scratches off the face, or
   the seams read as print damage.
 
+## Rounds 4 and 5 (the Unsplash photo)
+
+The photo changed to the owner's pick (see "The photo" at the end), cropped tight from the brows to the nose. The hardware
+changed with it:
+- an older faceplate on her left side;
+- a camera on a pivot where that eye was, in an opening with its panels hinged open (a camera, not an eye: an eye
+  looked too human);
+- newer panels spreading over the nose bridge and under her real eye, with protective film still on them;
+- a strip of steel where the brow was, and an inspection tag at the temple, half under her hair.
+
+Every part has to have a job (hinge, latch, lens ring, pivot, cable clamp). No greebling.
+
+**Round 4** (`layout4.py`, `parts4.py`, `comp4.py`) drew all of that flat, in 2D. The owner rejected it: the panelling
+didn't follow the contours of her face, and the socket was a perfect ellipse with no perspective.
+
+**Round 5** (`head5.py` to `comp5.py`, README's round 5) is Route 3 below, done in full. A head mesh is fitted to the
+photo's camera, the hardware is modelled on its surface, and it's rendered through the matched camera. No blind review
+was run, because the builder's own list and ours already agree.
+- **What works: the objects.** The cavity has real depth, the camera sits in perspective, and the yoke, gear and motor
+  read as a mechanism. Her real face is still the photograph, pixel for pixel.
+- **Seams read as ink outlines.** They're one weight and one black everywhere. Through the halftone they look like
+  cracked glass.
+- **The filmed panels look like matte paper tiles**, evenly lighter, with no fold highlight.
+- **The hatches have the wrong outlines.** The folded cheek hatch looks like a leaf, and the lid hatch's straight edge
+  turns the opening into a box window.
+- **No hair crosses the tag**, so its hidden half ends at a clean edge.
+
+The pattern across all four rounds: parts that are separate *objects* can be made to sit in the photo. Her *skin turned
+into panels* hasn't worked in any of them. The sizes above still apply; what's missing is a seam with a lit side, a
+shadow side and a width that changes.
+
 ## Route 2: painted by hand (the owner), in Krita, Photopea or GIMP
 
 The most dependable route, because every judgement about light is made by eye. It needs no drawing skill beyond steady
@@ -134,7 +166,7 @@ size and keep every step on its own layer.
 **Then hand it over.** Send us the flattened PNG at full size. poster.py does the print stage: one screen, one ink, the
 layout, the crop marks, the seal and the QR code.
 
-## Route 3: Blender with a matched camera
+## Route 3: Blender with a matched camera (tried, round 5: the camera works, the panels don't)
 
 For the owner if they'd rather model than paint. This is the film-VFX way and the most work, but every shadow comes out
 right.
@@ -149,10 +181,19 @@ right.
 
 We can do the camera match and render passes, so the owner only paints the edges. That's a hybrid of Routes 2 and 3.
 
-## Route 4: AI inpainting (not recommended)
+## Route 4: AI image generation (tried by the owner, 6 December)
 
-This would match the references most easily, but it breaks the site's rule that themes use real photos, not AI art.
-It's listed only so the choice is explicit.
+The owner gave ChatGPT the Unsplash photo with two prompts. Both results are far more seamless than rounds 2 to 5.
+- **Detailed prompt:** the better camera. It's a box with a main lens and two small optics on a yoke, a brow bevel that
+  works as a hood, and a punched tag. Its flaw is the protective film, which sits on bare skin and reads as tape.
+- **Concise prompt:** the better panel spread, over the nose bridge and as a seam under her real eye. Its flaws are
+  cheek panels that tessellate like a football, metal-toned panels where they should be skin-toned, and a stud by the
+  nostril.
+- Both are 1004 px wide. That holds at the page's 1360 px, because the halftone redraws its dots at output size.
+- The generator redraws the whole frame, her real eye included. The result is no longer the photograph.
+
+Using one on the site breaks the rule that themes use real photos, not AI art. The rule is the owner's, so the choice
+is theirs, and About would have to say so. If the rule stays, the two results are the target for Routes 2 and 3.
 
 ## The X-ray (dark mode)
 
@@ -165,9 +206,15 @@ The review's points, for whichever route makes it:
 - The cybernetic eye can come back here (as the owner suggested). Make it a dense white shape in the socket, with wires
   running back.
 
-## The low-angle photo
+## The photo
 
-The owner wants this framing if the technique works. The brief: a woman, head up, looking down at the camera, neutral,
+**Chosen (6 December):** the black-and-white low-angle portrait at
+https://unsplash.com/photos/womans-face-in-grayscale-d2kbYL6aHV8 (Unsplash License; logged in PHOTO-LOG.md). It's used as
+a tight, wide crop from the brows to the nose, with the mouth cut off. The owner's reasons: it keeps the low-angle gaze,
+and losing the mouth adds intimacy and detachment. The full low-angle face was dropped before that, as too uncomfortable
+to look at, or be seen looking at, every day.
+
+The earlier shortlist, kept for reference. The owner wanted this framing if the technique worked. The brief: a woman, head up, looking down at the camera, neutral,
 almost seductive, hair tucked behind the ear. None of the shortlist (nothing downloaded) is perfect:
 - **Moody portrait of a thoughtful young woman** (Pexels 29876934): best angle and gaze, camera low, eyes lowered to the
   lens. Her hands lift her hair, so the ears are mostly hidden.

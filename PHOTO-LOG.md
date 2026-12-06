@@ -286,9 +286,15 @@ with `python -I`. The photo is the one exception to "Commons only": the owner ch
 |---|---|---|---|---|---|
 | 2026-12-06 | Face closeup of a woman with her hand on her cheek, 2600 x 3900 (Pexels photo 18688854) | https://www.pexels.com/photo/face-closeup-of-woman-with-hand-on-a-cheek-18688854/ | Pexels licence (free use, no attribution required; credit anyway) | 1.0 MB | Light Home poster: a tight crop of eye, cheek and hand only; a rendered cheek plate added (tools/dystopia/comp.py), then printed in halftone (poster.py) |
 | 2026-12-06 | X-ray of a skull, in profile, ca. 1915 (Wellcome Collection, Wellcome Images V0030081) | https://commons.wikimedia.org/wiki/File:X-ray,_skull_Wellcome_V0030081.jpg | CC BY 4.0 | 2.9 MB | Dark Home poster: its orbit set behind the photo's eye, its crosshair lines painted out, denoised, with rendered parts added (tools/dystopia/xray.py) |
+| 2026-12-06 | Woman's face in grayscale, low angle, looking down at the camera, 3847 x 6000 (Unsplash photo d2kbYL6aHV8; the owner's pick for the Home image after the first two attempts failed review) | https://unsplash.com/photos/womans-face-in-grayscale-d2kbYL6aHV8 (file: images.unsplash.com/photo-1607654593829-75fa0406f0db) | Unsplash License (free use, no attribution required; credit anyway) | 4.3 MB | Home image, round 4: a tight crop from the eyebrows to the nose, with the cyberware added (not built yet) |
+| 2026-12-06 | Human Base Meshes bundle v1.4.1 (Blender Studio and community): head, skull and body base meshes as one .blend | https://www.blender.org/download/demo-files/ (file: download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip) | CC0 | ZIP, 50.6 MB | Not in any image itself: a head to fit to the photo's camera, so the rendered hardware sits on the face's real contours (round 5). Its skull may serve the X-ray later |
 
 - **Photographer:** the file's EXIF has no Artist field and the name was not recorded at download time; read it from the Pexels
   page before any release, and credit it in About.
+- **Unsplash photo:** the page credits Alexander Krivitskiy. Saved to `agentF/dl-unsplash/`, approved by the owner (6 December). A
+  second exception to "Commons only", like the Pexels photo above.
+- **Head mesh:** saved to `agentF/dl-basemesh/` and unpacked in its own folder, approved by the owner (6 December). Opened only in a
+  separate headless Blender with auto-run scripts off; its objects are appended by name.
 - **Backup radiograph:** File:X-Ray_Skull.jpg (Mnolf, CC BY-SA 3.0) was looked up through the Commons API (metadata only) and
   **not downloaded**; neither poster uses it, so nothing here is CC BY-SA.
 - **Typefaces:** Six Caps and Anton (both SIL Open Font License 1.1, Google Fonts), fetched from `fonts.gstatic.com` into the

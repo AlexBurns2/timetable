@@ -1,9 +1,9 @@
-"""Acid graphics (skins/acid.css, fx/acid.js): the chrome objects' moving frames, packed for the web; and their stills.
+"""Acid Graphix (skins/acid.css, fx/acid.js): the chrome objects' moving frames, packed for the web; and their stills.
 
   python tools/acid/anim.py <renders folder> <out folder: images/acid> [heart chain star thorns]
 
-The renders folder holds render.py's moving scenes (heart-beat/, chain-swing/, star-spin/, thorns-twirl/: numbered PNGs and a
-meta.json each). Final settings used: render.py at 1600 px and 400 samples; heart 8 frames, chain 15, star 90, thorns 36 (its defaults).
+The renders folder holds render.py's moving scenes (heart-beat/, chain-swing/, star-spin/, thorns-twist/: numbered PNGs and a
+meta.json each). Final settings used: render.py at 1600 px and 400 samples; heart 8 frames, chain 15, star 90, thorns 45 (its defaults).
 The stills come from here now, not from pack.py: run pack.py's objects again and they no longer match the frames' first.
 
 writes, for each object
@@ -19,9 +19,8 @@ writes, for each object
                                  px         the still's own width and height in pixels (its shape, as the page fits it)
                                  frames     [[offset, length, x, y, w, h], ...]: each frame's bytes (counted from the start of
                                             the file) and where it lies on the canvas
-                                 kind       beat | swing | spin | twirl, and each one's settings from meta.json (the swell
-                                            levels, or the angles); a twirl's centre (where the camera's axis meets the picture,
-                                            on the canvas) and radius (the furthest the vine reaches from it)
+                                 kind       beat | swing | spin | twist, and each one's settings from meta.json (the swell
+                                            levels, or the angles and the part of a turn they cover)
                       The frames are drawn at about the size the page shows the object at on a big screen (its widest box in
                       acid.css), so each is drawn about one to one there and smaller below.
 
@@ -40,7 +39,7 @@ OBJECTS = {
     'heart':  ('heart-beat',   900, 600, 0.018),
     'chain':  ('chain-swing', 1000, 651, 0.018),
     'star':   ('star-spin',    860, 601, 0.018),
-    'thorns': ('thorns-twirl', 960, 620, 0.018),
+    'thorns': ('thorns-twist', 960, 620, 0.018),
 }
 
 def load(p):
@@ -111,11 +110,6 @@ def pack(name):
             'kind': scene.split('-')[1]}
     for key in ('levels', 'angles', 'turn', 'swell', 'swing'):
         if key in meta: head[key] = meta[key]
-    if 'centre' in meta:
-        c = [meta['centre'][0] * W0 / meta['size'] - cx0, meta['centre'][1] * H0 / meta['size'] - cy0]
-        head['centre'] = [round(v, 3) for v in c]
-        ys, xs = np.where(joint[cy0:cy1, cx0:cx1] > 0.004)
-        head['radius'] = round(float(np.sqrt(((xs - c[0]) ** 2 + (ys - c[1]) ** 2).max())) + 2, 1)
     # the offsets depend on the header's length, which depends on the offsets: go round until they agree
     head['frames'] = [[0, 0, *b] for b in boxes]
     for _ in range(8):
