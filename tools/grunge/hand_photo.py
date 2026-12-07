@@ -1,4 +1,4 @@
-"""Cybergrunge: the Notes plate. A photograph of a hand writing in pencil, with its two front digits (the one hooked
+"""Cybergrunge: Revision's plate (the slab; it moves on when a better picture for Revision comes). A photograph of a hand writing in pencil, with its two front digits (the one hooked
 over the pencil and the long one under it, which a viewer reads as the pointer and the thumb) taken out and the
 mechanical hand's index and thumb (tools/grunge/hand.py, pose 'photo') set in their place. Everything else stays the
 photograph: the pencil, the curled finger with its ring, the back of the hand, the paper.
@@ -14,9 +14,11 @@ thumb from its own side:
   HAND_CAM=x HAND_CAMX="-100,12,760,62,6,30,160" HAND_ONLY=thumb HAND_WORLD=0.5 HAND_TOP=110 \
     blender -b --factory-startup -P tools/grunge/hand.py -- <thumb render> 96 60 render photo
 
-Writes hand-notes.png (grey, 16-bit: the plate's source, mirrored so the hand comes in from the right and the point
-writes towards the page's name) and, with --check, hand-notes-check.jpg (the outlines over the photo).
-Then: py -I tools/grunge/plate.py <out>/hand-notes.png notes --lift
+Writes hand-plate.png (grey, 16-bit: the plate's source, mirrored so the hand comes in from the right and the point
+writes towards the page's name, on the plate's left) and, with --check, hand-plate-check.jpg (the outlines over the photo).
+Then (the slab, and a closer cut of the hand for a phone's band, renamed to revision-s.webp):
+  py -I tools/grunge/plate.py <out>/hand-plate.png revision 0,0,3369,1300
+  py -I tools/grunge/plate.py <out>/hand-plate.png revision-hand 1600,300,3369,1100 --sizes 800:3.3,400:2.6
 """
 import sys, os
 import numpy as np
@@ -40,7 +42,7 @@ TIPCONE = [(745, 442), (770, 470), (862, 572), (850, 576), (742, 486), (720, 452
 FIT = {'index': (((885, 175), (225, -137)), ((1110, 760), (690, 328))),     # (its knuckle is above the picture)
        'thumb': (((225, 510), (-18, 339)), ((1045, 578), (672, 405)))}      # (its root is beyond the picture's edge)
 PINCH = (680, 370)                   # where the light is: the two mechanical tips on the pencil
-BURN, GAMMA, PAPER_BURN = 0.62, 1.35, 0.42            # how far the paper is burnt down at the band's far end; the print's mid-tones darkened
+BURN, GAMMA, PAPER_BURN = 0.36, 1.35, 0.42            # how far the paper is burnt down at the band's far end; the print's mid-tones darkened
 EXTEND = 0.20                        # paper added on the side away from the hand, as a share of the photo's width
 
 
@@ -171,7 +173,7 @@ def main():
         c = Image.fromarray((np.clip(out_img, 0, 1) * 255).astype(np.uint8)).convert('RGB'); d = ImageDraw.Draw(c)
         for pts, col in ((IDX, (255, 0, 0)), (THB, (0, 160, 255)), (RING, (0, 200, 0)), (BACK, (200, 0, 200)), (TIPCONE, (255, 160, 0))):
             d.line([(x * k, y * k) for x, y in pts + pts[:1]], fill=col, width=3)
-        c.thumbnail((1400, 1400)); c.save(os.path.join(out, 'hand-notes-check.jpg'), quality=85)
+        c.thumbnail((1400, 1400)); c.save(os.path.join(out, 'hand-plate-check.jpg'), quality=85)
 
     # more paper beyond the point (the same paper: its far column's light, with the photo's grain), then mirror
     ext = int(WORK_W * EXTEND)
@@ -192,7 +194,7 @@ def main():
     soft = np.clip(gblur(hand, 22.0) * 1.6, 0, 1)                  # and the paper burnt down round the hand, so the silver stands off it
     full = full * (1 - PAPER_BURN * (1 - soft))
     full = full ** GAMMA
-    Image.fromarray((np.clip(full, 0, 1) * 65535).astype(np.uint16)).save(os.path.join(out, 'hand-notes.png'))
+    Image.fromarray((np.clip(full, 0, 1) * 65535).astype(np.uint16)).save(os.path.join(out, 'hand-plate.png'))
     print('written', full.shape[1], 'x', full.shape[0], 'to', out)
 
 

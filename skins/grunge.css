@@ -160,12 +160,24 @@
 [data-skin="grunge"][data-pg="tas"]{--gr-on:"";--gr-n:"12";--gr-name:"TAS";--gr-ar:.7380;--gr-word:url("/images/grunge/w-tas.svg")}
 /* the timetable's band is slimmer: Now and the top of the week stay on the first screen */
 [data-skin="grunge"][data-pg="timetable"]{--gr-H:clamp(96px,14vh,150px);--gr-gap:14px}
-/* Notes' plate: the hand writing in pencil, its thumb and its pointer the mechanical hand's (tools/grunge/hand_photo.py).
-   A phone's band gets a closer cut of the hand. */
-[data-skin="grunge"][data-pg="notes"]{--gr-plate:url("/images/grunge/notes.webp");--gr-plate-pos:50% 41%}
-@media (max-width:699px){ [data-skin="grunge"][data-pg="notes"]{--gr-plate:url("/images/grunge/notes-s.webp");--gr-plate-pos:50% 34%} }
+/* Revision's plate: the hand writing in pencil, its thumb and its pointer the mechanical hand's (tools/grunge/hand_photo.py).
+   A phone's band gets a closer cut of the hand. (Here until a better picture for Revision comes; then it moves on.) */
+[data-skin="grunge"][data-pg="revision"]{--gr-plate:url("/images/grunge/revision.webp");--gr-plate-pos:50% 52%}
+@media (max-width:699px){ [data-skin="grunge"][data-pg="revision"]{--gr-plate:url("/images/grunge/revision-s.webp");--gr-plate-pos:50% 34%} }
 /* and with a game open the band is a strip, so the game has the window */
 [data-skin="grunge"]:is([data-pg="games"],[data-pg="revision"]):has(#gamestage:not([hidden])){--gr-H:clamp(58px,9vh,80px);--gr-t:12px;--gr-g:7px;--gr-gap:10px;--gr-R:14px}
+/* Revision is a slab (700px and wider, no game open): no cut, one plate across the sheet and tall, the picture given the
+   room; the name printed over its foot in the sheet's ink, the plate's edge trimming the letters' feet. Everything that
+   follows the band's height (the page under it, the sheet's slug) follows the slab's. The chip stays at the top right. */
+@media (min-width:700px){
+  [data-skin="grunge"][data-pg="revision"]:not(:has(#gamestage:not([hidden]))){--gr-H:clamp(220px,42vh,460px);--gr-gap:22px;
+    --gr-st:clamp(110px,calc(var(--gr-H) * .5),230px);--gr-plate-pos:50% 43%}
+  [data-skin="grunge"][data-pg="revision"]:not(.embedded,.beta,.zen,:has(#gamestage:not([hidden]))) body::before{-webkit-mask:none;mask:none;
+    background:var(--gr-plus-p) calc(100% - 16px) calc(100% - 16px)/13px 13px no-repeat,var(--gr-plate) var(--gr-plate-pos)/cover no-repeat,
+      var(--gr-dots),linear-gradient(var(--bg),var(--bg))}
+  [data-skin="grunge"][data-pg="revision"]:not(.embedded,.beta,.zen,:has(#gamestage:not([hidden]))) .wrap::before{
+    top:calc(var(--gr-top) + var(--gr-H) - var(--gr-st) * .92);width:calc(var(--gr-st) * var(--gr-ar));height:var(--gr-st);clip-path:inset(0 0 8% 0)}
+}
 
 /* ── the wall and the sheet. Not in Zen (the page is see-through there), nor in a page shown inside another (a game in a
       frame), which is on its parent's sheet already. The wall is html's own background, fixed to the window; the sheet is

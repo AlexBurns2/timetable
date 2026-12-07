@@ -7161,4 +7161,30 @@ thumb mechanical".
 - The pencil's point is below the band at most sizes (the band is about 7.6 : 1); the grip is what shows.
 - Home's rework (less empty space, more meaningless print detail, a better place for the eye) is not started.
 
-- Next free stamp: `20261127w` / v154.
+- Next free stamp: `20261127w` / v154 (used by 8.242).
+
+## 8.242 Cybergrunge: the hand moves to Revision, as a slab (version `20261127w`, `CACHE_VERSION` v154)
+
+The owner: "There is no notes page anymore remember? Also use the new layouts you made for the other pages so this new
+image is given a lot of space since it is quite tall and wide. Maybe games page or revision page and it can be moved down
+when a better replacement arrives."
+
+**What changed**
+- The hand is Revision's plate now: `images/grunge/revision.webp` (1400 x 540, 250 KB: more of the picture's height, the
+  whole mechanical index down to the pencil's point) and `revision-s.webp` (800 x 362, the closer cut for a phone).
+  `notes.webp` and `notes-s.webp` are deleted; nothing used them once Notes' rules went.
+- `skins/grunge.css`: Revision takes the Slab draft (the one the drafts' round suggested for it): 700px and wider, with no
+  game open, no cut; one plate across the sheet, `--gr-H` clamp(220px, 42vh, 460px) (about 3.2 : 1 at 1920 x 1080); the
+  name printed over the plate's foot in the sheet's ink, `--gr-st` half the plate's height (110 to 230px), its last 8 %
+  trimmed by the plate's edge. The page, the sheet's slug and the chip follow `--gr-H` as they do for the band. Only
+  Revision; the draft's big number at the right end is left out (it would sit on the hand). With a game open, the strip
+  band as before, showing the hand; on a phone, the usual band with the closer cut.
+- `tools/grunge/hand_photo.py`: the far end's burn eased (0.62 to 0.36) so the dark name in light mode stands off the
+  plate; the output renamed `hand-plate.png`; the docstring gives the two prints.
+- Checked at 1920 x 1080, 1366 x 768, 3440 x 1440, 390 x 844 (dark) and 1280 x 1024 (light).
+
+**Open for the owner**
+- Spine, Knockout, Docket and Porthole are still drafts only (scratchpad `drafts/`); say which pages get them.
+- When a better picture for Revision comes, the hand moves on: the plate is just `--gr-plate` and the slab rules.
+
+- Next free stamp: `20261127x` / v155.

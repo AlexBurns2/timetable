@@ -340,14 +340,14 @@ Nothing was downloaded for this round. What is new in `images/grunge/`, and wher
   scripts and are not codes of any standard.
 - The round 1 files stay: `grain-d.webp`, `grain-l.webp` (`tools/grunge/grain.py`).
 
-## Cybergrunge: Notes' plate, the writing hand (2026-12-07, HANDOFF 8.241)
+## Cybergrunge: the writing hand, Revision's plate (2026-12-07, HANDOFF 8.241; moved to Revision in 8.242)
 
 The owner chose the photo (from a shortlist of writing hands) and the Pexels source for it, and asked for its pointer and
 thumb to be made mechanical. Saved to the session scratchpad in its own folder (`dl-hand2/`) and opened with `python -I`.
 
 | Date | What | Source | Licence | Downloaded | Used |
 |---|---|---|---|---|---|
-| 2026-12-07 | "Close-up photo of a pencil", a hand writing with an orange pencil on white paper, 5616 x 3744 (Pexels photo 6547044, by Poppy Thomas Hill) | https://www.pexels.com/photo/close-up-photo-of-a-pencil-6547044/ (file: images.pexels.com/photos/6547044/pexels-photo-6547044.jpeg) | Pexels licence (free use, no attribution required; credit anyway) | 1.3 MB | `notes.webp` (1400 x 380, 158 KB) and `notes-s.webp` (800 x 362, 75 KB): **Yes**, Notes' plate. Greyed, its two front digits taken out (the paper filled in from round them, the hidden stretch of pencil rebuilt from its own shading) and our renders of the mechanical index and thumb set in (`tools/grunge/hand.py`, pose `photo`, a separate headless Blender 4.2), the paper extended and burnt down, mirrored (`tools/grunge/hand_photo.py`), then printed by `tools/grunge/plate.py` |
+| 2026-12-07 | "Close-up photo of a pencil", a hand writing with an orange pencil on white paper, 5616 x 3744 (Pexels photo 6547044, by Poppy Thomas Hill) | https://www.pexels.com/photo/close-up-photo-of-a-pencil-6547044/ (file: images.pexels.com/photos/6547044/pexels-photo-6547044.jpeg) | Pexels licence (free use, no attribution required; credit anyway) | 1.3 MB | `revision.webp` (1400 x 540, 250 KB) and `revision-s.webp` (800 x 362, 74 KB): **Yes**, Revision's plate (it was Notes' in 8.241, a page the site no longer has). Greyed, its two front digits taken out (the paper filled in from round them, the hidden stretch of pencil rebuilt from its own shading) and our renders of the mechanical index and thumb set in (`tools/grunge/hand.py`, pose `photo`, a separate headless Blender 4.2), the paper extended and burnt down, mirrored (`tools/grunge/hand_photo.py`), then printed by `tools/grunge/plate.py` |
 
 - An earlier pick (Pexels 37627847, a student writing) was downloaded to `dl-hand/` and **not used**: the owner turned it down.
-- Credit for About when the theme is released: Poppy Thomas Hill (Pexels), for the Notes hand.
+- Credit for About when the theme is released: Poppy Thomas Hill (Pexels), for the writing hand.
