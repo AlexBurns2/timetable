@@ -7099,4 +7099,66 @@ the sphere's surface.
   the slots only show from about 430 px.
 - Still one light ring (8.238's note stands).
 
-- Next free stamp: `20261127u` / v152.
+- Next free stamp: `20261127u` / v152 (used by 8.240).
+
+## 8.240 Cybergrunge: the eyeball tipped up, and bigger on Home (version `20261127u`, `CACHE_VERSION` v152)
+
+The owner: "the eyeball on the homepage should be moved so its larger and rotated so its a bit more natural, currently its
+kind of perfectly horizontal with the wires awkwardly curving down, I'd imagine the weight of the wires would make tilt
+upwards more."
+
+**What changed**
+- `tools/grunge/eyeball.py`: the lens's axis is `sph(-40, 22)` (was 4 degrees up): the loom's weight on the back has tipped
+  the eye, so the collar sits low at the back and the cables fall from it to the bench instead of arching over. Everything
+  else is built in the eye's own frame and followed; the cables were settled again (a new `cables.npz`). Rendered with
+  `EYE_STRIP_EL=24` (the strip lamp, the window in the glass, raised with the lens). Render in the session scratchpad's
+  `eyeball3/full/`.
+- `tools/grunge/eyeball_print.py`: a third framing, `26x10`, for Home's band: 2.6 : 1, from just over the sphere to just
+  under its contact with the bench, the cables running out at the right; its fade comes back to full within 40 px of the
+  edge (130 for the others), or the sphere's top would go with it.
+- `eye.webp` (480 x 185, 23 KB) and `eye-s.webp` (300 x 115, 10 KB): `plate.py <26x10-fade> eye --lift --sizes
+  480:2.6,300:2.3 --tone 0.6 --quality 72` (the big one is 480 now: the box can reach about 476).
+- `skins/grunge.css`: Home's band is taller, so the eye's box is: `--gr-bandh` 0.145 of the screen, at most 185 px (was
+  0.118, 150); in the tall arrangement 0.155, at most 210 (was 0.135, 180). The face's plate gives up the height; the page
+  still fits one screen. Checked at 1920 x 1080, 1366 x 768, 3440 x 1440 and 1280 x 1024: the eye about 1.4 times as tall as
+  before at 1920.
+
+- Next free stamp: `20261127v` / v153 (used by 8.241).
+
+## 8.241 Cybergrunge: Notes' plate, a hand writing with a mechanical pointer and thumb (version `20261127v`, `CACHE_VERSION` v153)
+
+The owner chose a photo of a hand writing in pencil (Pexels 6547044, Poppy Thomas Hill; after Alexander Krivitskiy's own
+work, the Home face's photographer, had no hand holding a pen) and asked: "use the first image and make the pointer and
+thumb mechanical".
+
+**What changed**
+- `images/grunge/notes.webp` (1400 x 380, 158 KB) and `notes-s.webp` (800 x 362, 75 KB, a closer cut of the hand for
+  phones), set for Notes in `skins/grunge.css` (`--gr-plate-pos` 50% 41%; phones 50% 34%). The other sheets keep the
+  placeholder.
+- `tools/grunge/hand_photo.py` (new): the composite. The photo greyed; its two front digits (the one hooked over the pencil and
+  the long one under it, which read as the pointer and the thumb) cut out by outline and filled from the paper round them
+  (only the paper, so no skin smears in); the stretch of barrel the fingertip hid rebuilt from the barrel's own shading
+  across it; the rendered thumb laid in under the pencil, the curled finger with its ring and the back of the hand; the
+  rendered index on top. Each digit is placed by a 2-D fit of two points (knuckle and tip). Then the paper is extended past
+  the point, mirrored (the hand comes in from the right, the point writes towards the name), and the paper burnt down
+  round the hand so the print is red, not a glare of ink.
+- `tools/grunge/hand.py`: a pose `photo` (the writing hand's index, the thumb nearly straight, nothing solved) and
+  `HAND_WORLD=<strength>` (a white room, so the satin shells look lit like the photo). The two renders are in
+  `hand_photo.py`'s docstring (the index from behind its back, `-60,40`; the thumb from its side, `-100,12`; both 96
+  samples, 60 %). The hand is still cable-driven, no motors.
+- `tools/grunge/plate.py`: a 16-bit picture is scaled, not clipped (`convert('L')` turned it white); 8-bit ones print as
+  before.
+- `tools/grunge/hand_print.py` (round 2's framings for the full mechanical hand) is committed with `hand.py`.
+- Checked at 1920 x 1080, 1366 x 768, 3440 x 1440 and 390 x 844 (night): the index's tip and the whole thumb in the band,
+  the name's cut over plain paper.
+
+**Read the photo as**
+- A right hand seen from the little finger's side, by a camera fit (`hand.py`'s geometry against the photo): the long digit
+  under the pencil is, strictly, the middle finger, and the thumb is hidden. Made mechanical as the two digits a viewer
+  reads as pointer and thumb; the owner's call if they want it otherwise.
+
+**Open for the owner**
+- The pencil's point is below the band at most sizes (the band is about 7.6 : 1); the grip is what shows.
+- Home's rework (less empty space, more meaningless print detail, a better place for the eye) is not started.
+
+- Next free stamp: `20261127w` / v154.

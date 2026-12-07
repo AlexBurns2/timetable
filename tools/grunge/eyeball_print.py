@@ -82,22 +82,32 @@ small = resize(mask, W // 8, H // 8, Image.BOX)
 near = resize(np.clip(blur(small, 24 * K) * 2.6, 0, 1), W, H, Image.BILINEAR)
 
 
-def fade_for(y0, y1):
-    """the fade inside a framing (rows y0 to y1 of the render)"""
-    h = y1 - y0
-    yy, xx = np.mgrid[0:h, 0:W].astype(np.float32)
-    edge = np.minimum(np.minimum(xx, W - 1 - xx), np.minimum(yy, h - 1 - yy))      # how far from the frame
-    f = np.maximum(smooth(0.03, 0.55, near[y0:y1]), mask[y0:y1])
-    return np.clip(f * smooth(8 * K, 130 * K, edge), 0, 1)
+def fade_for(y0, y1, x0=0, x1=None, reach=130):
+    """the fade inside a framing (rows y0 to y1, columns x0 to x1 of the render); reach: how far in from the frame's
+    edge it has come back to full"""
+    x1 = W if x1 is None else x1
+    h, w = y1 - y0, x1 - x0
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    edge = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy))      # how far from the frame
+    f = np.maximum(smooth(0.03, 0.55, near[y0:y1, x0:x1]), mask[y0:y1, x0:x1])
+    return np.clip(f * smooth(8 * K, reach * K, edge), 0, 1)
 
 
 # ── the framings ──
 cy = spots['centre'][1] * K
 y2 = int(round(min(max(cy - 15 * K - 600 * K, 0), H - 1200 * K)))     # (the eye a little below the middle: room over it)
 FRAMES = {'4x3': (0, H), '2x1': (y2, y2 + int(round(1200 * K)))}
+# the band on Home (2.6 : 1), as tight as the eye allows: from just over the sphere to just under the bench's contact,
+# the cables running out at the right; its fade comes back to full sooner, or the sphere's top would go with it
+ys_ = np.nonzero(mask.max(1) > 0.5)[0]
+t26 = int(ys_.min() - 14 * K); b26 = int(round(spots['contact'][1] * K + 26 * K))
+w26 = int(round((b26 - t26) * 2.6)); x26 = max(0, W - w26)
+FRAMES['26x10'] = (t26, b26, x26, x26 + w26)
 faded = {}
-for name, (y0, y1) in FRAMES.items():
-    g = img[y0:y1]; f = fade_for(y0, y1)
+for name, fr in FRAMES.items():
+    y0, y1 = fr[:2]; x0, x1 = fr[2:] if len(fr) > 2 else (0, W)
+    g = img[y0:y1, x0:x1]; f = fade_for(y0, y1, x0, x1, 40 if len(fr) > 2 else 130)
+    print('  %-5s %d x %d at (%d, %d)' % (name, x1 - x0, y1 - y0, x0, y0))
     save(g, 'eyeball-%s.png' % name)
     save(g * f, 'eyeball-%s-fade.png' % name)
     la = np.stack([np.clip(g, 0, 1), f], -1)

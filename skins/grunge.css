@@ -160,6 +160,10 @@
 [data-skin="grunge"][data-pg="tas"]{--gr-on:"";--gr-n:"12";--gr-name:"TAS";--gr-ar:.7380;--gr-word:url("/images/grunge/w-tas.svg")}
 /* the timetable's band is slimmer: Now and the top of the week stay on the first screen */
 [data-skin="grunge"][data-pg="timetable"]{--gr-H:clamp(96px,14vh,150px);--gr-gap:14px}
+/* Notes' plate: the hand writing in pencil, its thumb and its pointer the mechanical hand's (tools/grunge/hand_photo.py).
+   A phone's band gets a closer cut of the hand. */
+[data-skin="grunge"][data-pg="notes"]{--gr-plate:url("/images/grunge/notes.webp");--gr-plate-pos:50% 41%}
+@media (max-width:699px){ [data-skin="grunge"][data-pg="notes"]{--gr-plate:url("/images/grunge/notes-s.webp");--gr-plate-pos:50% 34%} }
 /* and with a game open the band is a strip, so the game has the window */
 [data-skin="grunge"]:is([data-pg="games"],[data-pg="revision"]):has(#gamestage:not([hidden])){--gr-H:clamp(58px,9vh,80px);--gr-t:12px;--gr-g:7px;--gr-gap:10px;--gr-R:14px}
 
@@ -308,7 +312,7 @@
     --gr-g:clamp(9px,calc(var(--gr-ph) * .012),14px);
     --gr-R:clamp(18px,calc(var(--gr-ph) * .026),26px);
     --gr-Rs:clamp(12px,calc(var(--gr-ph) * .017),18px);                /* the small plates' corners */
-    --gr-bandh:clamp(58px,calc(var(--gr-ph) * .118),150px);            /* the band */
+    --gr-bandh:clamp(58px,calc(var(--gr-ph) * .145),185px);            /* the band (and the eyeball's plate in it) */
     /* what is left for the plate above the name, and the name: the screen less the strip, the rules and the band */
     --gr-rest:calc(var(--gr-ph) - var(--gr-strip) - var(--gr-g) - 2 * var(--gr-rule) - var(--gr-bandh) - var(--gr-under,0px));
     /* The name, the plate, and what stands beside the name. The rows beside the name have to end where it ends, or
@@ -496,7 +500,7 @@
 
 /* the tall arrangement: the concept */
 @media (min-width:700px) and (max-width:1479px) and (max-aspect-ratio:27/20),(min-width:1480px) and (min-height:1096px){
-  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)){--gr-bandh:clamp(104px,calc(var(--gr-ph) * .135),180px);
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)){--gr-bandh:clamp(104px,calc(var(--gr-ph) * .155),210px);
     --gr-dw:clamp(132px,calc(var(--gr-W) * .125),180px);               /* the data block's column */
     --gr-fine:4;--gr-em:var(--gr-em0);--gr-qrows:3;
     /* the name: no wider than leaves the pages' box its three columns */

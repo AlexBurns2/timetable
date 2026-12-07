@@ -77,7 +77,7 @@ def sph(az, el):
 
 CAM_EL = 15.0
 VIEW = sph(0, CAM_EL)                                      # from the scene to the camera
-AXIS = sph(-40.0, 4.0)                                     # the lens looks to frame left, towards the camera, a little up
+AXIS = sph(-40.0, 22.0)                                    # the lens looks to frame left, towards the camera, and up: the loom's weight on the back has tipped it
 NERVE = 30.0                                               # the collar is this far off the back pole (degrees)
 _w = np.array([0.42, -0.42, 0.8])
 _t = unit(_w - AXIS * (_w @ AXIS))                         # ... moved up and towards the camera

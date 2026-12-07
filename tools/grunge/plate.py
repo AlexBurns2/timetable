@@ -81,7 +81,10 @@ def main():
     for k in list(opt):
         if '--' + k in args: i = args.index('--' + k); opt[k] = args[i + 1]; del args[i:i + 2]
     if len(args) < 2: print(__doc__); return
-    grey = Image.open(args[0]).convert('L'); name = args[1]
+    src = Image.open(args[0]); name = args[1]
+    if src.mode.startswith('I'):                                              # a 16-bit picture (convert('L') would clip it white)
+        grey = Image.fromarray(np.clip(np.asarray(src, np.float32) / 257.0, 0, 255).astype(np.uint8))
+    else: grey = src.convert('L')
     if len(args) > 2: grey = grey.crop(tuple(int(v) for v in args[2].split(',')))
     sizes = [(int(s.split(':')[0]), float(s.split(':')[1])) for s in opt['sizes'].split(',')]
     os.makedirs(OUT, exist_ok=True)
