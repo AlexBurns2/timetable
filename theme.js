@@ -30,7 +30,7 @@ const set = (k, v) => {
 
 /* the version on the shared files this script loads itself (each theme's
    stylesheet in /skins, fx.js and its scenes); the pages carry the same one */
-const ASSET_V = '20261127x';
+const ASSET_V = '20261127y';
 
 /* Every theme, in the picker's order; `custom` last so it lands bottom-right.
    css:  its stylesheet, /skins/<css>.css (Plain, Classic and Glass are in theme.css)
@@ -85,7 +85,7 @@ const SKINS = [
   /* Cybergrunge: the grungier counterpart to Cyberpunk, a ministry poster on a concrete wall: one pale ink and one red on a near-black sheet that scrolls
      as one piece, a halftone plate across each page with its name cut into it in giant rounded capitals (skins/grunge.css; Home's plate is a picture, the
      others are placeholders until theirs are made; skins/grunge.js only fills in the date and Home's data block: no requests, no motion) */
-  { id:'grunge',    name:'Cybergrunge', mod:true, both:true, ic:'accent', is:'icons', css:'grunge', js:'grunge', font:'family=Anton&family=Sofia+Sans+Semi+Condensed:wght@400..800' },
+  { id:'grunge',    name:'Cybergrunge', mod:true, both:true, ic:'accent', is:'icons', css:'grunge', js:'grunge', font:'family=Anton&family=Big+Shoulders+Stencil:wght@500;700&family=Sofia+Sans+Semi+Condensed:wght@400..800' },
   /* Cities Collection: a digital postcard of one city each, all drawn by skins/cities.css (html[data-city]).
      city: its time zone, the locale its clock speaks, and its name as the city writes it. */
   { id:'sydney',    name:'Sydney',    both:true, ic:'accent', is:'icons', css:'cities', js:'cities', font:'family=Unbounded:wght@600;800',

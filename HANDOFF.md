@@ -7206,4 +7206,17 @@ A **Rules** button next to Controls (not in a lobby round) opens the board and s
 - **Off the usual = unranked**: no leaderboard ticket, nothing sent, no personal best, no Save/resume. The Best line reads "Rules: Custom", the ready and end screens say "Custom rules, not ranked", and the board under the game is replaced with a note (so no board fetch either).
 - Versus (a lobby round) is unchanged: it still reads the host's settings.
 
-- Next free stamp: `20261127y` / v156.
+## 8.245 Tetris Rules without limits; Cybergrunge labels stencilled, barcodes mostly squares (version `20261127y`, `CACHE_VERSION` v156)
+
+**Tetris Rules** (8.244):
+- No limits on the board: any whole number from 1 up. The one guard (`tooBig`) is that the board fits what a browser can draw and run: at most a million squares and 30,000 a side (the rules sync across devices, so a typo would otherwise freeze Tetris everywhere). Under 4 wide or very short and pieces simply top out.
+- Cells shrink below 6px only when a side passes 5,000 (canvas size).
+- "Mode's usual" is now "Default", the size note says "default", and the button is "Reset to default". Only default rules count for the leaderboards (as before: no ticket, nothing sent).
+- The gravity slider under Controls still counts for the boards, as it always has.
+
+**Cybergrunge**:
+- Labels that were typed capitals in a monospace are now cut in a stencil: `--gr-sten` (Big Shoulders Stencil, loaded with the theme's Google Fonts line in `theme.js`). "Plate 01 · one ink · 45°" and "Plate 02 · optic" in mixed case; the page chip (SHEET 0n / NAME) on every page in stencil capitals. The eye tag is real text now (was an SVG image), hidden from screen readers like the other labels.
+- The placeholder stamp reads "Plate pending" in a condensed system face (an SVG image can't use the page's fonts).
+- `--gr-bits`: a 3 x 20 grid of 4px squares, set or not (120 x 18, both inks), replaces the barcodes on the hero chip, the three game tickets (each from a different point in the strip) and the empty band. The barcode is kept in two places only: under TODAY and the slug down the margin.
+
+- Next free stamp: `20261127z` / v157.

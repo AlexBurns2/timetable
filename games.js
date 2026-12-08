@@ -2292,7 +2292,7 @@ let roomsLoad = null;
 function loadRooms(){
   if (window.Rooms) return Promise.resolve(window.Rooms);
   return roomsLoad || (roomsLoad = new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = 'rooms.js?v=20261127x';
+    const s = document.createElement('script'); s.src = 'rooms.js?v=20261127y';
     s.onload = () => window.Rooms ? res(window.Rooms) : rej(new Error('Couldn’t load the online rooms.'));
     s.onerror = () => { roomsLoad = null; rej(new Error('Couldn’t load the online rooms.')); };
     document.head.appendChild(s);
@@ -2310,25 +2310,28 @@ BUILD.tetris = (host, o) => {
   const LB = o && o.lobby, VO = LB ? LB.opts || {} : {};
   /* on your own: the lobby's board and speed settings (mp.js LGAMES.tetris) under Rules. `rules` is what the panel
      shows; `cur` is what the board in front of you was set up with (taken at Start, so a run can't change mid-way).
-     Anything off the usual and the run isn't ranked: no ticket, no board, no personal best. */
+     Only the defaults are ranked: anything else and there's no ticket, no board, no personal best. Sizes are any
+     whole number; the one guard is that the board has to fit a canvas the browser can draw (TOO_BIG). */
   const RULE_DEF = { w:10, h:20, grav:'mode', ramp:'mode' };
   const RULE_OPTS = [
-    ['w', 'Board width', [[8, '8'], [10, '10'], [12, '12'], [14, '14']], [4, 40, 1]],
-    ['h', 'Board height', [[16, '16'], [20, '20'], [24, '24']], [8, 60, 1]],
-    ['grav', 'Gravity', [['mode', 'Mode’s usual'], ['slow', 'Slow'], ['norm', 'Normal'], ['fast', 'Fast'], ['20g', 'Instant (20G)']]],
-    ['ramp', 'Speeds up', [['mode', 'Mode’s usual'], ['off', 'Never'], ['norm', 'Every 30 s'], ['fast', 'Every 15 s']]]
+    ['w', 'Board width', [[8, '8'], [10, '10'], [12, '12'], [14, '14']], true],
+    ['h', 'Board height', [[16, '16'], [20, '20'], [24, '24']], true],
+    ['grav', 'Gravity', [['mode', 'Default'], ['slow', 'Slow'], ['norm', 'Normal'], ['fast', 'Fast'], ['20g', 'Instant (20G)']]],
+    ['ramp', 'Speeds up', [['mode', 'Default'], ['off', 'Never'], ['norm', 'Every 30 s'], ['fast', 'Every 15 s']]]
   ];
+  const whole = (v, d) => { const n = Math.round(+v); return isFinite(n) && n >= 1 ? n : d; };
+  const tooBig = (w, h) => w * h > 1e6 || Math.max(w, h) > 30000;     // past this a browser can't draw or run it
   function loadRules(){
     const r = Object.assign({}, RULE_DEF, TT.get('tt.tetrisrules', {}) || {});
-    r.w = Math.max(4, Math.min(40, Math.round(+r.w) || 10)); r.h = Math.max(8, Math.min(60, Math.round(+r.h) || 20));
+    r.w = whole(r.w, 10); r.h = whole(r.h, 20); if (tooBig(r.w, r.h)){ r.w = 10; r.h = 20; }
     ['grav', 'ramp'].forEach((k, i) => { if (!RULE_OPTS[2 + i][2].some(([v]) => v === r[k])) r[k] = 'mode'; });
     return r;
   }
   let rules = LB ? Object.assign({}, RULE_DEF) : loadRules(), cur = Object.assign({}, rules);
-  const offUsual = r => !LB && Object.keys(RULE_DEF).some(k => String(r[k]) !== String(RULE_DEF[k]));
-  const custom = () => offUsual(cur);
+  const offDefault = r => !LB && Object.keys(RULE_DEF).some(k => String(r[k]) !== String(RULE_DEF[k]));
+  const custom = () => offDefault(cur);
   let COLS = LB ? Math.max(4, Math.min(40, Math.round(+VO.w) || 10)) : cur.w, ROWS = LB ? Math.max(8, Math.min(60, Math.round(+VO.h) || 20)) : cur.h;
-  const cellFor = () => Math.max(6, Math.min(24, Math.floor(480 / ROWS), Math.floor(520 / COLS)));
+  const cellFor = () => Math.max(1, Math.min(6, Math.floor(30000 / Math.max(ROWS, COLS))), Math.min(24, Math.floor(480 / ROWS), Math.floor(520 / COLS)));
   let CELL = cellFor();
   const TARGET = 40, LOCK_DELAY = 500, MAX_RESETS = 15, LOCK_MAX = 4000, ROT_DAS = 250, ROT_ARR = 130;
   const wk = tetrisWeek();
@@ -2559,7 +2562,7 @@ BUILD.tetris = (host, o) => {
     const every = cur.ramp==='off' ? 0 : cur.ramp==='fast' ? 15000 : 30000;   // the lobby's ramp
     return every ? Math.max(30, base * Math.pow(0.8, elapsedMs / every)) : base;
   }
-  const saveable = () => (mode==='zen' || mode==='survival') && !custom();   // a save is a ranked run on the usual board
+  const saveable = () => (mode==='zen' || mode==='survival') && !custom();   // a save is a ranked run on the default board
   const scored = () => mode==='zen' || mode==='practice';    // score-based (not a clock)
   const modeName = () => ({sprint:'Sprint',survival:'Survival',zen:'Zen',practice:'Practice',versus:'Versus'}[mode] || mode);
   /* ── practice: undo / redo of committed placements (nothing is tracked) ── */
@@ -2841,7 +2844,7 @@ BUILD.tetris = (host, o) => {
     const el=$$('tlb'); if (!el) return;
     tHeld = null;
     if (mode==='practice' || mode==='versus'){ el.innerHTML=''; return; }   // practice and versus have no board
-    if (custom()){ el.innerHTML='<p class="how">Custom rules are on, so this isn’t ranked. Set Rules back to the usual to play for the board.</p>'; return; }
+    if (custom()){ el.innerHTML='<p class="how">Custom rules are on, so this isn’t ranked. Only default rules count for the board.</p>'; return; }
     if (!TT.myEmail()){ el.innerHTML=''; return; }
     try {
       if (mode==='sprint'){
@@ -3246,22 +3249,22 @@ BUILD.tetris = (host, o) => {
     ['das','arr','sdf','dcd','grav'].forEach(k=>{ const el=$$('tsl_'+k); if (el) el.oninput=()=>{ cfg[k]=+el.value; $$('tslv_'+k).textContent=el.value; saveCfg(); }; });
     const acc=$$('tacc'); if (acc) acc.onchange=()=>{ cfg.accel=acc.checked; saveCfg(); };
   }
-  /* ── rules (on your own): the lobby's board and speed settings. Sizes are typed, with the usual ones offered ── */
+  /* ── rules (on your own): the lobby's board and speed settings. Sizes are typed, with the lobby's ones offered ── */
   function renderRules(){
     const c=$$('trules'); if (!c) return;
     const opt = v => String(v), mid = phase==='playing' || phase==='paused';
     const box = (k, vals, spec) => { const rec = vals.find(([v]) => opt(v) === opt(rules[k]));
-      return '<span class="lbnum"><input type="number" data-r="'+k+'" min="'+spec[0]+'" max="'+spec[1]+'" step="'+spec[2]+'" value="'+rules[k]+'" list="tdl-'+k+'" inputmode="numeric">' +
+      return '<span class="lbnum"><input type="number" data-r="'+k+'" min="1" step="1" value="'+rules[k]+'" list="tdl-'+k+'" inputmode="numeric">' +
         '<datalist id="tdl-'+k+'">'+vals.map(([v,l])=>'<option value="'+v+'" label="'+esc(l)+'"></option>').join('')+'</datalist>' +
-        '<small>'+(rec ? (k==='w' && rec[0]===10) || (k==='h' && rec[0]===20) ? 'usual' : 'suggested' : 'custom')+'</small></span>'; };
+        '<small>'+(rec ? (k==='w' && rec[0]===10) || (k==='h' && rec[0]===20) ? 'default' : 'suggested' : 'custom')+'</small></span>'; };
     c.innerHTML =
       '<div class="tcfghd"><b>Rules</b><button class="btn" id="trulesclose" type="button">Close</button></div>' +
-      '<p class="how" style="margin:0 0 10px">The board and speed settings from a lobby game, to play on your own. Anything off the usual and the run isn’t ranked.' +
+      '<p class="how" style="margin:0 0 10px">The board and speed settings from a lobby game, to play on your own. Only the defaults count for the leaderboards.' +
         (mid ? ' These start with your next game.' : '')+'</p>' +
       '<div class="lbopts">' + RULE_OPTS.map(([k,label,vals,spec]) => '<label class="lbopt"><span>'+label+'</span>' + (spec ? box(k, vals, spec)
         : '<select data-r="'+k+'">'+vals.map(([v,l])=>'<option value="'+v+'"'+(opt(v)===opt(rules[k])?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select>') + '</label>').join('') + '</div>' +
       '<p class="lbnote">Type any size. The ones in the list are just suggestions.</p>' +
-      '<div style="margin-top:12px"><button class="btn" id="trulesreset" type="button"'+(offUsual(rules) ? '' : ' disabled')+'>Back to the usual</button></div>';
+      '<div style="margin-top:12px"><button class="btn" id="trulesreset" type="button"'+(offDefault(rules) ? '' : ' disabled')+'>Reset to default</button></div>';
     const set = patch => { rules = Object.assign({}, rules, patch); TT.set('tt.tetrisrules', rules);
       if (!(phase==='playing' || phase==='paused')) toReady();                    // nothing on: the board changes now
       renderRules(); };
@@ -3269,9 +3272,9 @@ BUILD.tetris = (host, o) => {
     $$('trulesreset').onclick = () => set(Object.assign({}, RULE_DEF));
     c.querySelectorAll('select[data-r]').forEach(s => s.onchange = () => set({ [s.dataset.r]:s.value }));
     c.querySelectorAll('input[data-r]').forEach(inp => inp.onchange = () => {
-      const k = inp.dataset.r, spec = RULE_OPTS.find(x => x[0] === k)[3], raw = parseFloat(inp.value);
-      if (!isFinite(raw)){ inp.value = rules[k]; return; }
-      set({ [k]:Math.max(spec[0], Math.min(spec[1], Math.round(raw))) }); });
+      const k = inp.dataset.r, v = whole(inp.value, 0), next = Object.assign({}, rules, { [k]:v });
+      if (!v || tooBig(next.w, next.h)){ inp.value = rules[k]; const n = c.querySelector('.lbnote'); if (n && v) n.textContent = 'That board is too big for a browser to draw. Type any size up to a million squares.'; return; }
+      set({ [k]:v }); });
   }
 
   /* ── input ── */

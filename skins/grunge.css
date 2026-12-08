@@ -56,6 +56,7 @@
   --font-display:"Anton","Sofia Sans Semi Condensed",Impact,"Arial Narrow",sans-serif;
   --font-num:ui-monospace,"Cascadia Mono","SF Mono",Consolas,Menlo,monospace;
   --gr-mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,Menlo,monospace;
+  --gr-sten:"Big Shoulders Stencil","Sofia Sans Semi Condensed",Impact,"Arial Narrow",sans-serif;   /* the labels on the sheet (plates, sheet chip): cut like a stencil, not typed */
   --card-radius:0px; --radius:0px; --tint:10%; --card-accent:5px;
   --card-border:1px solid var(--line); --shadow:none; --shadow-hi:none;
   --display-tt:uppercase; --display-ls:.015em; --display-w:400;
@@ -67,8 +68,8 @@
   --gr-plus:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6.5 0v13M0 6.5h13' stroke='%23ecec9a'/%3E%3C/svg%3E");
   --gr-plus-p:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6.5 0v13M0 6.5h13' stroke='%23fff3e6'/%3E%3C/svg%3E");
   /* the placeholder's stamp: a register target and PLATE PENDING on a chip of sheet */
-  --gr-stamp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='164' height='30'%3E%3Crect width='164' height='30' fill='%230c0b0a'/%3E%3Cg fill='none' stroke='%23ecec9a'%3E%3Ccircle cx='17' cy='15' r='5.5'/%3E%3Cpath d='M17 6v18M8 15h18'/%3E%3C/g%3E%3Ctext x='34' y='18.6' font-family='ui-monospace,Cascadia Mono,SF Mono,Consolas,Menlo,monospace' font-size='10' letter-spacing='2' fill='%23ecec9a'%3EPLATE PENDING%3C/text%3E%3C/svg%3E");
-  --gr-eyetag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='22'%3E%3Crect width='150' height='22' fill='%230c0b0a'/%3E%3Ctext x='8' y='14.6' font-family='ui-monospace,Cascadia Mono,SF Mono,Consolas,Menlo,monospace' font-size='9' letter-spacing='1.8' fill='%23ecec9a'%3EPLATE 02 %C2%B7 OPTIC%3C/text%3E%3C/svg%3E");
+  --gr-stamp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='164' height='30'%3E%3Crect width='164' height='30' fill='%230c0b0a'/%3E%3Cg fill='none' stroke='%23ecec9a'%3E%3Ccircle cx='17' cy='15' r='5.5'/%3E%3Cpath d='M17 6v18M8 15h18'/%3E%3C/g%3E%3Ctext x='34' y='18.6' font-family='Bahnschrift SemiCondensed,Arial Narrow,Roboto Condensed,Impact,sans-serif' font-size='13' letter-spacing='.4' fill='%23ecec9a'%3EPlate pending%3C/text%3E%3C/svg%3E");
+  --gr-bits:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='18'%3E%3Cpath d='M0 0h4v4h-4zM18 0h4v4h-4zM30 0h4v4h-4zM36 0h4v4h-4zM48 0h4v4h-4zM54 0h4v4h-4zM60 0h4v4h-4zM66 0h4v4h-4zM72 0h4v4h-4zM84 0h4v4h-4zM90 0h4v4h-4zM96 0h4v4h-4zM108 0h4v4h-4zM6 6h4v4h-4zM12 6h4v4h-4zM18 6h4v4h-4zM30 6h4v4h-4zM42 6h4v4h-4zM54 6h4v4h-4zM78 6h4v4h-4zM84 6h4v4h-4zM90 6h4v4h-4zM96 6h4v4h-4zM108 6h4v4h-4zM0 12h4v4h-4zM12 12h4v4h-4zM30 12h4v4h-4zM48 12h4v4h-4zM54 12h4v4h-4zM78 12h4v4h-4zM84 12h4v4h-4zM96 12h4v4h-4zM108 12h4v4h-4zM114 12h4v4h-4z' fill='%23ecec9a' fill-opacity='.22'/%3E%3Cpath d='M6 0h4v4h-4zM12 0h4v4h-4zM24 0h4v4h-4zM42 0h4v4h-4zM78 0h4v4h-4zM102 0h4v4h-4zM114 0h4v4h-4zM0 6h4v4h-4zM24 6h4v4h-4zM36 6h4v4h-4zM48 6h4v4h-4zM60 6h4v4h-4zM66 6h4v4h-4zM72 6h4v4h-4zM102 6h4v4h-4zM114 6h4v4h-4zM6 12h4v4h-4zM18 12h4v4h-4zM24 12h4v4h-4zM36 12h4v4h-4zM42 12h4v4h-4zM60 12h4v4h-4zM66 12h4v4h-4zM72 12h4v4h-4zM90 12h4v4h-4zM102 12h4v4h-4z' fill='%23ecec9a'/%3E%3C/svg%3E");   /* a 3 x 20 grid of squares, set or not (120 x 18): the strip that stands in for most barcodes */
   /* the mark in Home's ruled box: a square on its corner, a second inside it, and their diagonals */
   --gr-diamond:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 70' fill='none' stroke='%23ecec9a' stroke-width='1.5'%3E%3Cpath d='M35 2 68 35 35 68 2 35zM35 16 54 35 35 54 16 35zM35 2v66M2 35h66M18.5 18.5l33 33M51.5 18.5l-33 33'/%3E%3C/svg%3E");
   /* the scale down the sheet's edges: a tick every 10px (a 50px tile) */
@@ -139,8 +140,8 @@
   --gr-sleeve:difference; --gr-qb:#e6e3c4;
   --gr-plus:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6.5 0v13M0 6.5h13' stroke='%230d0c0b'/%3E%3C/svg%3E");
   --gr-plus-p:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6.5 0v13M0 6.5h13' stroke='%230d0c0b'/%3E%3C/svg%3E");
-  --gr-stamp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='164' height='30'%3E%3Crect width='164' height='30' fill='%23e6e3c4'/%3E%3Cg fill='none' stroke='%230d0c0b'%3E%3Ccircle cx='17' cy='15' r='5.5'/%3E%3Cpath d='M17 6v18M8 15h18'/%3E%3C/g%3E%3Ctext x='34' y='18.6' font-family='ui-monospace,Cascadia Mono,SF Mono,Consolas,Menlo,monospace' font-size='10' letter-spacing='2' fill='%230d0c0b'%3EPLATE PENDING%3C/text%3E%3C/svg%3E");
-  --gr-eyetag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='22'%3E%3Crect width='150' height='22' fill='%23e6e3c4'/%3E%3Ctext x='8' y='14.6' font-family='ui-monospace,Cascadia Mono,SF Mono,Consolas,Menlo,monospace' font-size='9' letter-spacing='1.8' fill='%230d0c0b'%3EPLATE 02 %C2%B7 OPTIC%3C/text%3E%3C/svg%3E");
+  --gr-stamp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='164' height='30'%3E%3Crect width='164' height='30' fill='%23e6e3c4'/%3E%3Cg fill='none' stroke='%230d0c0b'%3E%3Ccircle cx='17' cy='15' r='5.5'/%3E%3Cpath d='M17 6v18M8 15h18'/%3E%3C/g%3E%3Ctext x='34' y='18.6' font-family='Bahnschrift SemiCondensed,Arial Narrow,Roboto Condensed,Impact,sans-serif' font-size='13' letter-spacing='.4' fill='%230d0c0b'%3EPlate pending%3C/text%3E%3C/svg%3E");
+  --gr-bits:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='18'%3E%3Cpath d='M0 0h4v4h-4zM18 0h4v4h-4zM30 0h4v4h-4zM36 0h4v4h-4zM48 0h4v4h-4zM54 0h4v4h-4zM60 0h4v4h-4zM66 0h4v4h-4zM72 0h4v4h-4zM84 0h4v4h-4zM90 0h4v4h-4zM96 0h4v4h-4zM108 0h4v4h-4zM6 6h4v4h-4zM12 6h4v4h-4zM18 6h4v4h-4zM30 6h4v4h-4zM42 6h4v4h-4zM54 6h4v4h-4zM78 6h4v4h-4zM84 6h4v4h-4zM90 6h4v4h-4zM96 6h4v4h-4zM108 6h4v4h-4zM0 12h4v4h-4zM12 12h4v4h-4zM30 12h4v4h-4zM48 12h4v4h-4zM54 12h4v4h-4zM78 12h4v4h-4zM84 12h4v4h-4zM96 12h4v4h-4zM108 12h4v4h-4zM114 12h4v4h-4z' fill='%230d0c0b' fill-opacity='.22'/%3E%3Cpath d='M6 0h4v4h-4zM12 0h4v4h-4zM24 0h4v4h-4zM42 0h4v4h-4zM78 0h4v4h-4zM102 0h4v4h-4zM114 0h4v4h-4zM0 6h4v4h-4zM24 6h4v4h-4zM36 6h4v4h-4zM48 6h4v4h-4zM60 6h4v4h-4zM66 6h4v4h-4zM72 6h4v4h-4zM102 6h4v4h-4zM114 6h4v4h-4zM6 12h4v4h-4zM18 12h4v4h-4zM24 12h4v4h-4zM36 12h4v4h-4zM42 12h4v4h-4zM60 12h4v4h-4zM66 12h4v4h-4zM72 12h4v4h-4zM90 12h4v4h-4zM102 12h4v4h-4z' fill='%230d0c0b'/%3E%3C/svg%3E");   /* a 3 x 20 grid of squares, set or not (120 x 18): the strip that stands in for most barcodes */
   --gr-diamond:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 70' fill='none' stroke='%230d0c0b' stroke-width='1.5'%3E%3Cpath d='M35 2 68 35 35 68 2 35zM35 16 54 35 35 54 16 35zM35 2v66M2 35h66M18.5 18.5l33 33M51.5 18.5l-33 33'/%3E%3C/svg%3E");
 }
 @supports (height:100svh){ [data-skin="grunge"]{--gr-vh:calc(100svh / var(--ui-zoom,1))} }   /* a tablet's toolbars: the poster fits the part of the window that is always there */
@@ -249,7 +250,7 @@
 /* its label: a chip of sheet on the plate, at the column's right; under the sheet's number, the date (skins/grunge.js) */
 [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::after{content:"SHEET " var(--gr-n) " / " var(--gr-name) var(--gr-dl,"");position:absolute;z-index:0;pointer-events:none;
   right:calc(var(--gr-pr) + 14px);top:calc(var(--gr-top) + 12px);padding:4px 8px 4px 9px;background:var(--bg);color:var(--text);
-  font:400 .59375rem/1.45 var(--gr-mono);letter-spacing:.2em;text-transform:uppercase;white-space:pre;text-align:right}
+  font:500 .8125rem/1.2 var(--gr-sten);letter-spacing:.07em;text-transform:uppercase;white-space:pre;text-align:right}
 /* (a screen reader is told the page's name by its own heading, not twice more by these) */
 @supports (content:"a" / ""){
   [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::after{content:"SHEET " var(--gr-n) " / " var(--gr-name) var(--gr-dl,"") / ""}
@@ -272,7 +273,7 @@
 @media (max-width:699px){
   [data-skin="grunge"]{--gr-pad:16px;--gr-top:10px;--gr-gap:12px;--gr-H:clamp(76px,12vh,104px);--gr-R:14px;--gr-t:16px;--gr-g:8px}
   [data-skin="grunge"][data-pg="timetable"]{--gr-H:clamp(64px,10vh,84px);--gr-gap:10px}
-  [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::after{content:"SHEET " var(--gr-n);right:calc(var(--gr-pr) + 9px);top:calc(var(--gr-top) + 8px);padding:3px 6px 3px 7px;font-size:.53125rem}
+  [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::after{content:"SHEET " var(--gr-n);right:calc(var(--gr-pr) + 9px);top:calc(var(--gr-top) + 8px);padding:3px 6px 3px 7px;font-size:.6875rem}
   @supports (content:"a" / ""){ [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) .wrap::after{content:"SHEET " var(--gr-n) / ""} }
   [data-skin="grunge"]:not([data-pg="vault"],.embedded,.beta,.zen) body::before{background:var(--gr-plate) var(--gr-plate-pos)/cover no-repeat,
     var(--gr-stamp) calc(100% - 10px) calc(100% - 9px)/131px 24px no-repeat,var(--gr-dots),linear-gradient(var(--bg),var(--bg))}
@@ -388,11 +389,11 @@
   [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .wrap::before{position:static;grid-row:cut / var(--gr-nend);grid-column:n;margin:var(--gr-g) 0 calc(var(--gr-low) - var(--gr-cap) * .8);width:auto;height:var(--gr-cap)}
   /* the sheet's label, in the plate's top right corner; its caption chip (a line of small print and a strip of bars) in the top left */
   [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .wrap::after{right:calc(var(--gr-gut) + 16px);top:calc(var(--gr-strip) + 14px)}
-  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) body::after{content:"PLATE 01 \00B7  ONE INK \00B7  45\00B0";writing-mode:horizontal-tb;transform:none;overflow:visible;max-height:none;
-    top:calc(var(--gr-strip) + 14px);left:calc(var(--gr-sl) + var(--gr-gut) + 16px);right:auto;height:auto;padding:5px 9px 21px;
-    font:400 .53125rem/1.3 var(--gr-mono);letter-spacing:.26em;color:var(--text);
-    background:var(--gr-bars) 9px calc(100% - 6px)/calc(100% - 18px) 11px no-repeat,var(--bg)}
-  @supports (content:"a" / ""){ [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) body::after{content:"PLATE 01 \00B7  ONE INK \00B7  45\00B0" / ""} }
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) body::after{content:"Plate 01 \00B7  one ink \00B7  45\00B0";writing-mode:horizontal-tb;transform:none;overflow:visible;max-height:none;
+    top:calc(var(--gr-strip) + 14px);left:calc(var(--gr-sl) + var(--gr-gut) + 16px);right:auto;height:auto;padding:5px 10px 31px;
+    font:500 .875rem/1.2 var(--gr-sten);letter-spacing:.05em;text-transform:none;color:var(--text);
+    background:var(--gr-bits) 10px calc(100% - 7px)/120px 18px no-repeat,var(--bg)}
+  @supports (content:"a" / ""){ [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) body::after{content:"Plate 01 \00B7  one ink \00B7  45\00B0" / ""} }
 
   /* the code and the greeting */
   [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubbar::before{content:"";grid-row:a;grid-column:c1;justify-self:start;margin-top:var(--gr-rg);width:var(--gr-qr);height:var(--gr-qr);
@@ -571,8 +572,10 @@
   [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtile::after{display:block;top:50%;right:8px;transform:translateY(-50%);font-size:.5rem;color:var(--gr-red)}
   [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtile:has(.tilepill)::after{display:none}
   /* the eye's plate: its tag in the corner, as the face's has */
-  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnav::after{background:var(--gr-eyetag) 10px 10px/150px 22px no-repeat,var(--gr-plus-p) calc(100% - 12px) calc(100% - 12px)/13px 13px no-repeat,
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnav::after{content:"Plate 02 \00B7  optic";box-sizing:border-box;padding:10px 0 0 19px;font:500 .875rem/26px var(--gr-sten);letter-spacing:.05em;color:var(--text);white-space:nowrap;overflow:hidden;
+    background:linear-gradient(var(--bg),var(--bg)) 10px 10px/112px 26px no-repeat,var(--gr-plus-p) calc(100% - 12px) calc(100% - 12px)/13px 13px no-repeat,
     var(--gr-eye) 50% 50%/cover no-repeat,var(--gr-stamp) 50% 50%/131px 24px no-repeat,var(--gr-dots),linear-gradient(var(--bg),var(--bg))}
+  @supports (content:"a" / ""){ [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnav::after{content:"Plate 02 \00B7  optic" / ""} }
 }
 /* the wide arrangement (the one that is neither tall nor portrait): the games as tickets the band's height, three
    across, each its number, a strip of bars, its mark, its name in heavy capitals and its state; under TODAY the band's
@@ -582,7 +585,9 @@
   [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;column-gap:10px;align-items:start;
     padding:clamp(6px,calc(var(--gr-bandh) * .07),12px) clamp(8px,calc(var(--gr-bandh) * .08),14px);border:1px solid var(--line)}
   [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday::before{grid-area:1 / 1;font:400 clamp(1.125rem,calc(var(--gr-bandh) * .2),2.25rem)/.85 var(--font-display);letter-spacing:.02em;color:var(--gr-red)}
-  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday::after{content:"";grid-area:1 / 2;align-self:center;height:clamp(8px,calc(var(--gr-bandh) * .07),12px);max-width:120px;background:var(--gr-bars) 0 0/auto 100% repeat-x;opacity:.7}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday::after{content:"";grid-area:1 / 2;align-self:center;height:clamp(8px,calc(var(--gr-bandh) * .07),12px);max-width:120px;height:18px;background:var(--gr-bits) 0 0/120px 18px repeat-x;opacity:.9}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday:nth-child(2)::after{background-position:-42px 0}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday:nth-child(3)::after{background-position:-84px 0}
   [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tdico{grid-area:1 / 3}
   [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday{background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 30px) 0 50%/100% 15px no-repeat,repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 6px) 0 50%/100% 7px no-repeat;background-origin:content-box}
   [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday:hover{background:var(--text)}
@@ -592,7 +597,7 @@
   [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tdstat{font-size:.5625rem}
   [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnav::before{content:"Daily games\A MSC/UN-26 \00B7  B1";white-space:pre;line-height:1.6;padding-bottom:22px;background:var(--gr-bars) 0 100%/min(100%,118px) 12px no-repeat}
   @supports (content:"a" / ""){ [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnav::before{content:"Daily games\A MSC/UN-26 \00B7  B1" / ""} }
-  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)):has(#hubtoday[hidden]) .hubnav::before{content:"Sheet 01 \00B7  Home \00B7  Proof";align-self:stretch;justify-self:stretch;margin-right:calc(var(--gr-ew) + var(--gr-cg));padding-bottom:0;background:var(--gr-bars) 100% 0/min(40%,240px) 14px no-repeat,repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 30px) 0 100%/100% 18px no-repeat,repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 6px) 0 100%/100% 9px no-repeat}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)):has(#hubtoday[hidden]) .hubnav::before{content:"Sheet 01 \00B7  Home \00B7  Proof";align-self:stretch;justify-self:stretch;margin-right:calc(var(--gr-ew) + var(--gr-cg));padding-bottom:0;background:var(--gr-bits) 100% 0/120px 18px no-repeat,repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 30px) 0 100%/100% 18px no-repeat,repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 6px) 0 100%/100% 9px no-repeat}
   @supports (content:"a" / ""){ [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)):has(#hubtoday[hidden]) .hubnav::before{content:"Sheet 01 \00B7  Home \00B7  Proof" / ""} }
 }
 @media (max-width:899px) and (min-aspect-ratio:27/20){
