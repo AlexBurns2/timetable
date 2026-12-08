@@ -7187,4 +7187,23 @@ when a better replacement arrives."
 - Spine, Knockout, Docket and Porthole are still drafts only (scratchpad `drafts/`); say which pages get them.
 - When a better picture for Revision comes, the hand moves on: the plate is just `--gr-plate` and the slab rules.
 
-- Next free stamp: `20261127x` / v155.
+## 8.243 Cybergrunge Home: the lower sheet made denser (version `20261127x`, `CACHE_VERSION` v155)
+
+The face and HOME stay as they were; the rest of the poster (>=700px, every arrangement) is ruled and filled like a proof sheet.
+- **Index box**: a ruled table, two columns (four once each cell is over ~9em), rows stretched to the box, the diamond in its own ruled column, numbers in red at the right of each cell. No more cut-off names.
+- **Daily games**: each game is a ticket (number in the display face, a barcode run, the icon; a ruler of ticks across the middle; the name, wrapping, over its status). Laid out in a row in every arrangement, including the tall one an ultrawide gets.
+- **Band label**: "Daily games / MSC/UN-26 · B1" over a barcode; with the games hidden, the empty band gets the ruler and a barcode instead.
+- **Eye plate**: a "PLATE 02 · OPTIC" tag (`--gr-eyetag`, dark and light inks).
+- All in `skins/grunge.css`, the blocks after the portrait arrangement.
+
+## 8.244 Tetris on your own gets the lobby's Rules (same version `20261127x`, `CACHE_VERSION` v155)
+
+A **Rules** button next to Controls (not in a lobby round) opens the board and speed settings from `mp.js` `LGAMES.tetris`, for single-player:
+- **Board width** (4 to 40) and **Board height** (8 to 60), typed, with the lobby's sizes offered as suggestions.
+- **Gravity** and **Speeds up**: "Mode's usual" (Sprint/Zen/Practice use the Controls gravity, Survival its own ramp), or the lobby's Slow/Normal/Fast/20G and Never/30 s/15 s.
+- The garbage, targeting and match settings are left out: they only mean something against other players.
+- Saved in `tt.tetrisrules`. `rules` is the panel; `cur` is taken at Start/Restart (and when nothing is running), so a run can't change rules halfway. Changing them mid-game says they start with the next game.
+- **Off the usual = unranked**: no leaderboard ticket, nothing sent, no personal best, no Save/resume. The Best line reads "Rules: Custom", the ready and end screens say "Custom rules, not ranked", and the board under the game is replaced with a note (so no board fetch either).
+- Versus (a lobby round) is unchanged: it still reads the host's settings.
+
+- Next free stamp: `20261127y` / v156.

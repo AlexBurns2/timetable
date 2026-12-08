@@ -2292,7 +2292,7 @@ let roomsLoad = null;
 function loadRooms(){
   if (window.Rooms) return Promise.resolve(window.Rooms);
   return roomsLoad || (roomsLoad = new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = 'rooms.js?v=20261127w';
+    const s = document.createElement('script'); s.src = 'rooms.js?v=20261127x';
     s.onload = () => window.Rooms ? res(window.Rooms) : rej(new Error('Couldn’t load the online rooms.'));
     s.onerror = () => { roomsLoad = null; rej(new Error('Couldn’t load the online rooms.')); };
     document.head.appendChild(s);
@@ -2308,8 +2308,29 @@ const typing = e => !!(e && e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.targe
 BUILD.tetris = (host, o) => {
   /* a round of a lobby (mp.js): this build then plays Versus only, on the board and rules the host set */
   const LB = o && o.lobby, VO = LB ? LB.opts || {} : {};
-  const COLS = LB ? Math.max(4, Math.min(40, Math.round(+VO.w) || 10)) : 10, ROWS = LB ? Math.max(8, Math.min(60, Math.round(+VO.h) || 20)) : 20;
-  const CELL = Math.max(6, Math.min(24, Math.floor(480 / ROWS), Math.floor(520 / COLS))), TARGET = 40, LOCK_DELAY = 500, MAX_RESETS = 15, LOCK_MAX = 4000, ROT_DAS = 250, ROT_ARR = 130;
+  /* on your own: the lobby's board and speed settings (mp.js LGAMES.tetris) under Rules. `rules` is what the panel
+     shows; `cur` is what the board in front of you was set up with (taken at Start, so a run can't change mid-way).
+     Anything off the usual and the run isn't ranked: no ticket, no board, no personal best. */
+  const RULE_DEF = { w:10, h:20, grav:'mode', ramp:'mode' };
+  const RULE_OPTS = [
+    ['w', 'Board width', [[8, '8'], [10, '10'], [12, '12'], [14, '14']], [4, 40, 1]],
+    ['h', 'Board height', [[16, '16'], [20, '20'], [24, '24']], [8, 60, 1]],
+    ['grav', 'Gravity', [['mode', 'Mode’s usual'], ['slow', 'Slow'], ['norm', 'Normal'], ['fast', 'Fast'], ['20g', 'Instant (20G)']]],
+    ['ramp', 'Speeds up', [['mode', 'Mode’s usual'], ['off', 'Never'], ['norm', 'Every 30 s'], ['fast', 'Every 15 s']]]
+  ];
+  function loadRules(){
+    const r = Object.assign({}, RULE_DEF, TT.get('tt.tetrisrules', {}) || {});
+    r.w = Math.max(4, Math.min(40, Math.round(+r.w) || 10)); r.h = Math.max(8, Math.min(60, Math.round(+r.h) || 20));
+    ['grav', 'ramp'].forEach((k, i) => { if (!RULE_OPTS[2 + i][2].some(([v]) => v === r[k])) r[k] = 'mode'; });
+    return r;
+  }
+  let rules = LB ? Object.assign({}, RULE_DEF) : loadRules(), cur = Object.assign({}, rules);
+  const offUsual = r => !LB && Object.keys(RULE_DEF).some(k => String(r[k]) !== String(RULE_DEF[k]));
+  const custom = () => offUsual(cur);
+  let COLS = LB ? Math.max(4, Math.min(40, Math.round(+VO.w) || 10)) : cur.w, ROWS = LB ? Math.max(8, Math.min(60, Math.round(+VO.h) || 20)) : cur.h;
+  const cellFor = () => Math.max(6, Math.min(24, Math.floor(480 / ROWS), Math.floor(520 / COLS)));
+  let CELL = cellFor();
+  const TARGET = 40, LOCK_DELAY = 500, MAX_RESETS = 15, LOCK_MAX = 4000, ROT_DAS = 250, ROT_ARR = 130;
   const wk = tetrisWeek();
 
   /* ── config: keybinds + handling, persisted (syncs with other settings) ── */
@@ -2371,9 +2392,11 @@ BUILD.tetris = (host, o) => {
       '<button class="btn" id="tredo" type="button" hidden>↷ Redo (Y)</button>' +
       '<button class="btn" id="tsave" type="button" hidden>Save</button>' +
       '<button class="btn" id="tcontrols" type="button">Controls</button>' +
+      (LB ? '' : '<button class="btn" id="trulesbtn" type="button">Rules</button>') +
     '</div>' +
     '<div class="tkeyhint" id="tkeyhint"></div>' +
     '<div class="tcfg" id="tcfg" hidden></div>' +
+    '<div class="tcfg" id="trules" hidden></div>' +
     '<div class="tlb" id="tlb"></div>';
 
   const $$ = id => document.getElementById(id);
@@ -2527,11 +2550,16 @@ BUILD.tetris = (host, o) => {
   /* ── loop ── */
   /* Survival ramps hard and fast (halves ~every 12s, floors near 20G) so games
      stay tense and don't drag; Sprint/Zen use the player's chosen gravity. */
-  const gravityMs = () => mode==='survival'
-    ? Math.max(17, 700 * Math.pow(0.55, (elapsedMs/1000)/12))
-    : mode==='versus' ? vsGrav()                                             // everyone the same, as the host set it
-    : cfg.grav;
-  const saveable = () => mode==='zen' || mode==='survival';
+  const survRamp = base => Math.max(17, base * Math.pow(0.55, (elapsedMs/1000)/12));
+  function gravityMs(){
+    if (mode==='versus') return vsGrav();                                    // everyone the same, as the host set it
+    const base = cur.grav==='mode' ? (mode==='survival' ? 700 : cfg.grav) : VG[cur.grav];
+    if (!base) return 1;                                                     // 20G: straight to the floor
+    if (cur.ramp==='mode') return mode==='survival' ? survRamp(base) : base;
+    const every = cur.ramp==='off' ? 0 : cur.ramp==='fast' ? 15000 : 30000;   // the lobby's ramp
+    return every ? Math.max(30, base * Math.pow(0.8, elapsedMs / every)) : base;
+  }
+  const saveable = () => (mode==='zen' || mode==='survival') && !custom();   // a save is a ranked run on the usual board
   const scored = () => mode==='zen' || mode==='practice';    // score-based (not a clock)
   const modeName = () => ({sprint:'Sprint',survival:'Survival',zen:'Zen',practice:'Practice',versus:'Versus'}[mode] || mode);
   /* ── practice: undo / redo of committed placements (nothing is tracked) ── */
@@ -2647,8 +2675,9 @@ BUILD.tetris = (host, o) => {
     $$('ttimelabel').textContent = scored() ? 'Score' : 'Time';
     const bestRow = $$('tbest').closest('.tstat');
     if (bestRow) bestRow.style.display = mode==='practice' ? 'none' : 'flex';   // practice isn't tracked
-    $$('tbestlabel').textContent = mode==='versus' ? 'Garbage sent' : mode==='sprint' ? (weeklyOn() ? 'Best (wk)' : 'Best') : (mode==='survival' ? 'Best (all-time)' : 'Best score');
-    $$('tbest').textContent = mode==='versus' ? String(vs ? vs.stats.sent : 0) : fmtBest();
+    const own = custom() && mode!=='versus';                                  // custom rules: say so where the best would be
+    $$('tbestlabel').textContent = own ? 'Rules' : mode==='versus' ? 'Garbage sent' : mode==='sprint' ? (weeklyOn() ? 'Best (wk)' : 'Best') : (mode==='survival' ? 'Best (all-time)' : 'Best score');
+    $$('tbest').textContent = own ? 'Custom' : mode==='versus' ? String(vs ? vs.stats.sent : 0) : fmtBest();
     updatePracticeBtns();
   }
   function updateStats(){
@@ -2668,8 +2697,15 @@ BUILD.tetris = (host, o) => {
 
   /* ── game flow ── */
   function emptyBoard(){ grid=Array.from({length:ROWS},()=>new Array(COLS).fill(null)); piece=null; hold=null; queue=[]; cleared=0; score=0; elapsedMs=0; }
+  /* the rules in the panel become the board's: a new size means a new canvas */
+  function applyRules(){
+    if (LB) return;
+    cur = Object.assign({}, rules);
+    if (cur.w !== COLS || cur.h !== ROWS){ COLS = cur.w; ROWS = cur.h; CELL = cellFor(); can.width = COLS * CELL; can.height = ROWS * CELL; }
+  }
   function begin(){
-    if (mode !== 'practice' && mode !== 'versus') lbTicket('tetris');   // a score is sent with this (the server checks it)
+    applyRules();
+    if (mode !== 'practice' && mode !== 'versus' && !custom()) lbTicket('tetris');   // a score is sent with this (the server checks it)
     if (saveable()) clearState();              // starting fresh discards any saved game
     emptyBoard(); newRng(); plog = []; tHeld = null;
     holdUsed=false; moveDir=0; dasCharged=false; softHeld=false; rotHeld=false; rotCharged=false;
@@ -2740,6 +2776,11 @@ BUILD.tetris = (host, o) => {
         showOver('Knocked out', place > 1 ? ordinal(place) + ' place. The others are on the right.' : ''); }
       renderStatsLabels(); draw(); return;
     }
+    if (custom() && mode!=='practice'){    // custom rules: played, not ranked, and no best kept
+      showOver(mode==='sprint' ? (won ? 'Cleared 40 in '+fmtHMS(elapsedMs)+'!' : 'Topped out.') : mode==='survival' ? 'Survived '+fmtHMS(elapsedMs) : 'Topped out on '+score,
+        (mode==='zen' ? cleared+' lines · ' : '')+'Custom rules, not ranked · '+restart);
+      renderStatsLabels(); draw(); return;
+    }
     if (mode==='sprint'){
       if (won){ const el=elapsedMs/1000; const s=allStats(); const t=(s.tetris&&s.tetris.week===wk)?s.tetris:{week:wk,best:null};
         /* the all-time best survives the weekly reset; a record from before it
@@ -2800,6 +2841,7 @@ BUILD.tetris = (host, o) => {
     const el=$$('tlb'); if (!el) return;
     tHeld = null;
     if (mode==='practice' || mode==='versus'){ el.innerHTML=''; return; }   // practice and versus have no board
+    if (custom()){ el.innerHTML='<p class="how">Custom rules are on, so this isn’t ranked. Set Rules back to the usual to play for the board.</p>'; return; }
     if (!TT.myEmail()){ el.innerHTML=''; return; }
     try {
       if (mode==='sprint'){
@@ -2862,13 +2904,13 @@ BUILD.tetris = (host, o) => {
     [...$$('tmodes').querySelectorAll('.tmode')].forEach(b=>b.onclick=()=>{ if (b.dataset.mode===mode) return; mode=b.dataset.mode; TT.set('tt.tetrismode',mode); toReady(); });
   }
   async function toReady(){
-    phase='ready'; clearInterval(loopId); emptyBoard(); newRng();
+    phase='ready'; clearInterval(loopId); applyRules(); emptyBoard(); newRng();
     if (mode==='versus') vsOpen(); else vsClose();
     renderModes(); renderStatsLabels(); updateStats(); updateSaveBtn(); draw();
     $$('tstart').textContent='Start'; $$('tpause').textContent='Pause';
     $$('tstart').style.display = $$('tpause').style.display = mode==='versus' ? 'none' : '';
     const titles = { sprint:'Sprint: 40 lines', survival:'Survival: rising speed', zen:'Zen: endless and relaxed', practice:'Practice: undo and redo', versus:'Versus: play friends online' };
-    if (mode!=='versus') showOver(titles[mode], tap('Press Start or '+keyLabel(cfg.keys.hardDrop), 'Tap to start'));
+    if (mode!=='versus') showOver(titles[mode], (custom() ? 'Custom rules'+(mode==='practice' ? '' : ', not ranked')+' · ' : '')+tap('Press Start or '+keyLabel(cfg.keys.hardDrop), 'Tap to start'));
     loadLB();
     if (saveable() && TT.myEmail()){          // offer to resume a saved game
       const forMode = mode;
@@ -3204,6 +3246,33 @@ BUILD.tetris = (host, o) => {
     ['das','arr','sdf','dcd','grav'].forEach(k=>{ const el=$$('tsl_'+k); if (el) el.oninput=()=>{ cfg[k]=+el.value; $$('tslv_'+k).textContent=el.value; saveCfg(); }; });
     const acc=$$('tacc'); if (acc) acc.onchange=()=>{ cfg.accel=acc.checked; saveCfg(); };
   }
+  /* ── rules (on your own): the lobby's board and speed settings. Sizes are typed, with the usual ones offered ── */
+  function renderRules(){
+    const c=$$('trules'); if (!c) return;
+    const opt = v => String(v), mid = phase==='playing' || phase==='paused';
+    const box = (k, vals, spec) => { const rec = vals.find(([v]) => opt(v) === opt(rules[k]));
+      return '<span class="lbnum"><input type="number" data-r="'+k+'" min="'+spec[0]+'" max="'+spec[1]+'" step="'+spec[2]+'" value="'+rules[k]+'" list="tdl-'+k+'" inputmode="numeric">' +
+        '<datalist id="tdl-'+k+'">'+vals.map(([v,l])=>'<option value="'+v+'" label="'+esc(l)+'"></option>').join('')+'</datalist>' +
+        '<small>'+(rec ? (k==='w' && rec[0]===10) || (k==='h' && rec[0]===20) ? 'usual' : 'suggested' : 'custom')+'</small></span>'; };
+    c.innerHTML =
+      '<div class="tcfghd"><b>Rules</b><button class="btn" id="trulesclose" type="button">Close</button></div>' +
+      '<p class="how" style="margin:0 0 10px">The board and speed settings from a lobby game, to play on your own. Anything off the usual and the run isn’t ranked.' +
+        (mid ? ' These start with your next game.' : '')+'</p>' +
+      '<div class="lbopts">' + RULE_OPTS.map(([k,label,vals,spec]) => '<label class="lbopt"><span>'+label+'</span>' + (spec ? box(k, vals, spec)
+        : '<select data-r="'+k+'">'+vals.map(([v,l])=>'<option value="'+v+'"'+(opt(v)===opt(rules[k])?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select>') + '</label>').join('') + '</div>' +
+      '<p class="lbnote">Type any size. The ones in the list are just suggestions.</p>' +
+      '<div style="margin-top:12px"><button class="btn" id="trulesreset" type="button"'+(offUsual(rules) ? '' : ' disabled')+'>Back to the usual</button></div>';
+    const set = patch => { rules = Object.assign({}, rules, patch); TT.set('tt.tetrisrules', rules);
+      if (!(phase==='playing' || phase==='paused')) toReady();                    // nothing on: the board changes now
+      renderRules(); };
+    $$('trulesclose').onclick = () => { c.hidden = true; };
+    $$('trulesreset').onclick = () => set(Object.assign({}, RULE_DEF));
+    c.querySelectorAll('select[data-r]').forEach(s => s.onchange = () => set({ [s.dataset.r]:s.value }));
+    c.querySelectorAll('input[data-r]').forEach(inp => inp.onchange = () => {
+      const k = inp.dataset.r, spec = RULE_OPTS.find(x => x[0] === k)[3], raw = parseFloat(inp.value);
+      if (!isFinite(raw)){ inp.value = rules[k]; return; }
+      set({ [k]:Math.max(spec[0], Math.min(spec[1], Math.round(raw))) }); });
+  }
 
   /* ── input ── */
   const keyMatch = (e, bound) => !!bound && (e.key===bound || (e.key.length===1 && e.key.toLowerCase()===String(bound).toLowerCase()));
@@ -3273,6 +3342,7 @@ BUILD.tetris = (host, o) => {
   $$('tredo').onclick = redo;
   $$('tsave').onclick = saveGame;
   $$('tcontrols').onclick = () => { const c=$$('tcfg'); c.hidden=!c.hidden; if (!c.hidden) renderCfg(); };
+  if ($$('trulesbtn')) $$('trulesbtn').onclick = () => { const c=$$('trules'); c.hidden=!c.hidden; if (!c.hidden) renderRules(); };
   $$('tover').onclick = () => { if ($$('tover')._actions || mode==='versus') return; if (phase==='paused') togglePause(); else begin(); };
   document.addEventListener('keydown', onKey);
   document.addEventListener('keyup', onKeyUp);

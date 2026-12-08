@@ -68,6 +68,7 @@
   --gr-plus-p:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6.5 0v13M0 6.5h13' stroke='%23fff3e6'/%3E%3C/svg%3E");
   /* the placeholder's stamp: a register target and PLATE PENDING on a chip of sheet */
   --gr-stamp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='164' height='30'%3E%3Crect width='164' height='30' fill='%230c0b0a'/%3E%3Cg fill='none' stroke='%23ecec9a'%3E%3Ccircle cx='17' cy='15' r='5.5'/%3E%3Cpath d='M17 6v18M8 15h18'/%3E%3C/g%3E%3Ctext x='34' y='18.6' font-family='ui-monospace,Cascadia Mono,SF Mono,Consolas,Menlo,monospace' font-size='10' letter-spacing='2' fill='%23ecec9a'%3EPLATE PENDING%3C/text%3E%3C/svg%3E");
+  --gr-eyetag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='22'%3E%3Crect width='150' height='22' fill='%230c0b0a'/%3E%3Ctext x='8' y='14.6' font-family='ui-monospace,Cascadia Mono,SF Mono,Consolas,Menlo,monospace' font-size='9' letter-spacing='1.8' fill='%23ecec9a'%3EPLATE 02 %C2%B7 OPTIC%3C/text%3E%3C/svg%3E");
   /* the mark in Home's ruled box: a square on its corner, a second inside it, and their diagonals */
   --gr-diamond:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 70' fill='none' stroke='%23ecec9a' stroke-width='1.5'%3E%3Cpath d='M35 2 68 35 35 68 2 35zM35 16 54 35 35 54 16 35zM35 2v66M2 35h66M18.5 18.5l33 33M51.5 18.5l-33 33'/%3E%3C/svg%3E");
   /* the scale down the sheet's edges: a tick every 10px (a 50px tile) */
@@ -139,6 +140,7 @@
   --gr-plus:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6.5 0v13M0 6.5h13' stroke='%230d0c0b'/%3E%3C/svg%3E");
   --gr-plus-p:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6.5 0v13M0 6.5h13' stroke='%230d0c0b'/%3E%3C/svg%3E");
   --gr-stamp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='164' height='30'%3E%3Crect width='164' height='30' fill='%23e6e3c4'/%3E%3Cg fill='none' stroke='%230d0c0b'%3E%3Ccircle cx='17' cy='15' r='5.5'/%3E%3Cpath d='M17 6v18M8 15h18'/%3E%3C/g%3E%3Ctext x='34' y='18.6' font-family='ui-monospace,Cascadia Mono,SF Mono,Consolas,Menlo,monospace' font-size='10' letter-spacing='2' fill='%230d0c0b'%3EPLATE PENDING%3C/text%3E%3C/svg%3E");
+  --gr-eyetag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='22'%3E%3Crect width='150' height='22' fill='%23e6e3c4'/%3E%3Ctext x='8' y='14.6' font-family='ui-monospace,Cascadia Mono,SF Mono,Consolas,Menlo,monospace' font-size='9' letter-spacing='1.8' fill='%230d0c0b'%3EPLATE 02 %C2%B7 OPTIC%3C/text%3E%3C/svg%3E");
   --gr-diamond:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 70' fill='none' stroke='%230d0c0b' stroke-width='1.5'%3E%3Cpath d='M35 2 68 35 35 68 2 35zM35 16 54 35 35 54 16 35zM35 2v66M2 35h66M18.5 18.5l33 33M51.5 18.5l-33 33'/%3E%3C/svg%3E");
 }
 @supports (height:100svh){ [data-skin="grunge"]{--gr-vh:calc(100svh / var(--ui-zoom,1))} }   /* a tablet's toolbars: the poster fits the part of the window that is always there */
@@ -556,6 +558,45 @@
   [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtiles{grid-row:b;grid-column:full}
   [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnow{grid-row:c;grid-column:full;min-height:var(--gr-nowh)}
   [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus))[data-nownext="off"]:not(:has(.hubsign)) .qtiles{grid-row:b / r1;grid-column:full;min-height:calc(var(--gr-under) - var(--gr-rg))}
+}
+
+/* ── the poster, filled in: every block a ruled cell of a planned grid, and print furniture where a block has room left
+      (the original sheet is busy edge to edge, even where it means nothing) ── */
+@media (min-width:700px){
+  /* the pages: one ruled table filling the box, its cells numbered; the diamond stands in a column of its own */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtiles{align-content:stretch;grid-auto-rows:1fr;gap:0;grid-template-columns:repeat(auto-fill,minmax(max(25% - 6px,min(50% - 3px,(9em + 8px - (25% - 6px)) * 1000)),1fr));overflow:hidden;padding:0 0 0 calc(var(--gr-dm) + 26px)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtiles::before{top:0;bottom:0;left:0;width:calc(var(--gr-dm) + 26px);height:auto;margin:0;box-sizing:border-box;border-right:1px solid var(--line);
+    background:var(--gr-diamond) 50% 50%/var(--gr-dm) var(--gr-dm) no-repeat}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtile{position:relative;margin:-1px 0 0 -1px;padding:2px 26px 2px 10px;border-left:1px solid var(--line);border-top:1px solid var(--line)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtile::after{display:block;top:50%;right:8px;transform:translateY(-50%);font-size:.5rem;color:var(--gr-red)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .qtile:has(.tilepill)::after{display:none}
+  /* the eye's plate: its tag in the corner, as the face's has */
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnav::after{background:var(--gr-eyetag) 10px 10px/150px 22px no-repeat,var(--gr-plus-p) calc(100% - 12px) calc(100% - 12px)/13px 13px no-repeat,
+    var(--gr-eye) 50% 50%/cover no-repeat,var(--gr-stamp) 50% 50%/131px 24px no-repeat,var(--gr-dots),linear-gradient(var(--bg),var(--bg))}
+}
+/* the wide arrangement (the one that is neither tall nor portrait): the games as tickets the band's height, three
+   across, each its number, a strip of bars, its mark, its name in heavy capitals and its state; under TODAY the band's
+   slug over a strip of bars */
+@media (min-width:700px){
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubtoday{align-self:stretch;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);gap:0 10px}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;column-gap:10px;align-items:start;
+    padding:clamp(6px,calc(var(--gr-bandh) * .07),12px) clamp(8px,calc(var(--gr-bandh) * .08),14px);border:1px solid var(--line)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday::before{grid-area:1 / 1;font:400 clamp(1.125rem,calc(var(--gr-bandh) * .2),2.25rem)/.85 var(--font-display);letter-spacing:.02em;color:var(--gr-red)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday::after{content:"";grid-area:1 / 2;align-self:center;height:clamp(8px,calc(var(--gr-bandh) * .07),12px);max-width:120px;background:var(--gr-bars) 0 0/auto 100% repeat-x;opacity:.7}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tdico{grid-area:1 / 3}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday{background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 30px) 0 50%/100% 15px no-repeat,repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 6px) 0 50%/100% 7px no-repeat;background-origin:content-box}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday:hover{background:var(--text)}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tdtext{grid-area:3 / 1 / 4 / 4;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tdname{font:400 min(clamp(.9375rem,calc(var(--gr-bandh) * .13),1.5rem),max(.9375rem,2.2vw))/1.05 var(--font-display);letter-spacing:.03em;text-transform:uppercase;flex:none;max-width:100%;white-space:normal}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tdn{white-space:normal;text-overflow:clip}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tdstat{font-size:.5625rem}
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnav::before{content:"Daily games\A MSC/UN-26 \00B7  B1";white-space:pre;line-height:1.6;padding-bottom:22px;background:var(--gr-bars) 0 100%/min(100%,118px) 12px no-repeat}
+  @supports (content:"a" / ""){ [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .hubnav::before{content:"Daily games\A MSC/UN-26 \00B7  B1" / ""} }
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)):has(#hubtoday[hidden]) .hubnav::before{content:"Sheet 01 \00B7  Home \00B7  Proof";align-self:stretch;justify-self:stretch;margin-right:calc(var(--gr-ew) + var(--gr-cg));padding-bottom:0;background:var(--gr-bars) 100% 0/min(40%,240px) 14px no-repeat,repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 30px) 0 100%/100% 18px no-repeat,repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 6px) 0 100%/100% 9px no-repeat}
+  @supports (content:"a" / ""){ [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)):has(#hubtoday[hidden]) .hubnav::before{content:"Sheet 01 \00B7  Home \00B7  Proof" / ""} }
+}
+@media (max-width:899px) and (min-aspect-ratio:27/20){
+  [data-skin="grunge"][data-pg="home"]:not(.zen,:has(body.pollfocus)) .tday::after{display:none}
 }
 
 /* ── the head of a page: no box. The site's name a line of monospace, the heading in heavy capitals, and under it
