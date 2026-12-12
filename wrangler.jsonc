@@ -1,0 +1,24 @@
+{
+  // The site on Cloudflare Workers. How to set it up: CLOUDFLARE.md
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "msc-unofficial",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  // settings made in the dashboard stay when a new version goes up
+  "keep_vars": true,
+  // copies the public files into .cf/site (never api/, notes or tools) and writes their headers from vercel.json
+  "build": { "command": "node cloudflare/build.mjs" },
+  "assets": {
+    "directory": ".cf/site",
+    "binding": "ASSETS",
+    // addresses stay exactly as they are (home.html, not /home); anything that isn't a file goes to worker.js
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  // midnight and after in Sydney (UTC times). The second one is Whose Timetable?: worker.js tells them apart by the time
+  "triggers": { "crons": ["5 14 * * *", "25 14 * * *"] },
+  "observability": { "enabled": true }
+}

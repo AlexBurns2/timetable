@@ -11,3 +11,8 @@ tools/tas-*.txt
 # Python bytecode (tools/*)
 __pycache__/
 *.pyc
+
+# The copy of the site made for Cloudflare (cloudflare/build.mjs)
+.cf
+.wrangler
+.dev.vars

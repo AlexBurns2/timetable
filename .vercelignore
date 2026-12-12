@@ -11,6 +11,8 @@ graphify-out
 .claude
 skills-lock.json
 tools
+cloudflare
+wrangler.jsonc
 
 # Design source files: they carry the name of the computer account that made
 # them in their metadata, and no page uses them (the PNG and SVG exports are

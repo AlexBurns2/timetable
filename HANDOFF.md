@@ -7260,4 +7260,17 @@ The owner's words (12 December 2026), shown over the first page opened in each t
 
 **It says "by Tuesday latest" (15 December), so it has to be taken down or reworded by then**: `OUTAGE = false` in `theme.js` and a new stamp.
 
+## 8.250 The Cloudflare version (no new stamp: no page changed)
+
+Vercel Pro is too dear for the owner, so the site can now run on Cloudflare Workers as well. Vercel still runs it until the owner switches the domain; CLOUDFLARE.md is their step-by-step.
+- `cloudflare/worker.js`: the routes in `/api` unchanged, each handed a Vercel-style `(req, res)` made from the web request. Cloudflare serves the plain files itself, free. A new file in `/api` needs adding to `ROUTES`.
+- `cloudflare/rules.js` reads rewrites, redirects and headers from `vercel.json`, so there's one copy. It stops the build on a pattern it doesn't know.
+- `cloudflare/build.mjs` copies the public files to `.cf/site`: everything in git except what `.vercelignore` keeps back, `/api` and the setup files. It stops if something private would go up.
+- `api/timetable.js`: the key that hides passwords and links in the limits is made at the first request, because Cloudflare allows nothing random while code loads. **The same goes for anything new at the top of a file in `/api`: no random values, timers or fetches there.** Cloudflare's clock also stands still while code runs, so a loop needs a limit on tries, not only on time.
+- `api/_mail.js`: with `MAIL_HOST` at resend.com, mail goes to Resend's web address instead of its mail server, on both hosts.
+- The visitor's address for the limits is Cloudflare's own header; the ones a visitor can set are dropped. IPv6 counts by network.
+- Not on Cloudflare yet: `ED_PHOTO` (over its 5 KB a setting).
+
+Tested by running the worker in Node with Cloudflare's loading rules imitated, against the pretend database: the same browser journeys as 8.247 to 8.249 (36, 21 and 8 checks), both nightly jobs, and 27 addresses and the security headers against the live site. Differences: `/andre` now redirects to `/andre/`. **Not yet run on Cloudflare itself**, so its limits, video seeking and real email are untested.
+
 - Next free stamp: `20261214a` / v160.

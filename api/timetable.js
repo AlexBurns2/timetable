@@ -97,8 +97,9 @@ const TOKEN_CACHE_MAX = 3000;
    the password is never held), and only a request carrying the same password
    gets the token. Without this, any password "worked" for an address whose
    token was still cached. */
-const TAG_KEY = randomBytes(32);
-const pwTag = pw => createHmac("sha256", TAG_KEY).update(String(pw)).digest();
+let tagKey = null;
+const TAG_KEY = () => tagKey || (tagKey = randomBytes(32));          // (made at the first request: Cloudflare allows nothing random while loading)
+const pwTag = pw => createHmac("sha256", TAG_KEY()).update(String(pw)).digest();
 const sameTag = (a, b) => !!a && !!b && a.length === b.length && timingSafeEqual(a, b);
 
 /* ── wrong passwords ──────────────────────────────────────────────────────
@@ -552,7 +553,7 @@ async function post(req, res) {
 
   if (body.action === "compass") {
     const link = String(body.url || "").slice(0, 1000);
-    if (limited("compass:" + ip, 400, min10) || (link && limited("compass:" + createHmac("sha256", TAG_KEY).update(link).digest("hex"), 12, min10))) return slowDown(res);
+    if (limited("compass:" + ip, 400, min10) || (link && limited("compass:" + createHmac("sha256", TAG_KEY()).update(link).digest("hex"), 12, min10))) return slowDown(res);
     try {
       const rows = Array.isArray(body.events) ? fromJson(body.events) : fromIcs(await fetchFeed(link));
       const { timetable, weeks } = toTimetable(rows);

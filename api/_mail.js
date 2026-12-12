@@ -14,11 +14,22 @@ const anAddress = s => /^[a-z0-9._-]+@[a-z0-9.-]+$/i.test(s);
 export const canMail = () => !!(process.env.MAIL_USER && process.env.MAIL_PASS && anAddress(sender()));
 const oneLine = s => String(s).replace(/[\r\n]+/g, " ");
 
+/* Resend also takes mail at a web address: quicker than its mail server, and the same on any host */
+async function viaResend(key, from, { to, subject, text }) {
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST", signal: AbortSignal.timeout(15000),
+    headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", "User-Agent": "site-mail/1.0" },
+    body: JSON.stringify({ from: "MSC Unofficial <" + from + ">", to: [to], subject: oneLine(subject), text, headers: { "Auto-Submitted": "auto-generated" } })
+  });
+  if (!r.ok) throw new Error("mail service said " + r.status + " " + String(((await r.json().catch(() => null)) || {}).name || "").slice(0, 60));
+}
+
 export async function sendMail({ to, subject, text }, opt = {}) {
   const user = String(process.env.MAIL_USER || "").trim(), from = sender(), pass = String(process.env.MAIL_PASS || "").replace(/\s+/g, "");
   if (!canMail()) throw new Error("mail isn't configured");
   if (!anAddress(to)) throw new Error("not an address");
   const host = process.env.MAIL_HOST || "smtp.gmail.com", port = +process.env.MAIL_PORT || 465;
+  if (/(^|\.)resend\.com$/i.test(host)) return viaResend(pass, from, { to, subject, text });
   const sock = tls.connect({ host, port, servername: host, ...opt });
   sock.setEncoding("utf8");
   let buf = "", waiting = null, failed = null;
