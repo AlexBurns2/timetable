@@ -149,9 +149,12 @@ async function ensureConn(year, date, NAMES, deadline = Date.now() + 40000, opt 
       const m = usedBy.get(g.id) || usedBy.set(g.id, new Map()).get(g.id);
       (Array.isArray(g.emails) ? g.emails : []).forEach(e => { const k = String(e).toLowerCase(); if (!m.has(k) || ago < m.get(k)) m.set(k, ago); }); }); });
   const checked = new Map(), onTimetable = (e, raw) => checked.set(e, hasClassesIn(raw));   // everyone whose timetable was read
+  /* since Compass: only those who share theirs (read together here). Anyone whose classes aren't known is only ever in a name group */
+  const { schoolOpen } = await import("./timetable.js"), { shareYear } = await import("./_shared.js");
+  const known = schoolOpen() ? null : new Set(await shareYear(year, people.map(p => p.email)));
   const size = Q ? 4 : date >= TRIPLETS_FROM ? 3 : 4;
-  let made = await makeQuartets({ size, people, getTT, getRoster, seed, year, avoid, usedBy, teacherName, onTimetable, deadline, recentMix });
-  if (!made) made = await makeQuartets({ size, people, getTT, getRoster, seed: seed ^ 0x5bd1e995, year, avoid, usedBy, teacherName, onTimetable,
+  let made = await makeQuartets({ size, people, getTT, getRoster, seed, year, avoid, usedBy, teacherName, known, onTimetable, deadline, recentMix });
+  if (!made) made = await makeQuartets({ size, people, getTT, getRoster, seed: seed ^ 0x5bd1e995, year, avoid, usedBy, teacherName, known, onTimetable,
                                          deadline: Math.max(deadline, Date.now() + 3000), recentMix });
   markClasses(checked).catch(() => {});
   if (!made) { console.error("quartets: couldn't make", year, date, "from", people.length, "people"); return null; }   // not kept: tried again next visit

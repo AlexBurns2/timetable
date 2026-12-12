@@ -7,13 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;700&family=Patrick+Hand&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=20261214c">
+<link rel="stylesheet" href="theme.css?v=20261214d">
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-<script src="theme.js?v=20261214c"></script>
-<script src="icons.js?v=20261214c"></script>
-<script src="suggest.js?v=20261214c"></script>
+<script src="theme.js?v=20261214d"></script>
+<script src="icons.js?v=20261214d"></script>
+<script src="suggest.js?v=20261214d"></script>
 <script src="tour.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -308,6 +308,8 @@ html.turning,html.turning body{overflow-x:clip}
 .gatecard a:not(.btn){color:var(--accent)}
 .gatecard .gatesmall{margin:10px 0 0;font-size:0.8125rem;line-height:1.45}
 .gatecard .gatesmall .flinklike{margin-left:0}
+.sharebtns{display:flex;flex-wrap:wrap;gap:0 10px}
+.sharebtns .btn{flex:1 1 150px;width:auto}
 .gatecard .btn[disabled]{opacity:.6}
 .gateerr:empty,.gatecard .btn[hidden]{display:none}
 .linknote{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 12px;padding:10px 14px;background:var(--panel);
@@ -482,6 +484,14 @@ dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
       <p class="gatesmall" id="linkkept"></p>
       <p class="gatesmall" id="linksign"><button type="button" class="flinklike" id="gatesign">Sign in instead</button></p>
     </section>
+    <section id="sharestep" hidden>
+      <h2>Share your timetable?</h2>
+      <p>If you do, you can see the timetable of everyone else who shares, compare free periods, and find out who’s in your classes. They can see yours: your classes, rooms and teachers for the fortnight.</p>
+      <p>Only students who share can open it, not staff. Your year’s daily games can use it too.</p>
+      <div class="sharebtns"><button class="btn" type="button" id="shareyes">Share mine</button><button class="btn" type="button" id="shareno">Keep it private</button></div>
+      <div class="gateerr" id="shareerr"></div>
+      <p class="gatesmall">You can change this in Settings at any time. If you stop, your shared copy is deleted. Daily games already made stay as they are.</p>
+    </section>
     <p class="gatesmall">This site is made by students. It isn’t run by the school or the Department.</p>
     <button class="btn" type="button" id="gateclose" hidden>Back to the timetable</button>
     <a class="btn gateskip" href="home.html">Look around first &#8594;</a>
@@ -638,6 +648,9 @@ dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
       <div class="crline"><span id="cp_state"></span>
         <button class="flinklike" type="button" id="cp_change">Link</button>
         <button class="flinklike danger" type="button" id="cp_clear">Remove</button></div>
+      <div class="crline" id="sh_line" hidden><span id="sh_state"></span>
+        <button class="flinklike" type="button" id="sh_go">Share</button>
+        <button class="flinklike danger" type="button" id="sh_stop">Stop sharing</button></div>
       <div class="hint" id="cr_state"></div>
     </div>
   </div>
@@ -786,7 +799,8 @@ const set = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch
 
 const endpoint = CONFIG.ENDPOINT;
 let email    = get(LS.email, '');
-let askedFor = '';             /* someone whose timetable was asked for: Compass only gives people their own, so the page says so */
+let askedFor = '';             /* someone whose timetable was asked for */
+let viewing = '';              /* whose timetable is on screen, when it isn't yours: their address. `email` is theirs meanwhile, here only (never saved) */
 /* ./?user=<username> (the student finder links here): somebody's timetable. Taken
    back out of the address bar so a refresh doesn't repeat it. */
 {
@@ -817,6 +831,10 @@ let compass        = get(LS.compass, '');          /* your Compass calendar link
 /* whoever was being looked at when the old system closed, you're back on your own */
 if (creds && creds.email && email !== creds.email){ email = creds.email; set(LS.email, email); }
 const signedIn = () => !!(creds && creds.email && creds.password);
+/* do you share your timetable (api/_shared.js)? true, false, or null: not known, or sharing isn't set up. As the server last said */
+let sharing = get('msc.sharing', null);
+function setSharing(v){ sharing = v === true || v === false ? v : null; set('msc.sharing', sharing);
+  if (!sharing) try { localStorage.removeItem('msc.free'); } catch {} }     // other people's free periods, kept by that page: only while you share
 let textScale      = get(LS.textScale, 1);
 let zoom           = get(LS.zoom, 1);
 let contrast       = get(LS.contrast, 'normal');
@@ -1212,7 +1230,9 @@ const colourFor = s => colours[s] || defaultColour(s);
    stays up, with a note saying so. */
 const savedOwn = () => { const c = get(LS.cache, null); return c && c.payload && (c.email || '') === (email || '') ? c : null; };
 const savedAge = () => { const c = savedOwn(); return c && c.payload.source === 'compass' ? Date.now() - c.at : Infinity; };
-async function load(useCache, events, keep){
+async function load(useCache, events, keep, share){
+  if (viewing && !events && !keep && !share) return loadOther(viewing);
+  stopViewing();
   loadError = ''; staleNote = '';
   if (!endpoint) return;
   const own = savedOwn();
@@ -1231,14 +1251,15 @@ async function load(useCache, events, keep){
     if (signedIn()){ headers['X-School-Email'] = creds.email; headers['X-School-Password'] = creds.password; }
     let res;
     try { res = await fetch(endpoint, { method:'POST', headers, cache:'no-store', signal: ctl ? ctl.signal : undefined,
-                                        body: JSON.stringify(events ? { action:'compass', events } : compass === KEPT ? { action:'compass' } : { action:'compass', url:compass, keep }) }); }
+                                        body: JSON.stringify(events ? { action:'compass', events } : compass === KEPT ? { action:'compass', share } : { action:'compass', url:compass, keep, share }) }); }
     catch (e){ throw new Error(e && e.name === 'AbortError' ? 'Compass took too long to answer.' : 'Couldn’t reach the server. Check your connection.'); }
     const data = await res.json().catch(() => null);
     if (!res.ok || !data){ const e = new Error((data && data.error) || 'The site couldn’t read Compass just now (' + res.status + ').'); e.hint = data && data.hint; throw e; }
     /* signed in: a fresh sign-in comes back that also knows which classes are yours (class threads, the subject calendar) */
     if (data.session && signedIn()){ creds = { email:creds.email, password:data.session }; set(LS.creds, creds); }
     if (data.kept === true && signedIn()){ compass = KEPT; set(LS.compass, KEPT); }        // with the account now: this device forgets the link itself
-    delete data.session; delete data.kept;
+    if (signedIn() && 'sharing' in data) setSharing(data.sharing);
+    delete data.session; delete data.kept; delete data.sharing;
     const payload = withSaved(data, own && own.payload);
     payload.email = email;
     apply(payload);
@@ -1255,6 +1276,26 @@ async function load(useCache, events, keep){
     else if (events && own){ apply(own.payload); loadError = err.message; }
     else { loadError = err.message; entries = []; slots = []; }
   } finally { loading = false; clearTimeout(slowTimer); if (stall) clearTimeout(stall); }
+}
+/* ── someone else's timetable: they share theirs and you share yours (api/_shared.js). Never saved on this device ── */
+const ownEmail = () => (creds && creds.email) || get(LS.email, '');
+function stopViewing(){ if (viewing){ viewing = ''; email = ownEmail(); } }
+async function loadOther(next){
+  loading = true; loadingAt = Date.now(); staleNote = ''; loadError = '';
+  try { render(); } catch {}
+  try {
+    const u = new URL(endpoint, location.href); u.searchParams.set('email', next);
+    let res; try { res = await fetch(u.origin === location.origin ? u.pathname + u.search : u.toString(), { cache:'no-store',
+      headers:{ Accept:'application/json', 'X-School-Email':creds.email, 'X-School-Password':creds.password } }); }
+    catch { throw new Error('Couldn’t reach the server. Check your connection.'); }
+    const d = await res.json().catch(() => null);
+    if (!res.ok || !d){ const e = new Error((d && d.error) || 'That timetable couldn’t be read just now.'); e.hint = d && d.hint; throw e; }
+    viewing = email = next; apply(d);
+  } catch (err){
+    if (err.hint === 'share') setSharing(false);
+    if (viewing === next && err.hint){ stopViewing(); const own = savedOwn(); if (own) apply(own.payload); }      // they stopped sharing (or you did)
+    staleNote = err.hint === 'not-shared' ? nameFromEmail(next) + ' hasn’t shared their timetable.' : err.message;
+  } finally { loading = false; }
 }
 /* signed in, with no link on this device: is there one with the account? (once a visit, and after signing in) */
 async function findLink(){
@@ -2353,7 +2394,7 @@ $('dclass').onclick = async () => {
     const data = await loadClass(detailEntry.code);
     const people = rosterPeople(data).sort((a,b) => a.name.localeCompare(b.name));
     cl.innerHTML = people.length
-      ? '<div class="cltitle">' + people.length + ' in ' + esc(detailEntry.code) +
+      ? '<div class="cltitle">' + people.length + (people.length === 1 ? ' person who shares' : ' people who share') + ' in ' + esc(detailEntry.code) +
           ' &middot; tap a name for their timetable</div>' +
         '<ul class="clul">' + people.map(pn => {
           const uname = pn.mail && !pn.isTeacher ? pn.mail.split('@')[0] : '';
@@ -2362,7 +2403,7 @@ $('dclass').onclick = async () => {
             (uname ? '<button type="button" class="clperson" data-user="' + esc(uname) + '">' + inner + '</button>'
                    : inner) + '</li>';
         }).join('') + '</ul>'
-      : '<div class="cltitle">No students listed for this class.</div>';
+      : '<div class="cltitle">Nobody who shares is in this class yet.</div>';
     cl.querySelectorAll('.clperson').forEach(b => b.onclick = () => {
       $('detail').close();
       $('whoami').value = b.dataset.user;
@@ -2394,19 +2435,20 @@ $('gatedomain').textContent = '@' + CONFIG.EMAIL_DOMAIN;
 function startTour(){
   if (window.Tour && gate.hidden) Tour.start('timetable');
 }
-let alone = false;                                     // going without signing in
+let alone = false, shareStep = false;                  // going without signing in; asking about sharing
 function paintGate(){
-  const link = signedIn() || alone;
-  $('signin').hidden = link; $('linkstep').hidden = !link; $('linksign').hidden = signedIn();
+  const link = signedIn() || alone, share = link && shareStep;
+  $('signin').hidden = link; $('linkstep').hidden = !link || share; $('sharestep').hidden = !share; $('linksign').hidden = signedIn();
   $('linkwhy').textContent = signedIn() ? 'Your timetable comes from your Compass calendar. You only do this once: it’s saved with your account, so it’s there on every device you sign in on.'
     : 'Your timetable comes from your Compass calendar.';
   $('linkkept').textContent = 'The link shows your own calendar and nothing else. ' + (signedIn() ? 'It’s kept encrypted, used only to read your classes, and you can remove it in Settings.'
     : 'It’s saved only on this device. If you sign in later, you can save it with your account.');
-  $('gateclose').hidden = !entries.length; document.querySelector('.gatecard .gateskip').hidden = !!entries.length;
+  $('gateclose').hidden = !entries.length || shareStep; document.querySelector('.gatecard .gateskip').hidden = !!entries.length;
 }
-/* at: 'link' (your calendar; asks you to sign in first, unless this device already goes without) or 'signin' */
+/* at: 'link' (your calendar; asks you to sign in first, unless this device already goes without), 'signin', or 'share' */
 function showGate(msg, at){
   alone = !signedIn() && at !== 'signin' && !!compass && compass !== KEPT;
+  shareStep = at === 'share' && signedIn(); $('shareerr').textContent = '';
   $('linkerr').textContent = signedIn() || alone ? msg || '' : ''; $('gateerr').textContent = signedIn() || alone ? '' : msg || '';
   $('gateemail').value = String((creds && creds.email) || email || '').split('@')[0];
   $('gatelink').value = '';
@@ -2415,9 +2457,26 @@ function showGate(msg, at){
   gateFocus();
 }
 function gateFocus(){
-  const f = !$('linkstep').hidden ? $('gatelink') : $('codeform').hidden ? $('gateemail') : $('gatecode');
+  const f = !$('sharestep').hidden ? $('sharestep') : !$('linkstep').hidden ? $('gatelink') : $('codeform').hidden ? $('gateemail') : $('gatecode');
   setTimeout(() => { f.focus({ preventScroll:true }); gate.scrollTop = 0; }, 30);
 }
+/* sharing is asked about once (tt.shareasked follows the account), after your calendar is in; neither answer is picked for you */
+const askShare = () => signedIn() && sharing === false && !get('tt.shareasked', 0);
+async function startSharing(){
+  await load(false, null, false, true);
+  if (sharing === true){ set('tt.shareasked', 1); return ''; }
+  return loadError || staleNote.replace(/^Saved copy from .*?\. /, '') || 'That couldn’t be shared just now. Try again in a minute.';
+}
+$('shareyes').onclick = async () => {
+  const b = $('shareyes'), want = wanted; b.disabled = true; b.textContent = 'Sharing…'; $('shareerr').textContent = '';
+  const err = await startSharing();
+  b.disabled = false; b.textContent = 'Share mine'; render();
+  if (err){ $('shareerr').textContent = err; return; }
+  gate.hidden = true; wanted = '';
+  if (want) await openUser(want); else startTour();
+};
+$('shareno').onclick = () => { set('tt.shareasked', 1); wanted = ''; gate.hidden = true; render(); startTour(); };
+let wanted = '';                                       // whose timetable they were after when sharing came up
 $('gatealone').onclick = () => { alone = true; paintGate(); gateFocus(); };
 $('gatesign').onclick = () => { alone = false; paintGate(); gateFocus(); };
 $('gateclose').onclick = () => { gate.hidden = true; render(); startTour(); };
@@ -2452,8 +2511,9 @@ $('linkform').onsubmit = async ev => {
   const failed = loadError || (!events && staleNote);
   if (failed){ compass = was; $('linkerr').textContent = loadError || staleNote.replace(/^Saved copy from .*?\. /, ''); if (savedOwn()) await load(true); render(); return; }
   if (!events) set(LS.compass, compass);                  // (KEPT, if the account has it now)
-  gate.hidden = true;
-  render(); startTour();          /* a timetable is on screen: this is the moment to show them around */
+  render();
+  if (askShare()){ showGate('', 'share'); return; }
+  gate.hidden = true; startTour();          /* a timetable is on screen: this is the moment to show them around */
 };
 let codeFor = '';
 function codeStep(on){ $('gateform').hidden = on; $('codeform').hidden = !on; $('gateerr').textContent = ''; }
@@ -2490,7 +2550,7 @@ $('codeform').onsubmit = async ev => {
   $('gateerr').textContent = ''; btn.disabled = true; btn.textContent = 'Signing in…';
   try {
     const d = await ask({ action:'verify', user:codeFor, code });
-    const c = savedOwn(), before = email;
+    stopViewing(); const c = savedOwn(), before = email;
     email = d.email; creds = { email, password:d.session };
     set(LS.email, email); set(LS.creds, creds);
     /* a timetable added before signing in is yours */
@@ -2507,7 +2567,8 @@ $('codeform').onsubmit = async ev => {
     if (compass) await load(false);                         // (read again, so the sign-in learns your classes)
     else { await load(true); await findLink(); }
     render();
-    if (compass && !loadError){ gate.hidden = true; startTour(); }
+    if (compass && !loadError && askShare()) showGate('', 'share');
+    else if (compass && !loadError){ gate.hidden = true; startTour(); }
     else showGate(compass ? loadError : '', 'link');        // nothing saved yet: your calendar next
   } catch (e){ $('gateerr').textContent = e.message; }
   btn.disabled = false; btn.textContent = 'Sign in';
@@ -2517,28 +2578,36 @@ function paintLinkNote(){
   const old = !compass && entries.length && !(savedOwn() && savedOwn().payload.source === 'compass'), out = !signedIn() && entries.length;
   /* a link added before links could be kept, when the card said it would stay on this device: asked, never moved without a yes */
   const here = signedIn() && entries.length && compass && compass !== KEPT && !get('msc.linkhere', 0);
-  const n = $('linknote'), key = old ? 'link' : out ? 'signin' : here ? 'keep' : '';
+  const n = $('linknote'), key = viewing ? '' : old ? 'link' : out ? 'signin' : here ? 'keep' : entries.length && compass && askShare() ? 'share' : '';
   n.hidden = !key;
   if (n.dataset.k === key) return;
   n.dataset.k = key;
   $('linknotetext').textContent = old ? 'The school has moved to Compass. This is your last saved timetable: link Compass to keep it up to date.'
     : out ? 'Sign in to use the forum, polls and leaderboards, and to have your timetable on every device. There’s no password now: just a link sent to your school email.'
-    : here ? 'Your calendar link is only on this device. Save it with your account and your timetable comes up wherever you sign in.' : '';
-  $('linknotego').textContent = old ? 'Link Compass' : here && !out ? 'Save it' : 'Sign in';
+    : here ? 'Your calendar link is only on this device. Save it with your account and your timetable comes up wherever you sign in.'
+    : key === 'share' ? 'You can see other students’ timetables again, if you share yours.' : '';
+  $('linknotego').textContent = old ? 'Link Compass' : key === 'keep' ? 'Save it' : key === 'share' ? 'How it works' : 'Sign in';
   $('linknotego').onclick = key !== 'keep' ? () => showGate('', key) : async () => {
     $('linknotego').disabled = true;
     await load(false, null, true); render();
     $('linknotego').disabled = false;
     if (compass !== KEPT && !$('linknote').hidden) $('linknotetext').textContent = 'That couldn’t be saved just now. Your timetable still works on this device.';
   };
-  $('linknoteno').hidden = key !== 'keep';
+  $('linknoteno').hidden = key !== 'keep' && key !== 'share'; $('linknoteno').textContent = key === 'share' ? 'Not now' : 'Keep it here';
 }
-$('linknoteno').onclick = () => { set('msc.linkhere', 1); paintLinkNote(); };
+$('linknoteno').onclick = () => { if ($('linknote').dataset.k === 'share') set('tt.shareasked', 1); else set('msc.linkhere', 1); paintLinkNote(); };
 
-/* ═══ whoami: typing a username used to show anyone's timetable ═══
-   The school's old system gave them out; Compass gives people only their own.
-   The box still takes a name, and says so. */
-const ownOnly = user => nameFromEmail(user + '@x') + '’s timetable can’t be shown: Compass only gives people their own.';
+/* ═══ whoami: type a username to see that person's timetable ═══
+   Since Compass, of anyone who shares theirs, if you share yours (api/_shared.js). */
+async function openUser(user){
+  const next = user + '@' + CONFIG.EMAIL_DOMAIN;
+  if (next === email) return;
+  if (next === ownEmail()){ stopViewing(); const own = savedOwn(); loadError = staleNote = ''; if (own) apply(own.payload); else await load(false); render(); return; }
+  if (!signedIn()){ staleNote = 'Sign in to see other people’s timetables.'; render(); }
+  else if (sharing === false){ wanted = user; showGate('', 'share'); }
+  else { await loadOther(next); render(); }
+  edCheck(next, false);                       // (Ed's theme answers to his name, shared or not)
+}
 $('whoamidom').textContent = '@' + CONFIG.EMAIL_DOMAIN;
 const whoMeasure = document.createElement('canvas').getContext('2d');
 function sizeWhoami(){
@@ -2564,8 +2633,7 @@ async function viewUser(){
   const next = user + '@' + CONFIG.EMAIL_DOMAIN;
   if (next === email){ if (loadError && entries.length){ loadError = ''; render(); } return; }
   $('whoami').value = String(email || '').split('@')[0]; sizeWhoami();
-  if (entries.length){ staleNote = ownOnly(user); render(); }
-  edCheck(next, false);                       // (Ed's theme still answers to his name)
+  await openUser(user);
 }
 /* EDinburgh (theme.js): Ed asked for it. Switching to his timetable turns the site into it, and it lasts only while his
    timetable is the one shown: switching to anyone else, or opening this page on someone else's, puts your theme back.
@@ -2761,17 +2829,28 @@ function renderCreds(){
   $('cp_state').textContent = compass === KEPT ? 'Saved with your account' : compass ? 'Linked on this device' : 'Not linked';
   $('cp_change').textContent = compass ? 'Change' : 'Link';
   $('cp_clear').hidden = !compass;
+  $('sh_line').hidden = !signedIn() || !compass || sharing === null;
+  $('sh_state').textContent = sharing ? 'Shared with students who share theirs' : 'Timetable private';
+  $('sh_go').hidden = !!sharing; $('sh_stop').hidden = !sharing;
 }
+$('sh_go').onclick = () => { dlg.close(); showGate('', 'share'); };
+$('sh_stop').onclick = async () => {
+  try { await ask({ action:'unshare' }, { 'X-School-Email':creds.email, 'X-School-Password':creds.password }); }
+  catch (e){ $('sh_state').textContent = e.message; return; }
+  setSharing(false); set('tt.shareasked', 1); renderCreds();
+  if (viewing){ stopViewing(); await load(true); render(); }
+};
 $('cr_in').onclick = () => { dlg.close(); showGate('', 'signin'); };
 $('cp_change').onclick = () => { dlg.close(); showGate('', 'link'); };
 $('cp_clear').onclick = async () => {
-  if (compass === KEPT){                               // off the account too, so off every device
+  if (compass === KEPT || sharing){                    // off the account too, so off every device; a shared copy goes with it
     try { await ask({ action:'unlink' }, { 'X-School-Email':creds.email, 'X-School-Password':creds.password }); }
     catch (e){ $('cp_state').textContent = e.message; return; }
   }
-  compass = ''; localStorage.removeItem(LS.compass); renderCreds(); load(true).then(render);
+  stopViewing(); compass = ''; localStorage.removeItem(LS.compass); if (sharing) setSharing(false); renderCreds(); load(true).then(render);
 };
 $('cr_clear').onclick = () => {
+  stopViewing(); setSharing(null);
   creds = null; set(LS.creds, null); compass = ''; localStorage.removeItem(LS.compass); localStorage.removeItem(LS.cache);
   if (TT.setMod) TT.setMod(false);                     // signed out: no moderators' themes
   entries = []; slots = []; displayName = '';
@@ -3171,14 +3250,15 @@ function growFrom(origin, sheet){
   render();
   if (!endpoint) return;
   await load(true);
-  if (askedFor && entries.length && askedFor !== String(email || '').split('@')[0]){ staleNote = ownOnly(askedFor); edCheck(askedFor + '@' + CONFIG.EMAIL_DOMAIN, false); }
   render();
-  const asks = new URLSearchParams(location.search).has('signin');
-  if (asks){ try { history.replaceState(null, '', location.pathname + location.hash); } catch {} }
+  const asks = new URLSearchParams(location.search).has('signin'), asksShare = new URLSearchParams(location.search).has('share');
+  if (asks || asksShare){ try { history.replaceState(null, '', location.pathname + location.hash); } catch {} }
   if (tapped()) return;
   if (signedIn() && !compass){ await findLink(); render(); }
   if (loadError){ showGate(compass ? loadError : '', asks ? 'signin' : ''); return; }
   if (asks && !signedIn()){ showGate('', 'signin'); return; }
+  if (asksShare && compass && signedIn()){ if (sharing === null) await load(false); if (sharing === false){ showGate('', 'share'); return; } }
+  if (askedFor){ if (sharing === null && compass) await load(false); await openUser(askedFor); if (viewing || !gate.hidden) return; }
   startTour();          /* a real timetable is on screen now, so it can be pointed at */
   if (compass && savedAge() > 20*60*1000) load(false).then(render);      // (a copy under 20 minutes old is fresh enough)
 })();

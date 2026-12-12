@@ -557,6 +557,25 @@ alter table compass_link enable row level security;   -- no policies: only the s
 grant select, insert, update, delete on table compass_link to service_role;
 ```
 
+## Shared timetables (students who choose to share theirs)
+
+The fortnight of each student who has pressed "Share mine" (`api/_shared.js`). Run this once in Supabase's SQL editor; it's one new table and touches nothing else. Until it's there, nobody is asked about sharing.
+
+```sql
+create table if not exists shared_timetable (
+  email      text primary key,
+  year       int,
+  sig        text,                                -- to tell when their classes changed
+  codes      text[] not null default '{}',        -- their class codes, for class lists
+  rows       jsonb not null,
+  shared_at  timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists shared_timetable_codes on shared_timetable using gin (codes);
+alter table shared_timetable enable row level security;   -- no policies: only the server reads or writes
+grant select, insert, update, delete on table shared_timetable to service_role;
+```
+
 ## Environment variables
 
 | Name | Required | Purpose |

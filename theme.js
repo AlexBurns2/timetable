@@ -30,7 +30,7 @@ const set = (k, v) => {
 
 /* the version on the shared files this script loads itself (each theme's
    stylesheet in /skins, fx.js and its scenes); the pages carry the same one */
-const ASSET_V = '20261214c';
+const ASSET_V = '20261214d';
 
 /* Every theme, in the picker's order; `custom` last so it lands bottom-right.
    css:  its stylesheet, /skins/<css>.css (Plain, Classic and Glass are in theme.css)
@@ -1549,8 +1549,8 @@ async function apiGet(params){
   const res = await fetch(url, { headers: apiHeaders(), cache:'no-store' });
   const data = await res.json().catch(() => null);
   if (!res.ok){
-    const err = new Error((data && data.error) || (res.status + ' ' + res.statusText));
-    if (asks('class') && res.status === 503) noLists = err;
+    const err = new Error((data && data.error) || (res.status + ' ' + res.statusText)); err.hint = data && data.hint;
+    if (asks('class') && (res.status === 503 || err.hint === 'share')) noLists = err;
     throw err;
   }
   return data;

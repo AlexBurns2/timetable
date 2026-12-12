@@ -31,7 +31,9 @@
  *                                        timetable (_compass.js). Nothing is kept, unless
  *                                        they're signed in and ask: {keep:true} (_links.js)
  *   POST {action:"compass"}              the same, from the link kept with their account
- *   POST {action:"unlink"}               deletes that link
+ *   POST {action:"unlink"}               deletes that link, and their shared timetable with it
+ *   {share:true} with "compass"         shares the timetable with students who share theirs; POST {action:"unshare"} stops
+ *                                        (_shared.js)
  *   POST {action:"code", user}           emails a sign-in code (_mail.js)
  *   POST {action:"verify", user, code}   swaps it for a sign-in (_session.js),
  *                                        which travels where the password used to
@@ -48,6 +50,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { nameOverrides, renamePerson, renameList, noClassesSet } from "./_names.js";
 import { keptLink, keepLink, dropLink } from "./_links.js";
+import { asViewer, sharedPath, isSharing, refreshShare, stopSharing, nameCodes, NEED_SHARE } from "./_shared.js";
 import { isSession, readSession, mintSession, checkCode, codeFor, showCode, canSign, yearNow } from "./_session.js";
 import { canMail, sendMail } from "./_mail.js";
 import { fetchFeed, fromIcs, fromJson, toTimetable, changesIn, BELLS, CYCLE_START, yearOfClasses } from "./_compass.js";
@@ -320,7 +323,11 @@ export async function getToken(apiBase, emailAddress, password, ip) {
 }
 
 async function apiGet(apiBase, path, auth, retry = true) {
-  if (auth.session || !schoolOpen()) throw closedError();
+  if (auth.session || !schoolOpen()) {                          // since Compass: what students share, for someone who shares too (_shared.js)
+    const out = auth.session ? await asViewer(auth.email, path) : undefined;
+    if (out === undefined) throw closedError();
+    return out;
+  }
   let res;
   try {
     res = await fetch(apiBase + path, {
@@ -366,7 +373,7 @@ export async function fetchAsCaller(req, path) {
   const apiBase = (process.env.SCHOOL_API_BASE || "").replace(/\/+$/, "");
   const domain = (process.env.EMAIL_DOMAIN || (process.env.SCHOOL_EMAIL || "").split("@")[1] || "").toLowerCase();
   const email = normaliseEmail(req.headers["x-school-email"], domain), pw = String(req.headers["x-school-password"] || "");
-  if (!apiBase || !email || !pw) throw Object.assign(new Error("Sign in with your school account."), { status: 401 });
+  if ((!apiBase && schoolOpen()) || !email || !pw) throw Object.assign(new Error("Sign in with your school account."), { status: 401 });
   let auth = await getToken(apiBase, email, pw, clientIp(req));
   let out = await apiGet(apiBase, path, auth);
   if (out === null) {                       // token expired → refresh and retry
@@ -379,6 +386,8 @@ export async function fetchAsCaller(req, path) {
 export async function fetchAsOwner(path) {
   if (!schoolOpen()) {
     if (path === "/api/group/student") return (await storedDirectory()).map(p => ({ emailAddress: p.email, firstname: p.first, lastname: p.last, groups: ["student", "yr" + p.year] }));
+    const out = await sharedPath(path);                          // the daily games, from what students share
+    if (out !== undefined) return out;
     throw closedError();
   }
   const apiBase = (process.env.SCHOOL_API_BASE || "").replace(/\/+$/, "");
@@ -514,7 +523,7 @@ export function busyKeys(timetable) {
 }
 async function busyFor(apiBase, authEmail, pw, who, ip) {
   const hit = busyCache.get(who);
-  if (hit && Date.now() - hit.at < BUSY_TTL_MS) return hit.busy;
+  if (schoolOpen() && hit && Date.now() - hit.at < BUSY_TTL_MS) return hit.busy;         // (shared ones: someone may have stopped)
   const path = `/api/timetable/${encodeURIComponent(who)}`;
   let auth = await getToken(apiBase, authEmail, pw, ip);
   let tt = await apiGet(apiBase, path, auth);
@@ -558,10 +567,10 @@ async function post(req, res) {
   /* signed in? (the calendar link kept with an account is only ever used for that account) */
   const signed = () => { const s = readSession(req.headers["x-school-password"]); return s && s.email === normaliseEmail(req.headers["x-school-email"], DOMAIN()) ? s : null; };
 
-  if (body.action === "unlink") {
+  if (body.action === "unlink" || body.action === "unshare") {
     const me = signed(); if (!me) return res.status(401).json({ error: "Sign in again to do that.", hint: "signin" });
     if (limited("unlink:" + me.email, 12, min10)) return slowDown(res);
-    try { await dropLink(me.email); return res.status(200).json({ ok: true }); }
+    try { await stopSharing(me.email); if (body.action === "unlink") await dropLink(me.email); return res.status(200).json({ ok: true }); }
     catch (e) { console.error(e.message); return res.status(502).json({ error: "That couldn't be removed just now. Try again in a minute." }); }
   }
 
@@ -583,14 +592,16 @@ async function post(req, res) {
       const rows = Array.isArray(body.events) ? fromJson(body.events) : fromIcs(await fetchFeed(link));
       const { timetable, weeks } = toTimetable(rows);
       if (!timetable.length) return res.status(422).json({ error: "Compass answered, but there were no classes in that calendar.", hint: "compass-empty" });
+      await nameCodes(timetable).catch(() => {});
       const y = yearOfClasses(timetable);
       /* signed in too: a fresh sign-in that also says which classes are theirs (only from a link, which Compass itself answered) */
       const read = link && !Array.isArray(body.events) ? me : null;
       const kept = own || (read && body.keep === true ? await keepLink(read.email, link).catch(e => { console.error("calendar link save:", e.message); return false; }) : false);
+      const sharing = read ? await refreshShare(read, timetable, body.share === true) : undefined;
       const classes = [...new Map(timetable.map(r => [r.ClassCode, r.CourseName]))];
       const session = read ? mintSession(read.email, read.year, classes) : undefined;
       return res.status(200).json({ timetable, weeks, changes: changesIn(rows, timetable), bellTimes: BELLS, startDate: CYCLE_START, source: "compass", at: Date.now(),
-                                    profile: { groups: y ? ["student", "yr" + y] : ["student"] }, ownLogin: true, session, kept });
+                                    profile: { groups: y ? ["student", "yr" + y] : ["student"] }, ownLogin: true, session, kept, sharing });
     } catch (e) {
       if (!e.hint) console.error("compass:", e.message);
       return res.status(e.status || 502).json({ error: e.hint ? e.message : "That calendar couldn't be read.", hint: e.hint });
@@ -781,6 +792,7 @@ export default async function handler(req, res) {
     }
     try { await getToken(apiBase, authEmail, ownPassword, ip); }
     catch (e) { return signInFailed(res, e); }
+    if (!schoolOpen() && !(await isSharing(authEmail).catch(() => false))) return res.status(403).json({ error: NEED_SHARE, hint: "share" });
     const wanted = [...new Set(String(req.query.free || "").split(",")
       .map(s => normaliseEmail(s, domain)).filter(Boolean))];
     if (!wanted.length) return res.status(400).json({ error: "Name at least one person." });
@@ -828,7 +840,7 @@ export default async function handler(req, res) {
       const status = error.status || 502;
       console.error("Class roster failed:", error.message);
       return res.status(status).json({
-        error: error.hint === "sign-in" ? error.message : status === 404 ? "No class list was found for that class."
+        error: error.hint === "sign-in" || error.hint === "share" || error.hint === "shared" ? error.message : status === 404 ? "No class list was found for that class."
                               : error.hint === "school-outage" ? error.message : "Unable to load the class list from the school API.",
         hint: error.hint || undefined
       });
@@ -867,14 +879,24 @@ export default async function handler(req, res) {
     }
   }
 
-  /* The old system has closed: a timetable now comes from its owner's own Compass link, kept in their browser. The
-     games still ask here for your year, so your own answer says that much; nobody else's can be read. */
+  /* The old system has closed: your timetable comes from your own Compass link (POST, above), and someone else's only
+     if you both share (_shared.js). The games still ask here for your year, so your own answer says that much. */
   if (!schoolOpen()) {
     res.setHeader("Cache-Control", "private, no-store");
     let me;
     try { me = await getToken(apiBase, authEmail, ownPassword, ip); }
     catch (e) { return signInFailed(res, e); }
-    if (email !== me.email) return res.status(404).json({ error: "No timetable was found for that address. Compass only shows people their own.", hint: "own-only" });
+    if (email !== me.email) {
+      try {
+        const rows = await asViewer(me.email, "/api/timetable/" + encodeURIComponent(email));
+        const p = (await storedDirectory().catch(() => [])).find(x => x.email === email) || {};
+        const profile = renamePerson(await nameOverrides(), { emailAddress: email, firstname: p.first || "", lastname: p.last || "", groups: p.year ? ["student", "yr" + p.year] : ["student"] });
+        return res.status(200).json({ email, timetable: rows, bellTimes: BELLS, startDate: CYCLE_START, ownLogin: true, source: "shared", profile });
+      } catch (e) {
+        if (!e.hint) console.error("shared timetable:", e.message);
+        return res.status(e.status || 502).json({ error: e.hint ? e.message : "That timetable couldn't be read just now.", hint: e.hint });
+      }
+    }
     return res.status(200).json({ email, timetable: [], bellTimes: BELLS, startDate: CYCLE_START, ownLogin: true,
                                   profile: { emailAddress: email, groups: me.year ? ["student", "yr" + me.year] : ["student"] } });
   }

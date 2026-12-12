@@ -15,7 +15,7 @@
  *   daily_result(email, date, year, guesses, won, done, updated_at, pk(email,date))
  */
 
-import { fetchAsOwner } from "./timetable.js";
+import { fetchAsOwner, schoolOpen } from "./timetable.js";
 import { noClassesSet, markClasses, hasClassesIn } from "./_names.js";
 
 /* current date in Sydney as YYYY-MM-DD (the puzzle rolls over at local midnight) */
@@ -497,7 +497,8 @@ async function studiesOf(email, sameYear) {
       } catch { /* try the next class */ }
     }
     if (!verified) return {};
-    const classmates = [...mates.values()].sort((a, b) => b.shared - a.shared || a.email.localeCompare(b.email)).slice(0, 60);
+    /* (since Compass, only the classmates who share are known: "shares the most classes with" could be wrong, so none of those hints) */
+    const classmates = (schoolOpen() ? [...mates.values()] : []).sort((a, b) => b.shared - a.shared || a.email.localeCompare(b.email)).slice(0, 60);
     return { subjects: [...subjects].slice(0, 12), teachers: [...teachers].slice(0, 12), verified: true,
              classes: classes.slice(0, 12), classmates };
   } catch { return {}; }

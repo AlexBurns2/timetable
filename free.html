@@ -7,11 +7,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;700&family=Patrick+Hand&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=20261214c">
-<script src="theme.js?v=20261214c"></script>
-<script src="icons.js?v=20261214c"></script>
-<link rel="stylesheet" href="site.css?v=20261214c">
-<link rel="stylesheet" href="settings.css?v=20261214c">
+<link rel="stylesheet" href="theme.css?v=20261214d">
+<script src="theme.js?v=20261214d"></script>
+<script src="icons.js?v=20261214d"></script>
+<link rel="stylesheet" href="site.css?v=20261214d">
+<link rel="stylesheet" href="settings.css?v=20261214d">
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
@@ -380,9 +380,10 @@ const DOMAIN = (window.TT && TT.EMAIL_DOMAIN) || 'education.nsw.gov.au';
 /* Not a tt.* key, so theme.js never syncs it: other people's periods stay on
    this device. Tagged with whose login fetched it. */
 const CACHE_KEY = 'msc.free';
-const CACHE_V = 3;                        // 2: class lists carry each student’s year; 3: names as people go by (overrides)
+const CACHE_V = 4;                        // 4: since Compass, only people who share; 2: class lists carry each student’s year; 3: names as people go by (overrides)
 const freshCache = () => ({ v:CACHE_V, owner:ME, rosters:{}, busy:{} });
-const BUSY_TTL = 24 * 3600e3, MISS_TTL = 3600e3, ROSTER_TTL = 24 * 3600e3;
+const BUSY_TTL = 3 * 3600e3, MISS_TTL = 1800e3, ROSTER_TTL = 3 * 3600e3;      // (short: people start and stop sharing)
+let needShare = !!(window.TT && TT.get('msc.sharing', null) === false);      // you don't share yours, so there's nobody to compare with
 const signedIn = !!(window.TT && TT.signedIn && TT.signedIn());
 const ME = signedIn ? userOf((TT.get('tt.creds', null) || {}).email) : '';
 
@@ -740,7 +741,7 @@ async function roster(code){
     const list = rosterStudents(await TT.apiGet({ class:code }), DOMAIN).filter(p => p.id !== ME);
     cache.rosters[code] = { at:Date.now(), people:list };
     return list;
-  } catch { return (hit && hit.people) || []; }
+  } catch (e) { if (e && e.hint === 'share'){ needShare = true; return []; } return (hit && hit.people) || []; }
 }
 async function loadBusy(ids){
   const now = Date.now(), todo = [];
@@ -763,7 +764,7 @@ async function loadBusy(ids){
         busy[id] = list ? new Set(list) : null;
         cache.busy[id] = { at:Date.now(), b:list };
       }
-    } catch (e) { failed = e.message || 'The school timetable could not be read.'; }
+    } catch (e) { if (e.hint === 'share') needShare = true; else failed = e.message || 'The school timetable could not be read.'; }
     for (const id of b) if (busy[id] === undefined) busy[id] = null;     // asked, but no answer
     done += b.length;
     progress(done, todo.length);
@@ -778,8 +779,9 @@ function summary(){
   const ok = [...people.keys()].filter(id => known(busy, id)).length;
   const missing = people.size - ok;
   status(people.size ? 'Compared with ' + ok + ' ' + (ok === 1 ? 'person' : 'people') +
-      (missing ? ' · ' + missing + ' timetable' + (missing === 1 ? '' : 's') + ' couldn’t be read' : '') + '.'
-    : 'These are your own free periods. Compass doesn’t give out class lists or other people’s timetables, so there’s nobody to compare with for now.');
+      (missing ? ' · ' + missing + ' who ' + (missing === 1 ? 'doesn’t' : 'don’t') + ' share' : '') + '.'
+    : 'Nobody in your classes shares their timetable yet. These are your own free periods.');
+  if (needShare) $('stat').innerHTML = 'These are your own free periods. To compare with other people, <a href="./?share">share your timetable</a>.';
 }
 
 async function boot(){
@@ -805,14 +807,15 @@ async function boot(){
   render();
 
   status('Finding your classmates…');
-  const codes = [...new Set(mine.map(e => e.code).filter(Boolean))];
+  if (needShare){ cache = freshCache(); saveCache(); }
+  const codes = needShare ? [] : [...new Set(mine.map(e => e.code).filter(Boolean))];
   await eachLimited(codes, 3, async code => {
     const subject = (mine.find(e => e.code === code) || {}).subject;
     for (const p of await roster(code)) addPerson(p, subject);
   });
   saveCache();
   render();
-  const failed = await loadBusy([...people.keys()]);
+  const failed = needShare ? '' : await loadBusy([...people.keys()]);
   loading = false;
   if (failed) status(failed, true); else summary();
   render();
@@ -861,6 +864,6 @@ $('refresh').onclick = () => {
 };
 boot();
 </script>
-<script src="settings.js?v=20261214c"></script>
+<script src="settings.js?v=20261214d"></script>
 </body>
 </html>

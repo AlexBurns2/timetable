@@ -39,6 +39,9 @@
 
 import { db } from "./_supabase.js";
 import { fetchAsOwner, schoolOpen } from "./timetable.js";
+import { shareYear, isSharing, NEED_SHARE } from "./_shared.js";
+
+const SHARED_FROM = "2026-12-13";       // days from here on are made from shared timetables
 import { rosterList, withName } from "./_names.js";
 import { resolveYear, sydneyDate, computeStreak } from "./_daily.js";
 
@@ -324,7 +327,12 @@ async function daysOf(email) {
 const printOf = days => CYCLE.map(d => d + ":" + (days[d] ? [...days[d]].map(([p, c]) => p + c.code).join(",") : "")).join("|");
 
 async function buildYear(year, date, deadline) {
-  const roster = (await rosterList()).filter(p => String(p.year) === String(year) && p.first && p.last && p.hasClasses !== false);
+  let roster = (await rosterList()).filter(p => String(p.year) === String(year) && p.first && p.last && p.hasClasses !== false);
+  if (!schoolOpen()) {                                // since Compass: those who share theirs (_shared.js)
+    const known = new Set(await shareYear(year, roster.map(p => p.email)));
+    roster = roster.filter(p => known.has(p.email));
+    if (roster.length < 8) return { none: "It needs at least 8 people in your year who share their timetables, and " + (roster.length === 1 ? "1 does" : roster.length + " do") + " so far." };
+  }
   if (roster.length < 8) return { none: "Not enough people in your year." };
   const got = [];
   const [bellsRaw] = await Promise.all([
@@ -368,13 +376,12 @@ export async function ensureWhose(year, date, deadline = Date.now() + 45000) {
   const today = date === sydneyDate();
   if (row && (row.puzzle && row.puzzle.v === VERSION || !today)) return row;
   if (!today) return null;                           // a past day that was never made stays unmade
-  /* every timetable in the year used to come from the school's old system. Not stored, so it picks up again if there's ever a source */
-  if (!schoolOpen()) return { puzzle: { none: "No new timetables since the school moved to Compass. Earlier days are still here to play." } };
   const key = date + "|" + year;
   if (!building.has(key)) building.set(key, (async () => {
     try {
       const b = await buildYear(year, date, deadline);
       if (b.retry) return { puzzle: { retry: true } };
+      if (b.none && !schoolOpen()) return { puzzle: { none: b.none } };            // not kept: more people may share later today
       const puzzle = Object.assign({ v: VERSION }, b.puzzle || { none: b.none });
       const fresh = { date, year, puzzle, created_at: new Date().toISOString() };
       /* a first-version day is replaced; otherwise the first to finish wins */
@@ -428,6 +435,8 @@ export async function whoseRoute(req, res, me, body, NAMES) {
   try {
     year = await resolveYear(me);
     if (!year) return res.status(400).json({ error: "Couldn't work out which year you're in." });
+    /* a day made from shared timetables is for people who share theirs */
+    if (!schoolOpen() && date >= SHARED_FROM && !req.query.archive && !(await isSharing(me.email))) return res.status(200).json({ date, today, year, none: NEED_SHARE });
     if (req.method === "GET" && req.query.archive) return res.status(200).json(await archiveFor(year, today, me.email));
     [row, hadRead] = await Promise.all([ensureWhose(year, date),
       db.from("whose_result").select("guesses, won, done, updated_at").eq("email", me.email).eq("date", date).maybeSingle()]);

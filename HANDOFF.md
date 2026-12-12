@@ -7339,4 +7339,25 @@ Also: the tutorial's first step ("Anyone's timetable: type a student's username"
 
 Checked against a pretend database and calendar: 19 server checks (no sign-in, forged or someone else's sign-in, another person's row, the table missing) and 28 in Chrome (first device, second device, removed elsewhere, run-out sign-in, without signing in, old links, five themes and sizes). Not tested: the real table.
 
-- Next free stamp: `20261214d` / v163.
+## 8.256 Timetables people choose to share (`20261214d`, `CACHE_VERSION` v163)
+
+The owner: "is there any way to access other people's timetables or is it basically cooked?", then "everyone who shares": anyone who shares sees everyone who shares, whatever their year. Games stay within a year.
+
+**The rule**: you see other people's only while you share yours. Sharing is asked for, never assumed; stopping deletes the copy. What was promised on the card, so keep it true: only students who share can open it, not staff; it's the fortnight's classes, rooms and teachers (never the calendar link, moved rooms or events); the year's daily games can use it; it can be stopped in Settings.
+
+**Server**: `api/_shared.js`, table `shared_timetable` (SETUP.md, "Shared timetables": **it has to be made by hand**; until then nobody is asked and nothing changes).
+- It answers the old system's addresses in its old shapes. `apiGet` (asked by a person) checks they share; `fetchAsOwner` (the nightly games) doesn't. So the class list, free periods, Guess Who, Six Degrees, Odd One Out, Whose Timetable? and the timetable groups in Triplets work again for those who share, with little rewritten.
+- Someone who doesn't share is an **error**, never an empty timetable: empty would mark them as having no classes (`student_cache.has_classes`).
+- Only a timetable the server read from a real Compass link, for a signed sign-in with a year, can be shared. Pasted classes can't be. Each later visit brings the copy up to date if the classes changed. A copy last read in an earlier school year doesn't count.
+- `{action:"compass", share:true}` starts, `{action:"unshare"}` stops, `{action:"unlink"}` (Remove) stops too. The answer's `sharing` is true, false, or null (no table).
+- A server keeps what it read for 90 seconds. Free periods keeps its own copy on the device for up to 3 hours; stopping clears yours.
+
+**Games**: Triplets and Quartets sample timetables from those who share; people whose classes aren't known are only used in name groups, so no puzzle has a second answer (checked: 25 days, 34 of 60 sharing). Whose Timetable? needs 8 sharers in a year, keeps nothing on a day without enough, and its days from 13 December are only for people who share (`SHARED_FROM`). Daily Guess Who gets class hints only when its person shares, and no "shares most classes with" hints (it would only know some classmates). Six Degrees and Odd One Out keep their people for an hour.
+
+**The page**: the question comes once, after the calendar (`tt.shareasked` follows the account), with two equal buttons. People who'd already synced get a line instead. Typing a name, the student finder and a class list open other people again; theirs is never saved on the device. Settings has a line to start or stop. `msc.sharing` is this device's copy of the last answer.
+
+**Subject names**: the feed gives codes only. A code the site doesn't know takes its name from the old Whose Timetable? days when they all agree (`nameCodes`).
+
+Checked with made-up students: server 37, page 28, before the table exists 47 (the sign-in flow as it was), the card in ten looks.
+
+- Next free stamp: `20261214e` / v164.

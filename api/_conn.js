@@ -271,7 +271,7 @@ export function tidyTeacher(t){
    don't keep coming back together. */
 export const AVOID_DAYS = 10, PEOPLE_DAYS = 60;
 /* recentMix: Triplets' last few days, as [{ ago, tt }] (tt: how many of its groups came from timetables) */
-export async function makeQuartets({ size = 4, people, getTT, getRoster, seed, year, avoid = new Map(), usedBy = new Map(), teacherName = tidyTeacher, onTimetable, sampleSize = 36, rosterMax = 8, fetchMax = 200, deadline = Date.now() + 40000, recentMix = [] }){
+export async function makeQuartets({ size = 4, people, getTT, getRoster, seed, year, avoid = new Map(), usedBy = new Map(), teacherName = tidyTeacher, onTimetable, known = null, sampleSize = 36, rosterMax = 8, fetchMax = 200, deadline = Date.now() + 40000, recentMix = [] }){
   const senior = Number(year) >= 11, K = size;          // K groups of K people (4 for Quartets, 3 for Triplets)
   const r = rng(seed), byEmail = new Map(people.map(p => [p.email, p])), inYear = new Set(byEmail.keys());
   if (avoid instanceof Set) avoid = new Map([...avoid].map(id => [id, 1]));
@@ -286,7 +286,7 @@ export async function makeQuartets({ size = 4, people, getTT, getRoster, seed, y
   };
 
   /* 1. a sample of timetables: which subjects are common, which classes to read */
-  const sample = shuffle(people.map(p => p.email), r).slice(0, sampleSize);
+  const sample = shuffle(people.map(p => p.email).filter(e => !known || known.has(e)), r).slice(0, sampleSize);      // known: the only ones whose timetables can be read
   await loadTT(sample);
   const got = sample.map(e => tts.get(e)).filter(t => t && t.subjects.size);
   /* Too few timetables to go on (the school's system is down), or the school API

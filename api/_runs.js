@@ -37,12 +37,13 @@
  */
 import { randomBytes } from "node:crypto";
 import { db } from "./_supabase.js";
-import { fetchAsCaller } from "./timetable.js";
+import { fetchAsCaller, schoolOpen } from "./timetable.js";
+import { needShare } from "./_shared.js";
 import { displayNames, withName, rosterList } from "./_names.js";
 
 const GRACE = 1500;                          // a little for the network, on every clock
 const RUN_MS = 90000;                        // Six Degrees' clock
-const POOL_TTL = 6 * 3600e3, MAP_TTL = 12 * 3600e3;
+const POOL_TTL = 3600e3, MAP_TTL = 3600e3;       // (an hour: people start and stop sharing)
 const now = () => Date.now();
 const rid = () => randomBytes(6).toString("hex");
 const rnd = n => Math.floor(Math.random() * n);
@@ -299,6 +300,9 @@ export async function runHandler(req, res, me, body, record) {
     /* a run left unfinished (the page closed, or a new one started): its score still counts */
     const settle = async () => { const r = st.run; if (r && !r.recorded) await finish(r, r.week); };
 
+    /* classmates, and your own classes, come from shared timetables: you have to be sharing (_shared.js) */
+    if ((op === "ready" || op === "go") && !schoolOpen()) await needShare(me.email);
+
     if (game === "chain") {
       if (op === "ready") {
         if (!st.map || now() - st.map.at > MAP_TTL || body.fresh) st.map = await buildMap(req, me);
@@ -366,7 +370,8 @@ export async function runHandler(req, res, me, body, record) {
     return res.status(200).json(Object.assign(game === "oddone" ? oddView(run, st.pool) : classView(run), { right, ans, late }));
   } catch (e) {
     console.error("run " + game + ":", e.message);
-    return fail(e.status === 401 ? 401 : 502, e.status === 401 ? e.message : "Couldn’t reach the game. Try again.");
+    const told = e.status === 401 || e.hint === "share" || e.hint === "shared";
+    return fail(told ? e.status : 502, told ? e.message : "Couldn’t reach the game. Try again.");
   }
 }
 

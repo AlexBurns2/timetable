@@ -1136,7 +1136,7 @@ async function loadGuessData(){
   }
   const classPool = [...cp.values()].map(p => ({ name:p.name, email:p.email, year:p.year, subjects:[...p.subjects] }));
 
-  if (!classPool.length) noTimetable = true;          // Compass gives out no class lists, so nobody to fill "My classes" with: the rest comes from the directory
+  if (!classPool.length) noTimetable = true;          // nobody in your classes shares (or you don't): the rest comes from the directory
 
   /* one representative room / teacher / period per class, for the Classroom
      game — take the first row of each class that actually names a room */
@@ -1279,7 +1279,7 @@ BUILD.guesswho = host => {
     if (!alive) return;
     if (!pool || pool.length < 3){
       body.innerHTML = '<p class="how">' + (diff === 'myclasses' && gwData.noTimetable
-        ? 'Compass doesn’t give out class lists, so there are no classes to play with. Try My grade or Whole school.'
+        ? 'My classes needs classmates who share their timetables, and you to share yours (in Settings on the timetable page). Try My grade or Whole school.'
         : 'Not enough people in this pool to play. Try another difficulty, or open a timetable first.') + '</p>';
       return;
     }
@@ -2294,7 +2294,7 @@ let roomsLoad = null;
 function loadRooms(){
   if (window.Rooms) return Promise.resolve(window.Rooms);
   return roomsLoad || (roomsLoad = new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = 'rooms.js?v=20261214c';
+    const s = document.createElement('script'); s.src = 'rooms.js?v=20261214d';
     s.onload = () => window.Rooms ? res(window.Rooms) : rej(new Error('Couldn’t load the online rooms.'));
     s.onerror = () => { roomsLoad = null; rej(new Error('Couldn’t load the online rooms.')); };
     document.head.appendChild(s);
