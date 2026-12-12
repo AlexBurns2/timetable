@@ -543,6 +543,20 @@ Leave click tracking off in Resend: it would send the sign-in link through their
 
 Optional: `MAIL_PORT` (TLS, default 465); `SESSION_SECRET`, 20 characters or more, to sign sign-ins with something other than the Supabase key (changing it signs everyone out); `SCHOOL_INTRANET=on` if the old intranet ever comes back. `SCHOOL_PASSWORD` is no longer used and can be deleted; keep `SCHOOL_EMAIL` or set `EMAIL_DOMAIN`.
 
+## Calendar links (so people paste theirs once)
+
+Where a student's Compass calendar link is kept with their account, encrypted (`api/_links.js`). Run this once in Supabase's SQL editor. It makes one new table and touches nothing else. Until it's there, links stay on each person's device, as before.
+
+```sql
+create table if not exists compass_link (
+  email      text primary key,
+  link       text not null,                       -- encrypted: unreadable without SESSION_SECRET
+  updated_at timestamptz not null default now()
+);
+alter table compass_link enable row level security;   -- no policies: only the server reads or writes
+grant select, insert, update, delete on table compass_link to service_role;
+```
+
 ## Environment variables
 
 | Name | Required | Purpose |

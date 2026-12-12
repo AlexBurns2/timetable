@@ -7,18 +7,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;700&family=Patrick+Hand&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=20261214b">
-<script src="theme.js?v=20261214b"></script>
-<script src="icons.js?v=20261214b"></script>
+<link rel="stylesheet" href="theme.css?v=20261214c">
+<script src="theme.js?v=20261214c"></script>
+<script src="icons.js?v=20261214c"></script>
 <script src="study.js"></script>
 <script src="tour.js"></script>
 <script src="suggest.js"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-<link rel="stylesheet" href="site.css?v=20261214b">
-<link rel="stylesheet" href="settings.css?v=20261214b">
-<link rel="stylesheet" href="poll.css?v=20261214b">
+<link rel="stylesheet" href="site.css?v=20261214c">
+<link rel="stylesheet" href="settings.css?v=20261214c">
+<link rel="stylesheet" href="poll.css?v=20261214c">
 </head>
 <body>
 <div class="wrap hub">
@@ -112,7 +112,7 @@
       <h3>How it was made</h3>
       <p>Put bluntly, the website was almost entirely coded by large language models with minimal human supervision. We guided the general functionality, look and details of the website; Claude Opus 5.5 wrote and implemented our ideas. Of course, we would much rather be able to proclaim the website as the hard work of humans alone, but with other commitments and the purpose of the website in mind, we felt that the extensive use of AI was justified.</p>
       <h3>What this means for you</h3>
-      <p>AI generated code is prone to mistakes and blind spots. If you catch any such issues, please report them through the "Suggest a feature" button on the homepage. The site stores strictly what is required for it to function, for example: your settings, game scores, forum posts and reactions, poll suggestions, who has voted in each poll and the school's list of students and teachers. Any user can only access their own information or what's public, and what you vote for in polls is completely private to everyone including us. The site never asks for a password: you sign in with a code sent to your school email. Your Compass calendar link is only stored on your device.</p>
+      <p>AI generated code is prone to mistakes and blind spots. If you catch any such issues, please report them through the "Suggest a feature" button on the homepage. The site stores strictly what is required for it to function, for example: your settings, game scores, forum posts and reactions, poll suggestions, who has voted in each poll and the school's list of students and teachers. Any user can only access their own information or what's public, and what you vote for in polls is completely private to everyone including us. The site never asks for a password: you sign in with a code sent to your school email. If you save your Compass calendar link with your account, it's kept encrypted, used only to read your classes, and deleted when you press Remove in Settings on the timetable.</p>
       <h3>AI and your data</h3>
       <p>No AIs are involved in the actual function and access of the site; AI was ONLY used to code it. Your data is never sent to any kind of AI when you access the site. AI was strictly used for development alone. We can see site statistics (theme popularity, total user count and game popularity), suggestions and bans. Some of this we can see by name: who sent each suggestion, who uses which theme, who has signed in and when, and forum posts in every year and class. We use this to decide what areas need to be developed and what's working well, and to keep the site safe.</p>
       <h3>Technical</h3>
@@ -246,11 +246,12 @@ function tidy(name, code){
   if (noCode !== s && /[A-Za-z]{3,}/.test(noCode)) s = noCode;
   return s || String(code || '').trim() || 'Class';
 }
-function lessonsOn(payload, key){
+function lessonsOn(payload, key, date){
+  const day = ymd(date), moved = (Array.isArray(payload.changes) ? payload.changes : []).filter(c => c.room && c.date === day);      // another room that day
   return (Array.isArray(payload.timetable) ? payload.timetable : [])
     .filter(r => String(r.DayName || '').toLowerCase() === key &&
                  /^(?:period\s*|p)?\d+$/i.test(String(r.Period || '').trim()) && (r.CourseName || r.ClassCode))
-    .map(r => ({ name:tidy(r.CourseName, r.ClassCode), room:String(r.RoomCode || '').trim(),
+    .map(r => ({ name:tidy(r.CourseName, r.ClassCode), room:String((moved.find(c => String(c.period) === String(r.Period) && c.code === r.ClassCode) || { room:r.RoomCode || '' }).room).trim(),
                  start:toMin(r.StartTime), end:toMin(r.EndTime) }))
     .filter(l => l.start != null && l.end != null).sort((a, b) => a.start - b.start);
 }
@@ -258,12 +259,12 @@ function nowNext(payload){
   const start = parseStart(payload.startDate), shift = 0;      // the school's week (the old correction, tt.cycleshift, is no longer read)
   const now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
   const today = cycleDay(now, start, shift);
-  const todays = today ? lessonsOn(payload, today) : [];
+  const todays = today ? lessonsOn(payload, today, now) : [];
   const cur = todays.find(l => l.start <= mins && mins < l.end) || null;
   let next = todays.find(l => l.start > mins) || null, when = 'Today';
   for (let i = 1; i <= 14 && !next; i++){
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i), k = cycleDay(d, start, shift);
-    const ls = k ? lessonsOn(payload, k) : [];
+    const ls = k ? lessonsOn(payload, k, d) : [];
     if (ls.length){ next = ls[0]; when = i === 1 ? 'Tomorrow' : DAYS[d.getDay()]; }
   }
   /* the week letter of today, or of Monday at the weekend */
@@ -338,7 +339,7 @@ function paintHub(){
     $('hubnow').innerHTML =
       '<div class="nowcard hubsign"><div class="hstext"><div class="lbl">Get started</div>' +
       '<div class="subj">See your timetable</div>' +
-      '<div class="meta">Link Compass, or sign in by email.</div></div>' +
+      '<div class="meta">Sign in with your school email.</div></div>' +
       '<a class="btn primary" href="./">Get started</a></div>';
     return;
   }
@@ -894,9 +895,9 @@ if (!signedIn){
 }
 loadForum();
 </script>
-<script src="settings.js?v=20261214b"></script>
-<script src="poll.js?v=20261214b"></script>
-<script src="extra.js?v=20261214b"></script>
+<script src="settings.js?v=20261214c"></script>
+<script src="poll.js?v=20261214c"></script>
+<script src="extra.js?v=20261214c"></script>
 <script>
 /* ── Today: the daily games, and where you are with them ─────────────
    From what the games remember (games.js markDay, synced with your account),

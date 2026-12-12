@@ -83,7 +83,12 @@ const cut = (s, n) => strip(s).slice(0, n);
 
 /* subjects by the letters in a class code, for a calendar that gives only the code */
 const SUBJECTS = { PHYS: "Physics", CHEM: "Chemistry", BIOL: "Biology", ENGST: "Engineering Studies", ENA: "English Advanced", ENX: "English Extension",
-  ENS: "English Standard", MAX1: "Mathematics Extension 1", MAX2: "Mathematics Extension 2", MAA: "Mathematics Advanced", MAS: "Mathematics Standard" };
+  ENS: "English Standard", MAX1: "Mathematics Extension 1", MAX2: "Mathematics Extension 2", MAA: "Mathematics Advanced", MAS: "Mathematics Standard",
+  /* not seen yet: only beginnings that can't mean anything else. A code that isn't here is shown as it is */
+  ECON: "Economics", BUSI: "Business Studies", BUSS: "Business Studies", LEGA: "Legal Studies", LEGS: "Legal Studies", MODH: "Modern History", MHIS: "Modern History",
+  ANCH: "Ancient History", AHIS: "Ancient History", HIST: "History", GEOG: "Geography", MUSI: "Music", DRAM: "Drama", VART: "Visual Arts", VISA: "Visual Arts",
+  PDHP: "PDHPE", FREN: "French", JAPA: "Japanese", CHIN: "Chinese", GERM: "German", LATI: "Latin", SOFT: "Software Engineering", PSYC: "Psychology",
+  ENGL: "English", MATH: "Mathematics", SCIE: "Science", COMM: "Commerce" };
 function subjectFromCode(code) {
   const m = code.match(/^(\d{1,2})([A-Z0-9]+)$/); if (!m) return "";
   const k = Object.keys(SUBJECTS).sort((a, b) => b.length - a.length).find(x => m[2].startsWith(x));
@@ -103,12 +108,15 @@ export function fromJson(list) {
   return rows;
 }
 
-/* The calendar feed. How Compass words its events isn't written down anywhere, so
-   this looks for each part by its shape, wherever it is: the class code (11PHYSC6),
-   the subject in brackets or after a dash, a room like AB1234.5, the teacher last. */
+/* The calendar feed. A lesson there is (a real one, 12 December 2026):
+     SUMMARY:11PHYSC6   LOCATION:CR1007.118   DESCRIPTION:Attending Staff : ASMITH   STATUS:CONFIRMED
+   so no subject name, and a cancelled lesson isn't marked: it still says CONFIRMED. A changed room is simply
+   there as the room. Other schools' wordings may differ, so each part is still looked for by its shape: the
+   class code, the subject in brackets or after a dash, a room like AB1234.5, the teacher last.
+   Anything with a time and no class code is an event (an exam, an excursion): rows.events. */
 const unesc = s => s.replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1");
 export function fromIcs(text) {
-  const rows = [];
+  const rows = []; rows.events = [];
   for (const raw of String(text).replace(/\r?\n[ \t]/g, "").split("BEGIN:VEVENT").slice(1, 8001)) {
     const body = raw.split("END:VEVENT")[0];
     const get = name => { const m = body.match(new RegExp("^" + name + "((?:;[^:\\r\\n]*)?):(.*)$", "mi")); return m ? { p: m[1], v: m[2].trim() } : null; };
@@ -121,10 +129,12 @@ export function fromIcs(text) {
       return guess - (Date.parse(c2.date + "T" + c2.time + "Z") - utc);
     };
     const start = at(get("DTSTART")), end = at(get("DTEND"));
-    if (!(end > start) || end - start > 5 * 3600e3) continue;
+    if (!(end > start)) continue;
     const sum = strip(unesc((get("SUMMARY") || { v: "" }).v)), loc = strip(unesc((get("LOCATION") || { v: "" }).v));
     const descRaw = unesc((get("DESCRIPTION") || { v: "" }).v), desc = strip(descRaw);
-    const code = (sum.match(CODE) || desc.match(CODE) || [])[1]; if (!code) continue;
+    const code = (sum.match(CODE) || desc.match(CODE) || [])[1];
+    if (!code && sum && end - start <= 12 * 3600e3 && !/CANCEL/i.test((get("STATUS") || { v: "" }).v)) rows.events.push({ start, end, title: cut(sum, 80), place: cut(loc, 60) });
+    if (!code || end - start > 5 * 3600e3) continue;
     const all = sum + " | " + desc;
     let subject = (all.match(/\(([^()]*[A-Za-z]{3}[^()]*)\)/) || [])[1] || "";
     const bits = sum.split(/\s+[-–—|]\s+/).map(s => s.trim()).filter(Boolean);
@@ -156,8 +166,8 @@ const most = list => {                                 // the commonest; the lat
   const n = new Map(); list.forEach((v, i) => { if (v) { const c = n.get(v) || { n: 0, i }; c.n++; c.i = i; n.set(v, c); } });
   return ([...n].sort((a, b) => b[1].n - a[1].n || b[1].i - a[1].i)[0] || [""])[0];
 };
-/* "smithj" → "Smithj"; an address or a proper name is left alone */
-const nameOf = t => /^[a-z]+(?:[ .'-][a-z]+)*\d*$/.test(t) ? t.replace(/\d+$/, "").replace(/[a-z]+/g, w => w[0].toUpperCase() + w.slice(1)).replace(/\./g, " ") : t;
+/* "smithj" → "Smithj", "ASMITH" → "A Smith"; an address or a proper name is left alone */
+const nameOf = t => /^[A-Z]{4,}\d*$/.test(t) ? t[0] + " " + t[1] + t.slice(2).replace(/\d+$/, "").toLowerCase() : /^[a-z]+(?:[ .'-][a-z]+)*\d*$/.test(t) ? t.replace(/\d+$/, "").replace(/[a-z]+/g, w => w[0].toUpperCase() + w.slice(1)).replace(/\./g, " ") : t;
 
 /* Dated lessons → the fortnight. The same slot seen in several weeks takes the class
    it most often holds. Only lessons from this year and within about ten weeks either
@@ -185,4 +195,31 @@ export function toTimetable(rows, now = Date.now()) {
   return { timetable, weeks: ["A", "B"].filter(w => timetable.some(r => r.DayName[3] === w)) };
 }
 /* the year someone's classes are for, for their own copy of the timetable only (never for who may see what) */
+/* What's different on particular days, from this week to five weeks on, for the page to show over the fortnight:
+     { date, period, code, room }            a lesson that isn't in the room that slot nearly always has
+     { date, start, end, title, place }      an event; ones that come round every week (a break, sport) are left out */
+export function changesIn(rows, timetable, now = Date.now()) {
+  const soon = t => t > now - 7 * 864e5 && t < now + 35 * 864e5, out = [], slots = new Map();
+  for (const r of rows) {
+    if (!r.room || Math.abs(r.start - now) > 75 * 864e5) continue;
+    const a = onClock(r.start), period = DAYS.includes(a.day) && periodOf(r, a.day, a.time); if (!period) continue;
+    const key = a.day + weekOf(a.date) + "|" + period + "|" + r.code;
+    if (!slots.has(key)) slots.set(key, { n: {}, list: [] });
+    const s = slots.get(key); s.n[r.room] = (s.n[r.room] || 0) + 1; s.list.push({ date: a.date, period, code: r.code, room: r.room, at: r.start });
+  }
+  for (const t of timetable) {
+    const s = slots.get([t.DayName, t.Period, t.ClassCode].join("|")), usual = t.RoomCode; if (!s || !usual) continue;
+    for (const { at, ...x } of s.list) if (soon(at) && x.room !== usual && s.n[usual] >= 2 && s.n[usual] > s.n[x.room]) out.push(x);
+  }
+  const days = new Map(), events = rows.events || [];
+  for (const e of events) { if (!days.has(e.title)) days.set(e.title, new Set()); days.get(e.title).add(onClock(e.start).date); }
+  for (const e of events) {
+    if (!soon(e.start) || days.get(e.title).size > 2) continue;
+    const a = onClock(e.start);
+    out.push({ date: a.date, start: a.time, end: onClock(e.end).time, title: e.title,
+               place: /\d|[a-z]/.test(e.place) ? e.place : e.place.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()) });
+  }
+  return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).slice(0, 80);
+}
+
 export const yearOfClasses = tt => +most(tt.map(r => (String(r.ClassCode).match(/^(7|8|9|10|11|12)(?=[A-Z])/) || [])[1])) || null;

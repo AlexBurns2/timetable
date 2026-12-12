@@ -7293,4 +7293,50 @@ Tested in Node with the real files (14 checks on parts of files). All of it was 
 
 `OUTAGE = false` in `theme.js`; the screen's code stays for next time. Its words are about Compass, so change them before using it again. `workers_dev` is `false` from this push too.
 
-- Next free stamp: `20261214c` / v162.
+## 8.254 Room changes and events from Compass (version `20261214c`, `CACHE_VERSION` v162)
+
+The owner printed two days of their calendar. What a real Compass feed holds: `SUMMARY:11PHYSC6`, `LOCATION:CR1007.118`,
+`DESCRIPTION:Attending Staff : ASMITH`, `STATUS:CONFIRMED`. So:
+
+- **A room change is there**, only as the new room. `changesIn()` in `api/_compass.js` compares each date with the room that slot
+  nearly always has (seen there at least twice, and more often than in the other room).
+- **Events are there** (exams, excursions) with a title, a time and a place, and no class code. They go in `rows.events`. One that
+  turns up on more than two dates (a break, sport) is left out.
+- **A cancelled lesson is not marked.** It still says CONFIRMED, so the site never says "cancelled".
+
+The `compass` answer now has `changes`, from a week back to five weeks on. It's kept in `tt.cache` on the device, which never syncs, and
+the server keeps nothing.
+
+On the timetable: `entryAt(day, slot, date)` hands back a copy of the lesson in its room for that date (`onDay`, with `usual` for where
+it normally is), so every grid, Now/Next and the lesson's details follow. The card says "moved". `#weeknotes` above the week
+lists what's left of the week showing. Home's next class uses the new room too (`lessonsOn(payload, key, date)`).
+
+**Week A / Week B stays as it is.** The owner would like a real calendar one day, and not yet.
+
+Names: the feed has no subject names. `withSaved()` keeps the names an older saved copy already has (`11PHYS C6` is `11PHYSC6`), then
+`SUBJECTS` is tried, then the code is shown. `ASMITH` is shown as "A Smith".
+
+Checked with made-up calendars: the reader, then the page in plain, classic, glass, studio, terminal, vapor, grunge, vector, synth, destijl, scifi,
+swiss and acid, plus plain, studio and vapor at phone size. XP was checked by eye only (its page sits in a window the test can't read).
+
+## 8.255 Sign in first, then your calendar, once (same version `20261214c`, `CACHE_VERSION` v162)
+
+The owner: "it should make you sign in first, then ask you to sync calendar. Its a bit weird having to reenter the calendar link every time you sign in on a new device".
+
+**The card** is one thing at a time now: Sign in, then Sync your calendar, and the second only if nothing is kept for that account. "Use just your calendar" is the way in for someone who can't sign in (new students aren't in `student_cache`; the email service can also hit its daily limit). That link stays on the device.
+
+**The link is kept with the account**: table `compass_link`, one new table (SETUP.md, "Calendar links": **it has to be made by hand**). `api/_links.js`:
+- Encrypted (AES-256-GCM, key from `SESSION_SECRET`, the address is part of the lock). The server uses it and no route sends it back, its owner included. Once it's kept, the device forgets the link and holds only the word `account` in `tt.compass`.
+- `POST /api/timetable {action:"compass"}` with no `url` uses it; `{url, keep:true}` keeps it; `{action:"unlink"}` deletes it (Remove, in Settings), for every device. All three go by the signed sign-in, never by an address in the request.
+- Without the table, everything works as it did: the link stays on the device.
+- Changing `SESSION_SECRET` makes kept links unreadable; people are asked again.
+
+**Links added before this** came with a promise that they'd stay on the device. So they're never moved by themselves: a line above the week offers "Save it" or "Keep it here" (`msc.linkhere`). The About text on Home says how it works now.
+
+`findLink()` asks once a visit whether the account has a link, only when signed in with none on the device.
+
+Also: the tutorial's first step ("Anyone's timetable: type a student's username") is gone, since it hasn't been true since Compass.
+
+Checked against a pretend database and calendar: 19 server checks (no sign-in, forged or someone else's sign-in, another person's row, the table missing) and 28 in Chrome (first device, second device, removed elsewhere, run-out sign-in, without signing in, old links, five themes and sizes). Not tested: the real table.
+
+- Next free stamp: `20261214d` / v163.

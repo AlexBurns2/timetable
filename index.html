@@ -7,13 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;700&family=Patrick+Hand&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=20261214b">
+<link rel="stylesheet" href="theme.css?v=20261214c">
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-<script src="theme.js?v=20261214b"></script>
-<script src="icons.js?v=20261214b"></script>
-<script src="suggest.js?v=20261214b"></script>
+<script src="theme.js?v=20261214c"></script>
+<script src="icons.js?v=20261214c"></script>
+<script src="suggest.js?v=20261214c"></script>
 <script src="tour.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -305,22 +305,17 @@ html.turning,html.turning body{overflow-x:clip}
 .gatecard .btn{margin-top:15px;width:100%;font-weight:700}
 .gate{overflow:auto}
 .gatecard{margin:auto}
-.gatecard h3{margin:0 0 5px;font-size:1rem;font-weight:700}
 .gatecard a:not(.btn){color:var(--accent)}
 .gatecard .gatesmall{margin:10px 0 0;font-size:0.8125rem;line-height:1.45}
-.gatesplit{margin-top:22px;padding-top:20px;border-top:1px solid var(--line,rgba(128,128,128,.28))}
+.gatecard .gatesmall .flinklike{margin-left:0}
 .gatecard .btn[disabled]{opacity:.6}
 .gateerr:empty,.gatecard .btn[hidden]{display:none}
-/* side by side where there's room, so the whole card fits a laptop */
-@media (min-width:900px){
-  .gatecard{width:min(860px,100%)}
-  .gatecols{display:grid;grid-template-columns:1.15fr 1fr;gap:0 34px}
-  .gatesplit{margin-top:0;padding:8px 0 0 34px;border-top:0;border-left:1px solid var(--line,rgba(128,128,128,.28))}
-}
 .linknote{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 12px;padding:10px 14px;background:var(--panel);
   border:var(--card-border);border-radius:var(--radius);font-size:0.875rem}
-.linknote[hidden]{display:none}
+.linknote[hidden],.linknote .btn[hidden]{display:none}
 .linknote span{flex:1 1 260px}
+.weeknotes span{flex:0 1 auto}
+.lesson .r i{font-style:normal;opacity:.75;margin-left:.35em}
 .gateerr{color:#e5484d;font-size:0.8125rem;margin-top:11px;min-height:19px}
 /* the timetable needs the school API; everything else (home, games) does not */
 .gatecard .gateskip{display:flex;justify-content:center;text-align:center;text-decoration:none;font-weight:500;
@@ -449,45 +444,44 @@ dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
 <div class="gate" id="gate" hidden>
   <div class="gatecard">
     <div class="gatebrand">MSC Unofficial</div>
-    <div class="gatecols"><section>
-    <h2>Your timetable</h2>
-    <p>The school has moved to Compass, so your timetable now comes from your Compass calendar link.</p>
-    <div id="linked" hidden><p><b>Compass is linked</b> on this device.</p></div>
-    <form id="linkform">
-      <ol class="gatefacts">
-        <li>In <a href="https://nbscmanly-nsw.compass.education/" target="_blank" rel="noopener noreferrer">Compass</a>, open the <b>Tools</b> menu and choose <b>Sync My Schedule</b>. In the app, it’s in the menu under your profile.</li>
-        <li>If it asks, turn on your private schedule link.</li>
-        <li>Copy the link and paste it here.</li>
-      </ol>
-      <input type="text" id="gatelink" class="gatepass" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
-             placeholder="Compass calendar link" aria-label="Compass calendar link">
-      <button class="btn primary" type="submit" id="linkgo">Show my timetable</button>
-    </form>
-    <div class="gateerr" id="linkerr"></div>
-    <p class="gatesmall">The link shows your own calendar and nothing else. It’s saved <b>only on this device</b>; the site reads your classes through it and doesn’t keep it.</p>
-    </section><section class="gatesplit">
-      <h3>Sign in</h3>
-      <div id="signedas" hidden><p>Signed in as <b id="signedwho"></b>.</p></div>
-      <div id="signin">
-        <p>For the forum, polls, leaderboards and your saved settings. No password: we email you a link to tap. You stay signed in on this device.</p>
-        <form id="gateform">
-          <div class="emailrow">
-            <input type="text" id="gateemail" autocomplete="username" autocapitalize="none"
-                   autocorrect="off" spellcheck="false" placeholder="first.last1" aria-label="School username">
-            <span class="dom" id="gatedomain"></span>
-          </div>
-          <button class="btn" type="submit" id="gatego">Email me a link</button>
-        </form>
-        <form id="codeform" hidden>
-          <p>If <b id="codeto"></b> is a student’s address, an email is on its way: tap its link, or type the code here. It can take a minute, and may land in junk.</p>
-          <input type="text" id="gatecode" class="gatepass" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false"
-                 maxlength="12" placeholder="XXXX-XXXX" aria-label="Sign-in code">
-          <button class="btn primary" type="submit" id="codego">Sign in</button>
-          <button class="btn" type="button" id="codeback">Use a different username</button>
-        </form>
-      </div>
+    <section id="signin">
+      <h2>Sign in</h2>
+      <p>With your school email. There’s no password: we send you a link to tap, and you stay signed in on this device.</p>
+      <form id="gateform">
+        <div class="emailrow">
+          <input type="text" id="gateemail" autocomplete="username" autocapitalize="none"
+                 autocorrect="off" spellcheck="false" placeholder="first.last1" aria-label="School username">
+          <span class="dom" id="gatedomain"></span>
+        </div>
+        <button class="btn primary" type="submit" id="gatego">Email me a link</button>
+      </form>
+      <form id="codeform" hidden>
+        <p>If <b id="codeto"></b> is on the site’s student list, an email is on its way: tap its link, or type the code here. It can take a minute, and may land in junk.</p>
+        <input type="text" id="gatecode" class="gatepass" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false"
+               maxlength="12" placeholder="XXXX-XXXX" aria-label="Sign-in code">
+        <button class="btn primary" type="submit" id="codego">Sign in</button>
+        <button class="btn" type="button" id="codeback">Use a different username</button>
+      </form>
       <div class="gateerr" id="gateerr"></div>
-    </section></div>
+      <p class="gatesmall">New to the school, or no email? <button type="button" class="flinklike" id="gatealone">Use just your calendar</button></p>
+    </section>
+    <section id="linkstep" hidden>
+      <h2>Sync your calendar</h2>
+      <p id="linkwhy"></p>
+      <form id="linkform">
+        <ol class="gatefacts">
+          <li>In <a href="https://nbscmanly-nsw.compass.education/" target="_blank" rel="noopener noreferrer">Compass</a>, open the <b>Tools</b> menu and choose <b>Sync My Schedule</b>. In the app, it’s in the menu under your profile.</li>
+          <li>If it asks, turn on your private schedule link.</li>
+          <li>Copy the link and paste it here.</li>
+        </ol>
+        <input type="text" id="gatelink" class="gatepass" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
+               placeholder="Compass calendar link" aria-label="Compass calendar link">
+        <button class="btn primary" type="submit" id="linkgo">Show my timetable</button>
+      </form>
+      <div class="gateerr" id="linkerr"></div>
+      <p class="gatesmall" id="linkkept"></p>
+      <p class="gatesmall" id="linksign"><button type="button" class="flinklike" id="gatesign">Sign in instead</button></p>
+    </section>
     <p class="gatesmall">This site is made by students. It isn’t run by the school or the Department.</p>
     <button class="btn" type="button" id="gateclose" hidden>Back to the timetable</button>
     <a class="btn gateskip" href="home.html">Look around first &#8594;</a>
@@ -519,7 +513,9 @@ dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
     </div>
   </header>
 
-  <div class="linknote" id="linknote" role="status" hidden><span id="linknotetext"></span><button class="btn" type="button" id="linknotego"></button></div>
+  <div class="linknote" id="linknote" role="status" hidden><span id="linknotetext"></span><button class="btn" type="button" id="linknotego"></button><button class="btn" type="button" id="linknoteno" hidden>Keep it here</button></div>
+
+  <div class="linknote weeknotes" id="weeknotes" role="status" hidden></div>
 
   <div class="weekswitch">
     <button class="arrowbtn" id="weekprev" title="Previous week" aria-label="Previous week"><span data-icon="caret-left"></span></button>
@@ -815,7 +811,9 @@ let zenMode        = get(LS.zen, false);
 /* Who you are: { email, password }, on this device only. Since the school moved to Compass there is no
    password: what's kept there is the sign-in earned by a code sent to your school email (api/_session.js). */
 let creds          = get(LS.creds, null);
-let compass        = get(LS.compass, '');          /* your Compass calendar link: this device only, never synced */
+const KEPT         = 'account';
+let compass        = get(LS.compass, '');          /* your Compass calendar link, on this device only; or KEPT: it's with your account, encrypted, and
+                                                      only the server has it (api/_links.js). Never synced with the settings. */
 /* whoever was being looked at when the old system closed, you're back on your own */
 if (creds && creds.email && email !== creds.email){ email = creds.email; set(LS.email, email); }
 const signedIn = () => !!(creds && creds.email && creds.password);
@@ -1214,7 +1212,7 @@ const colourFor = s => colours[s] || defaultColour(s);
    stays up, with a note saying so. */
 const savedOwn = () => { const c = get(LS.cache, null); return c && c.payload && (c.email || '') === (email || '') ? c : null; };
 const savedAge = () => { const c = savedOwn(); return c && c.payload.source === 'compass' ? Date.now() - c.at : Infinity; };
-async function load(useCache, events){
+async function load(useCache, events, keep){
   loadError = ''; staleNote = '';
   if (!endpoint) return;
   const own = savedOwn();
@@ -1233,23 +1231,37 @@ async function load(useCache, events){
     if (signedIn()){ headers['X-School-Email'] = creds.email; headers['X-School-Password'] = creds.password; }
     let res;
     try { res = await fetch(endpoint, { method:'POST', headers, cache:'no-store', signal: ctl ? ctl.signal : undefined,
-                                        body: JSON.stringify(events ? { action:'compass', events } : { action:'compass', url:compass }) }); }
+                                        body: JSON.stringify(events ? { action:'compass', events } : compass === KEPT ? { action:'compass' } : { action:'compass', url:compass, keep }) }); }
     catch (e){ throw new Error(e && e.name === 'AbortError' ? 'Compass took too long to answer.' : 'Couldn’t reach the server. Check your connection.'); }
     const data = await res.json().catch(() => null);
     if (!res.ok || !data){ const e = new Error((data && data.error) || 'The site couldn’t read Compass just now (' + res.status + ').'); e.hint = data && data.hint; throw e; }
     /* signed in: a fresh sign-in comes back that also knows which classes are yours (class threads, the subject calendar) */
     if (data.session && signedIn()){ creds = { email:creds.email, password:data.session }; set(LS.creds, creds); }
-    delete data.session;
+    if (data.kept === true && signedIn()){ compass = KEPT; set(LS.compass, KEPT); }        // with the account now: this device forgets the link itself
+    delete data.session; delete data.kept;
     const payload = withSaved(data, own && own.payload);
     payload.email = email;
     apply(payload);
     set(LS.cache, { email, at: Date.now(), payload });
   } catch (err) {
+    if (err.hint === 'signin'){ creds = null; set(LS.creds, null); }                       // the sign-in has run out
+    if (err.hint === 'no-link'){                                                           // none kept (or removed on another device)
+      compass = ''; localStorage.removeItem(LS.compass); try { sessionStorage.setItem('msc.nolink', '1'); } catch {}
+      if (own){ apply(own.payload); if (!loadError) staleNote = 'Saved copy from ' + savedWhen(own.at) + '.'; }
+      else { loadError = 'Link Compass to see your timetable.'; entries = []; slots = []; }
+    }
     /* Compass (or the network) can't be reached: keep showing the last copy, however old */
-    if (own && !events){ apply(own.payload); if (!loadError) staleNote = 'Saved copy from ' + savedWhen(own.at) + '. ' + err.message; }
+    else if (own && !events){ apply(own.payload); if (!loadError) staleNote = 'Saved copy from ' + savedWhen(own.at) + '. ' + err.message; }
     else if (events && own){ apply(own.payload); loadError = err.message; }
     else { loadError = err.message; entries = []; slots = []; }
   } finally { loading = false; clearTimeout(slowTimer); if (stall) clearTimeout(stall); }
+}
+/* signed in, with no link on this device: is there one with the account? (once a visit, and after signing in) */
+async function findLink(){
+  let tried = null; try { tried = sessionStorage.getItem('msc.nolink'); } catch {}
+  if (!signedIn() || compass || tried) return;
+  compass = KEPT; await load(false);
+  if (get(LS.compass, '') !== KEPT) compass = '';
 }
 /* Two things Compass can leave out are kept from the copy already here: the full bell times (Wednesday's recess,
    assembly and lunch), while they still agree with the lessons; and the other week of the fortnight, when Compass
@@ -1260,6 +1272,19 @@ function withSaved(now, was){
   const bells = asArray(was.bellTimes), at = new Map(bells.map(b => [key(b.DayName || b.dayName, b.Period || b.period), toMinutes(b.StartTime || b.startTime)]));
   const hits = now.timetable.filter(r => at.get(key(r.DayName, r.Period)) === toMinutes(r.StartTime)).length;
   if (bells.length >= 40 && hits >= now.timetable.length * .9) now.bellTimes = was.bellTimes;
+  /* the calendar gives class codes but no subject names: names the copy here already has are kept (11PHYS C6 in the old
+     system's, 11PHYSC6 in Compass's) */
+  const names = new Map();
+  for (const r of asArray(was.timetable)){
+    const name = String(pick(r, ['CourseName','courseName']) || '').replace(/\s*\b(yr|year)\s*\.?\s*\d{1,2}\s*$/i, '').trim(), code = String(pick(r, ['ClassCode','classCode']) || '').trim();
+    const m = code.match(/^\d{1,2}\s*([A-Z][A-Z0-9]*?)(?:\s+\S+)?$/i);
+    if (m && name && !name.startsWith(code)) names.set(m[1].toUpperCase(), name);
+  }
+  for (const r of now.timetable){
+    const m = r.CourseName === r.ClassCode && String(r.ClassCode).toUpperCase().match(/^(\d{1,2})([A-Z0-9]+)$/);
+    const k = m && [...names.keys()].sort((a, b) => b.length - a.length).find(x => m[2].startsWith(x));
+    if (k) r.CourseName = names.get(k) + ' Yr' + m[1];
+  }
   const rows = asArray(was.timetable), subj = r => String(pick(r, ['CourseName','courseName']) || '').trim().toLowerCase();
   const mine = new Set(now.timetable.map(subj));
   for (const w of ['A', 'B']){
@@ -1281,6 +1306,7 @@ function savedWhen(at){
 }
 function apply(payload){
   entries = normalise(payload);
+  changes = asArray(payload.changes); moved = new Map();
   buildSlots();
   cycleStart = toDate(typeof payload.startDate === 'string' ? payload.startDate
     : pick(payload.startDate || {}, ['startDate','StartDate','date','Date']));
@@ -1301,8 +1327,39 @@ function nameFromEmail(e){
 const $ = id => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
 const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const entryAt = (cycleDay, slotKey) =>
-  entries.find(e => e.dayKey === cycleDay && mergeKey(e.pnum || e.period) === mergeKey(slotKey));
+const entryAt = (cycleDay, slotKey, date) =>
+  onDay(entries.find(e => e.dayKey === cycleDay && mergeKey(e.pnum || e.period) === mergeKey(slotKey)), date);
+/* Compass's changes for particular dates (api/_compass.js changesIn), shown over the fortnight: a lesson in another
+   room that day comes back as a copy with that room, and where it usually is */
+let changes = [], moved = new Map();
+function onDay(e, date){
+  if (!e || !date || !changes.length || e.kind !== 'class') return e;
+  const d = ymd(date), c = changes.find(x => x.room && x.date === d && String(x.period) === e.pnum && x.code === e.code);
+  if (!c || c.room === e.rawRoom) return e;
+  const k = d + '|' + e.pnum;
+  if (!moved.has(k)) moved.set(k, { ...e, room:c.room, rawRoom:c.room, usual:e.rawRoom });
+  return moved.get(k);
+}
+/* the line above the week: what's on and what has moved on the days showing, from today on */
+function paintChanges(ctx){
+  const box = $('weeknotes'), today = ymd(ctx.now), out = [];
+  ctx.days.forEach((d, i) => {
+    const date = ymd(d), lessons = entries.filter(e => e.dayKey === ctx.cycles[i] && e.kind === 'class' && e.start != null);
+    if (date < today) return;
+    const day = '<b>' + DAY[d.getDay()].slice(0, 3);
+    for (const c of changes.filter(x => x.date === date)){
+      if (c.title){
+        const s = toMinutes(c.start), en = toMinutes(c.end), over = [...new Set(lessons.filter(e => e.start < en && s < (e.end || e.start + 55)).map(e => e.subject))];
+        out.push(day + ' ' + esc(fmtTime(s)) + '</b> ' + esc(c.title) + (c.place ? ', ' + esc(c.place) : '') + (over.length && over.length < 3 ? ' (during ' + esc(over.join(' and ')) + ')' : ''));
+      } else {
+        const e = lessons.map(x => onDay(x, d)).find(x => x.usual && x.pnum === String(c.period));
+        if (e) out.push(day + ' ' + esc(fmtTime(e.start)) + '</b> ' + esc(e.subject) + ' is in ' + esc(e.rawRoom) + ', not ' + esc(e.usual));
+      }
+    }
+  });
+  box.hidden = !out.length;
+  box.innerHTML = out.slice(0, 6).map(x => '<span>' + x + '</span>').join('') + (out.length > 6 ? '<span>and ' + (out.length - 6) + ' more</span>' : '');
+}
 
 /* ═══ Studio's timetable: the beta's layout (/beta/, andre/index.html) on
    the main page's data ═══════════════════════════════════════════════════
@@ -1368,11 +1425,11 @@ function paintTerm(dates, week){
 
 /* every block a day will draw, in time order: breaks and free periods that
    touch merge into one bar, a double lesson into one block */
-function items(cyc){
+function items(cyc, date){
   if (!cyc) return [];
   let L = [];
   for (const slot of slots){
-    const e = entryAt(cyc, slot.key), b = bellFor(cyc, slot.key);
+    const e = entryAt(cyc, slot.key, date), b = bellFor(cyc, slot.key);
     const s = (e && e.start != null) ? e.start : (b ? b.start : null);
     const en = (e && e.end != null) ? e.end : (b ? b.end : null);
     if (s == null || en == null || en <= s) continue;
@@ -1603,7 +1660,7 @@ function drawStudio(ctx){
   grid.classList.add('stg');
   const dates = ctx.idx.map(i => ctx.days[i]);
   paintTerm(ctx.days, ctx.week);
-  const cols = ctx.idx.map(i => ({ i, items: items(ctx.cycles[i]) }));
+  const cols = ctx.idx.map(i => ({ i, items: items(ctx.cycles[i], ctx.days[i]) }));
   grid.style.setProperty('--nd', cols.length);
   const all = cols.flatMap(c => c.items);
   if (!all.length){ grid.innerHTML = ''; return; }
@@ -1703,10 +1760,10 @@ const still = () => document.documentElement.getAttribute('data-motion') === 're
 const leftTxt = m => m < 1 ? 'Under a minute' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '');
 let openK = null, lastCtx = null;
 
-function lessonsOf(cyc){                         /* the day's lessons (doubles joined) and assemblies */
+function lessonsOf(cyc, date){                         /* the day's lessons (doubles joined) and assemblies */
   const out = [];
   for (const slot of slots){
-    const e = entryAt(cyc, slot.key), b = bellFor(cyc, slot.key);
+    const e = entryAt(cyc, slot.key, date), b = bellFor(cyc, slot.key);
     const s = (e && e.start != null) ? e.start : (b ? b.start : null), en = (e && e.end != null) ? e.end : (b ? b.end : null);
     if (s == null || en == null || en <= s || !e) continue;
     if (e.kind === 'class') out.push({ s, e:en, lesson:e });
@@ -1753,7 +1810,7 @@ function nowNext(ctx){
 function draw(ctx){
   const grid = ctx.grid;
   grid.classList.remove('stg'); grid.classList.add('apg');
-  const cols = ctx.idx.map(i => ({ i, items: lessonsOf(ctx.cycles[i]) }));
+  const cols = ctx.idx.map(i => ({ i, items: lessonsOf(ctx.cycles[i], ctx.days[i]) }));
   let T0 = Infinity, T1 = -Infinity;
   cols.forEach(c => c.items.forEach(x => { T0 = Math.min(T0, x.s); T1 = Math.max(T1, x.e); }));
   if (!isFinite(T0)){ T0 = 8 * 60 + 30; T1 = 15 * 60; }
@@ -1957,7 +2014,7 @@ function render(){
 
   /* Next rolls into following days, so after the last lesson it points at
      tomorrow morning rather than giving up. */
-  let upcoming = todays.find(e => e.start > nowMin);
+  let upcoming = todays.find(e => e.start > nowMin), upcomingDay = now;
   let upcomingWhen = '';
   const fromCycle = realCycle || (ahead ? refCycle : null);      // at the weekend, counting from Monday itself
   if (!upcoming && fromCycle){
@@ -1969,6 +2026,8 @@ function render(){
         .sort((a,b) => a.start - b.start);
       if (dayLessons.length){
         upcoming = dayLessons[0];
+        upcomingDay = refDay;                                    // (step school days on from today, or from Monday itself)
+        for (let k = 0; k < step; k++) do upcomingDay = addDays(upcomingDay, 1); while (upcomingDay.getDay() % 6 === 0);
         const nm = DAY[[1,2,3,4,5][DAY_KEYS.indexOf(key.slice(0,3))]];
         /* "Tomorrow" only when it really is tomorrow -- the next cycle day
            after Friday is three calendar days away. */
@@ -1978,13 +2037,14 @@ function render(){
   }
   /* Friday, classes done: the useful message is that the week is over. */
   const doneForWeek = todayKey === 'fri' && !current && !todays.some(e => e.start > nowMin);
+  const nowIn = onDay(current, now), nextIn = onDay(upcoming, upcomingDay);      // in the rooms they're in that day
   const nowEl = $('now');
   nowEl.hidden = !showNowNext;
   nowEl.innerHTML = '';
-  nowEl.appendChild(nowCard('Now',  current,  nowMin, '', ahead));
+  nowEl.appendChild(nowCard('Now',  nowIn,  nowMin, '', ahead));
   nowEl.appendChild(doneForWeek
     ? weekendCard(upcoming, upcomingWhen)
-    : nowCard('Next', upcoming, nowMin, upcomingWhen, false));
+    : nowCard('Next', nextIn, nowMin, upcomingWhen, false));
 
   /* ── grid ── two layouts, same data ───────────────────────────────
      compact: blocks positioned by real clock time, minimal cards
@@ -1995,7 +2055,8 @@ function render(){
   grid.innerHTML = '';
 
   grid.style.setProperty('--cell-gap', CELL_GAP + 'px');
-  const ctx = { idx, grid, days, cycles, week, showingCurrentWeek, todayKey, aheadKey, now, nowMin, current, upcoming, upcomingWhen, doneForWeek };
+  const ctx = { idx, grid, days, cycles, week, showingCurrentWeek, todayKey, aheadKey, now, nowMin, current:nowIn, upcoming:nextIn, upcomingWhen, doneForWeek };
+  paintChanges(ctx);
   if (window.appleRender && appleRender(ctx)) return;
   if (window.studioRender && studioRender(ctx)) return;
   if (viewMode === 'full') renderFull(ctx); else renderCompact(ctx);
@@ -2018,11 +2079,11 @@ function dayHead(ctx, i){
 }
 
 /* every block a day will draw, in time order */
-function blocksFor(cyc){
+function blocksFor(cyc, date){
   const out = [];
   if (!cyc) return out;
   for (const slot of slots){
-    const e = entryAt(cyc, slot.key);
+    const e = entryAt(cyc, slot.key, date);
     const b = bellFor(cyc, slot.key);
     const st = (e && e.start != null) ? e.start : (b ? b.start : null);
     const en = (e && e.end   != null) ? e.end   : (b ? b.end   : null);
@@ -2042,7 +2103,7 @@ function lessonCard(e, start, end, isToday, nowMin, date, tall){
   if (isToday && e.start != null && e.start <= nowMin && nowMin < end) box.classList.add('current');
   box.innerHTML =
     '<div class="s">' + esc(e.subject) + '</div>' +
-    (e.room    ? '<div class="r">' + esc(roomLabel(e)) + '</div>' : '') +
+    (e.room    ? '<div class="r">' + esc(roomLabel(e)) + (e.usual ? '<i>moved</i>' : '') + '</div>' : '') +
     (e.teacher ? '<div class="t">' + esc(e.teacher) + '</div>' : '') +
     '<div class="tm">' + fmtTime(start) + '–' + fmtTime(end) + '</div>';
   box.dataset.sig = [e.subject, start, end, e.room, e.teacher].join('|');
@@ -2057,7 +2118,7 @@ function renderCompact(ctx){
      overflow a card that stayed the same height. */
   const PX = 1.45 * (+get(LS.textScale, 1) || 1);
   const GAP = CELL_GAP;         /* same value the CSS grid uses between columns */
-  const columns = ctx.idx.map(i => ({ i, cyc: ctx.cycles[i], blocks: blocksFor(ctx.cycles[i]) }));
+  const columns = ctx.idx.map(i => ({ i, cyc: ctx.cycles[i], blocks: blocksFor(ctx.cycles[i], ctx.days[i]) }));
   const all = columns.flatMap(c => c.blocks);
   /* period 1's bell on the days shown: the day starts there even when period 1 is free, and the time column marks it */
   const p1s = columns.map(c => c.cyc && c.blocks.length ? bellFor(c.cyc, '1') : null).filter(b => b && b.start != null && b.end > b.start);
@@ -2142,7 +2203,7 @@ function renderFull(ctx){
       const isToday = ctx.showingCurrentWeek && DAY_KEYS[i] === ctx.todayKey;
       const cell = el('div','cell' + (isBreak ? ' brk' : '') +
                               (focusIdx != null && focusIdx !== i ? ' dimmed' : ''));
-      const e = cyc ? entryAt(cyc, slot.key) : null;
+      const e = cyc ? entryAt(cyc, slot.key, ctx.days[i]) : null;
       const b = cyc ? bellFor(cyc, slot.key) : null;
 
       if (isBreak){
@@ -2224,6 +2285,7 @@ function showDetail(e, date, origin){
   const rows = [
     ['Period', /^\d+$/.test(e.pnum) ? 'Period ' + e.pnum : titleCase(e.period)],
     ['Room', e.rawRoom || e.room],
+    ['Usually', e.usual],
     ['Teacher', e.teacher],
     ['Email', e.rawTeacher && e.rawTeacher.includes('@') ? e.rawTeacher : ''],
     ['Class code', e.code],
@@ -2321,8 +2383,10 @@ document.querySelectorAll('dialog').forEach(d => {
   d.addEventListener('click', ev => { if (ev.target === d) d.close(); });
 });
 
-/* ═══ the card: linking Compass (your timetable), and signing in (everything else) ═══
-   Either works without the other. ./?signin opens it at signing in. */
+/* ═══ the card: sign in, then your calendar ═══
+   Signing in comes first. A calendar link kept with the account is found by itself; otherwise the card asks for it, once.
+   Someone who can't sign in (new to the school, so not on the list yet) can use just their calendar, on that device.
+   ./?signin opens it. */
 const gate = $('gate');
 $('gatedomain').textContent = '@' + CONFIG.EMAIL_DOMAIN;
 /* The tutorials point at a loaded timetable, so they wait for one: never over
@@ -2330,28 +2394,36 @@ $('gatedomain').textContent = '@' + CONFIG.EMAIL_DOMAIN;
 function startTour(){
   if (window.Tour && gate.hidden) Tour.start('timetable');
 }
-let relink = false;
+let alone = false;                                     // going without signing in
 function paintGate(){
-  const linked = !!compass && !relink;
-  $('linked').hidden = !linked; $('linkform').hidden = linked;
-  $('signedas').hidden = !signedIn(); $('signin').hidden = signedIn();
-  $('signedwho').textContent = creds ? String(creds.email || '').split('@')[0] : '';
+  const link = signedIn() || alone;
+  $('signin').hidden = link; $('linkstep').hidden = !link; $('linksign').hidden = signedIn();
+  $('linkwhy').textContent = signedIn() ? 'Your timetable comes from your Compass calendar. You only do this once: it’s saved with your account, so it’s there on every device you sign in on.'
+    : 'Your timetable comes from your Compass calendar.';
+  $('linkkept').textContent = 'The link shows your own calendar and nothing else. ' + (signedIn() ? 'It’s kept encrypted, used only to read your classes, and you can remove it in Settings.'
+    : 'It’s saved only on this device. If you sign in later, you can save it with your account.');
   $('gateclose').hidden = !entries.length; document.querySelector('.gatecard .gateskip').hidden = !!entries.length;
 }
+/* at: 'link' (your calendar; asks you to sign in first, unless this device already goes without) or 'signin' */
 function showGate(msg, at){
-  relink = at === 'link' || (!!msg && !!compass);
-  $('linkerr').textContent = msg || ''; $('gateerr').textContent = '';
+  alone = !signedIn() && at !== 'signin' && !!compass && compass !== KEPT;
+  $('linkerr').textContent = signedIn() || alone ? msg || '' : ''; $('gateerr').textContent = signedIn() || alone ? '' : msg || '';
   $('gateemail').value = String((creds && creds.email) || email || '').split('@')[0];
   $('gatelink').value = '';
   paintGate();
   gate.hidden = false;
-  const f = at === 'signin' && !signedIn() ? ($('codeform').hidden ? $('gateemail') : $('gatecode')) : $('linkform').hidden ? null : $('gatelink');
-  setTimeout(() => { if (f){ f.scrollIntoView({ block:'center' }); f.focus({ preventScroll:true }); } else gate.scrollTop = 0; }, 30);
+  gateFocus();
 }
+function gateFocus(){
+  const f = !$('linkstep').hidden ? $('gatelink') : $('codeform').hidden ? $('gateemail') : $('gatecode');
+  setTimeout(() => { f.focus({ preventScroll:true }); gate.scrollTop = 0; }, 30);
+}
+$('gatealone').onclick = () => { alone = true; paintGate(); gateFocus(); };
+$('gatesign').onclick = () => { alone = false; paintGate(); gateFocus(); };
 $('gateclose').onclick = () => { gate.hidden = true; render(); startTour(); };
-const ask = async body => {
+const ask = async (body, headers) => {
   let res;
-  try { res = await fetch(endpoint, { method:'POST', headers:{ 'Content-Type':'application/json', Accept:'application/json' }, body: JSON.stringify(body), cache:'no-store' }); }
+  try { res = await fetch(endpoint, { method:'POST', headers:{ 'Content-Type':'application/json', Accept:'application/json', ...headers }, body: JSON.stringify(body), cache:'no-store' }); }
   catch { throw new Error('Couldn’t reach the server. Check your connection.'); }
   const data = await res.json().catch(() => null);
   if (!res.ok || !data) throw new Error((data && data.error) || 'That didn’t work (' + res.status + '). Try again in a minute.');
@@ -2375,12 +2447,12 @@ $('linkform').onsubmit = async ev => {
   if (!events && !/^(https|webcals?):\/\//i.test(text)){ $('linkerr').textContent = 'That doesn’t look like a link. Copy the whole link from Compass.'; return; }
   $('linkerr').textContent = ''; btn.disabled = true; btn.textContent = 'Reading Compass…';
   if (!events) compass = text;
-  await load(false, events);
+  await load(false, events, signedIn());                  // (signed in: kept with the account, as the card says)
   btn.disabled = false; btn.textContent = 'Show my timetable';
   const failed = loadError || (!events && staleNote);
   if (failed){ compass = was; $('linkerr').textContent = loadError || staleNote.replace(/^Saved copy from .*?\. /, ''); if (savedOwn()) await load(true); render(); return; }
-  if (!events) set(LS.compass, compass);
-  relink = false; gate.hidden = true;
+  if (!events) set(LS.compass, compass);                  // (KEPT, if the account has it now)
+  gate.hidden = true;
   render(); startTour();          /* a timetable is on screen: this is the moment to show them around */
 };
 let codeFor = '';
@@ -2431,24 +2503,37 @@ $('codeform').onsubmit = async ev => {
       if (TT.syncPush) TT.syncPush();
     }
     codeStep(false);
-    await load(!compass);                                   // (with a link: read again, so the sign-in learns your classes)
-    render(); paintGate();
-    if (!loadError){ gate.hidden = true; startTour(); }
+    try { sessionStorage.removeItem('msc.nolink'); } catch {}
+    if (compass) await load(false);                         // (read again, so the sign-in learns your classes)
+    else { await load(true); await findLink(); }
+    render();
+    if (compass && !loadError){ gate.hidden = true; startTour(); }
+    else showGate(compass ? loadError : '', 'link');        // nothing saved yet: your calendar next
   } catch (e){ $('gateerr').textContent = e.message; }
   btn.disabled = false; btn.textContent = 'Sign in';
 };
 /* a line above the timetable while something's still to do: the old copy needs Compass, or you need to sign in again */
 function paintLinkNote(){
   const old = !compass && entries.length && !(savedOwn() && savedOwn().payload.source === 'compass'), out = !signedIn() && entries.length;
-  const n = $('linknote'), key = old ? 'link' : out ? 'signin' : '';
+  /* a link added before links could be kept, when the card said it would stay on this device: asked, never moved without a yes */
+  const here = signedIn() && entries.length && compass && compass !== KEPT && !get('msc.linkhere', 0);
+  const n = $('linknote'), key = old ? 'link' : out ? 'signin' : here ? 'keep' : '';
   n.hidden = !key;
   if (n.dataset.k === key) return;
   n.dataset.k = key;
   $('linknotetext').textContent = old ? 'The school has moved to Compass. This is your last saved timetable: link Compass to keep it up to date.'
-    : out ? 'Sign in to use the forum, polls and leaderboards. There’s no password now: just a link sent to your school email.' : '';
-  $('linknotego').textContent = old ? 'Link Compass' : 'Sign in';
-  $('linknotego').onclick = () => showGate('', key);
+    : out ? 'Sign in to use the forum, polls and leaderboards, and to have your timetable on every device. There’s no password now: just a link sent to your school email.'
+    : here ? 'Your calendar link is only on this device. Save it with your account and your timetable comes up wherever you sign in.' : '';
+  $('linknotego').textContent = old ? 'Link Compass' : here && !out ? 'Save it' : 'Sign in';
+  $('linknotego').onclick = key !== 'keep' ? () => showGate('', key) : async () => {
+    $('linknotego').disabled = true;
+    await load(false, null, true); render();
+    $('linknotego').disabled = false;
+    if (compass !== KEPT && !$('linknote').hidden) $('linknotetext').textContent = 'That couldn’t be saved just now. Your timetable still works on this device.';
+  };
+  $('linknoteno').hidden = key !== 'keep';
 }
+$('linknoteno').onclick = () => { set('msc.linkhere', 1); paintLinkNote(); };
 
 /* ═══ whoami: typing a username used to show anyone's timetable ═══
    The school's old system gave them out; Compass gives people only their own.
@@ -2673,13 +2758,19 @@ bindCustom();
 function renderCreds(){
   $('cr_line').hidden = !signedIn(); $('cr_out').hidden = signedIn();
   $('cr_who').textContent = creds ? String(creds.email || '').split('@')[0] : '';
-  $('cp_state').textContent = compass ? 'Linked' : 'Not linked';
+  $('cp_state').textContent = compass === KEPT ? 'Saved with your account' : compass ? 'Linked on this device' : 'Not linked';
   $('cp_change').textContent = compass ? 'Change' : 'Link';
   $('cp_clear').hidden = !compass;
 }
 $('cr_in').onclick = () => { dlg.close(); showGate('', 'signin'); };
 $('cp_change').onclick = () => { dlg.close(); showGate('', 'link'); };
-$('cp_clear').onclick = () => { compass = ''; localStorage.removeItem(LS.compass); renderCreds(); load(true).then(render); };
+$('cp_clear').onclick = async () => {
+  if (compass === KEPT){                               // off the account too, so off every device
+    try { await ask({ action:'unlink' }, { 'X-School-Email':creds.email, 'X-School-Password':creds.password }); }
+    catch (e){ $('cp_state').textContent = e.message; return; }
+  }
+  compass = ''; localStorage.removeItem(LS.compass); renderCreds(); load(true).then(render);
+};
 $('cr_clear').onclick = () => {
   creds = null; set(LS.creds, null); compass = ''; localStorage.removeItem(LS.compass); localStorage.removeItem(LS.cache);
   if (TT.setMod) TT.setMod(false);                     // signed out: no moderators' themes
@@ -3085,6 +3176,7 @@ function growFrom(origin, sheet){
   const asks = new URLSearchParams(location.search).has('signin');
   if (asks){ try { history.replaceState(null, '', location.pathname + location.hash); } catch {} }
   if (tapped()) return;
+  if (signedIn() && !compass){ await findLink(); render(); }
   if (loadError){ showGate(compass ? loadError : '', asks ? 'signin' : ''); return; }
   if (asks && !signedIn()){ showGate('', 'signin'); return; }
   startTour();          /* a real timetable is on screen now, so it can be pointed at */

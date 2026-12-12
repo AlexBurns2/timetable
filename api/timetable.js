@@ -28,7 +28,10 @@
  * 12 December 2026: the school moved to Compass and the old system closed. Until
  * SCHOOL_INTRANET is "on", nothing here calls it:
  *   POST {action:"compass", url}         the caller's own Compass calendar, as a
- *                                        timetable (_compass.js; nothing is kept)
+ *                                        timetable (_compass.js). Nothing is kept, unless
+ *                                        they're signed in and ask: {keep:true} (_links.js)
+ *   POST {action:"compass"}              the same, from the link kept with their account
+ *   POST {action:"unlink"}               deletes that link
  *   POST {action:"code", user}           emails a sign-in code (_mail.js)
  *   POST {action:"verify", user, code}   swaps it for a sign-in (_session.js),
  *                                        which travels where the password used to
@@ -44,9 +47,10 @@
  */
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { nameOverrides, renamePerson, renameList, noClassesSet } from "./_names.js";
+import { keptLink, keepLink, dropLink } from "./_links.js";
 import { isSession, readSession, mintSession, checkCode, codeFor, showCode, canSign, yearNow } from "./_session.js";
 import { canMail, sendMail } from "./_mail.js";
-import { fetchFeed, fromIcs, fromJson, toTimetable, BELLS, CYCLE_START, yearOfClasses } from "./_compass.js";
+import { fetchFeed, fromIcs, fromJson, toTimetable, changesIn, BELLS, CYCLE_START, yearOfClasses } from "./_compass.js";
 
 /* ── the old system, closed ────────────────────────────────────────────── */
 export const schoolOpen = () => String(process.env.SCHOOL_INTRANET || "").toLowerCase() === "on";
@@ -551,8 +555,29 @@ async function post(req, res) {
   body = body || {};
   const ip = ipOf(req), min10 = 10 * 60e3;       // (a whole school shares one network address: those limits are loose)
 
+  /* signed in? (the calendar link kept with an account is only ever used for that account) */
+  const signed = () => { const s = readSession(req.headers["x-school-password"]); return s && s.email === normaliseEmail(req.headers["x-school-email"], DOMAIN()) ? s : null; };
+
+  if (body.action === "unlink") {
+    const me = signed(); if (!me) return res.status(401).json({ error: "Sign in again to do that.", hint: "signin" });
+    if (limited("unlink:" + me.email, 12, min10)) return slowDown(res);
+    try { await dropLink(me.email); return res.status(200).json({ ok: true }); }
+    catch (e) { console.error(e.message); return res.status(502).json({ error: "That couldn't be removed just now. Try again in a minute." }); }
+  }
+
+  /* a timetable, from: a link ({ url }, kept with the account too if { keep: true }), the link kept with the account
+     (neither url nor events), or Compass's own data ({ events }) */
   if (body.action === "compass") {
-    const link = String(body.url || "").slice(0, 1000);
+    const me = signed(), given = String(body.url || "").slice(0, 1000), own = !given && !Array.isArray(body.events);
+    let link = given;
+    if (own) {
+      if (!canSign()) return res.status(503).json({ error: "Signing in isn't ready yet. Your timetable works without it.", hint: "no-mail" });
+      if (!me) return res.status(401).json({ error: "Sign in again to refresh your timetable.", hint: "signin" });
+      if (limited("compass-own:" + me.email, 20, min10)) return slowDown(res);
+      try { link = await keptLink(me.email); }
+      catch (e) { console.error(e.message); return res.status(502).json({ error: "Your calendar link couldn't be read just now. Try again in a minute." }); }
+      if (!link) return res.status(404).json({ error: "There's no calendar link with your account yet.", hint: "no-link" });
+    }
     if (limited("compass:" + ip, 400, min10) || (link && limited("compass:" + createHmac("sha256", TAG_KEY()).update(link).digest("hex"), 12, min10))) return slowDown(res);
     try {
       const rows = Array.isArray(body.events) ? fromJson(body.events) : fromIcs(await fetchFeed(link));
@@ -560,11 +585,12 @@ async function post(req, res) {
       if (!timetable.length) return res.status(422).json({ error: "Compass answered, but there were no classes in that calendar.", hint: "compass-empty" });
       const y = yearOfClasses(timetable);
       /* signed in too: a fresh sign-in that also says which classes are theirs (only from a link, which Compass itself answered) */
-      const me = link && !Array.isArray(body.events) ? readSession(req.headers["x-school-password"]) : null;
+      const read = link && !Array.isArray(body.events) ? me : null;
+      const kept = own || (read && body.keep === true ? await keepLink(read.email, link).catch(e => { console.error("calendar link save:", e.message); return false; }) : false);
       const classes = [...new Map(timetable.map(r => [r.ClassCode, r.CourseName]))];
-      const session = me && me.email === normaliseEmail(req.headers["x-school-email"], DOMAIN()) ? mintSession(me.email, me.year, classes) : undefined;
-      return res.status(200).json({ timetable, weeks, bellTimes: BELLS, startDate: CYCLE_START, source: "compass", at: Date.now(),
-                                    profile: { groups: y ? ["student", "yr" + y] : ["student"] }, ownLogin: true, session });
+      const session = read ? mintSession(read.email, read.year, classes) : undefined;
+      return res.status(200).json({ timetable, weeks, changes: changesIn(rows, timetable), bellTimes: BELLS, startDate: CYCLE_START, source: "compass", at: Date.now(),
+                                    profile: { groups: y ? ["student", "yr" + y] : ["student"] }, ownLogin: true, session, kept });
     } catch (e) {
       if (!e.hint) console.error("compass:", e.message);
       return res.status(e.status || 502).json({ error: e.hint ? e.message : "That calendar couldn't be read.", hint: e.hint });

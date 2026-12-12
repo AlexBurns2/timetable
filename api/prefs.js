@@ -31,7 +31,7 @@ const ORIGINS = String(process.env.ALLOWED_ORIGIN || "")
 
 /* Never store these even if the client sends them: the password, the bulky
    device-local timetable cache, and per-device sync bookkeeping. */
-const NEVER_STORE = new Set(["tt.creds", "tt.cache", "tt.syncedat"]);
+const NEVER_STORE = new Set(["tt.creds", "tt.cache", "tt.syncedat", "tt.compass"]);      // (a calendar link has its own, encrypted: _links.js)
 
 const MAX_BYTES = 100_000;   // guard against a runaway client bloating the row
 /* revision progress is one entry per question, so it needs far more room than

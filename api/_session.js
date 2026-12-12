@@ -26,7 +26,7 @@ const PREFIX = "msc1.", DAY = 864e5, SESSION_DAYS = 200, CODE_MS = 10 * 60e3;
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";        // no I, L, O or U: nothing to misread
 const base = () => process.env.SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 export const canSign = () => base().length >= 20;
-const keyFor = use => {
+export const keyFor = use => {
   if (!canSign()) throw Object.assign(new Error("Signing in isn't set up on the server."), { status: 503 });
   return createHmac("sha256", base()).update("msc-unofficial|" + use).digest();
 };
