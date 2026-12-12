@@ -549,6 +549,19 @@ async function eachLimited(items, n, fn) {
 const DOMAIN = () => (process.env.EMAIL_DOMAIN || (process.env.SCHOOL_EMAIL || "").split("@")[1] || "education.nsw.gov.au").toLowerCase();
 /* Who may be sent a code: students in the stored directory, and the moderators. The
    answer never says whether someone is on it. */
+/* A calendar just read is used again for 90 seconds, so signing in, reloading and a second device don't each ask Compass.
+   Compass itself is asked at most 12 times in ten minutes for one link; past that, the last copy read answers.
+   → the calendar's text, or null: asked too often, with nothing to fall back on */
+const feeds = new Map();                 // link (hashed) → { at, text }; in memory only, the newest 30
+async function feedOf(link, limited) {
+  const tag = createHmac("sha256", TAG_KEY()).update(link).digest("hex"), hit = feeds.get(tag);
+  if (hit && Date.now() - hit.at < 90e3) return hit.text;
+  if (limited("compass:" + tag, 12, 10 * 60e3)) return hit ? hit.text : null;
+  const text = await fetchFeed(link);
+  feeds.delete(tag); feeds.set(tag, { at: Date.now(), text });
+  while (feeds.size > 30) feeds.delete(feeds.keys().next().value);
+  return text;
+}
 async function mayJoin(email) {
   const { isAdmin } = await import("./_supabase.js");
   const p = (await storedDirectory().catch(() => [])).find(x => x.email === email);
@@ -578,18 +591,20 @@ async function post(req, res) {
      (neither url nor events), or Compass's own data ({ events }) */
   if (body.action === "compass") {
     const me = signed(), given = String(body.url || "").slice(0, 1000), own = !given && !Array.isArray(body.events);
-    let link = given;
+    /* signed in: counted by person. The whole school shares one address, so that limit is only for everyone else */
+    if (me ? limited("compass-own:" + me.email, 60, min10) : limited("compass:" + ip, 400, min10)) return slowDown(res);
+    let link = Array.isArray(body.events) ? "" : given;
     if (own) {
       if (!canSign()) return res.status(503).json({ error: "Signing in isn't ready yet. Your timetable works without it.", hint: "no-mail" });
       if (!me) return res.status(401).json({ error: "Sign in again to refresh your timetable.", hint: "signin" });
-      if (limited("compass-own:" + me.email, 20, min10)) return slowDown(res);
       try { link = await keptLink(me.email); }
       catch (e) { console.error(e.message); return res.status(502).json({ error: "Your calendar link couldn't be read just now. Try again in a minute." }); }
       if (!link) return res.status(404).json({ error: "There's no calendar link with your account yet.", hint: "no-link" });
     }
-    if (limited("compass:" + ip, 400, min10) || (link && limited("compass:" + createHmac("sha256", TAG_KEY()).update(link).digest("hex"), 12, min10))) return slowDown(res);
     try {
-      const rows = Array.isArray(body.events) ? fromJson(body.events) : fromIcs(await fetchFeed(link));
+      const text = link ? await feedOf(link, limited) : "";
+      if (text === null) return slowDown(res);
+      const rows = link ? fromIcs(text) : fromJson(body.events);
       const { timetable, weeks } = toTimetable(rows);
       if (!timetable.length) return res.status(422).json({ error: "Compass answered, but there were no classes in that calendar.", hint: "compass-empty" });
       await nameCodes(timetable).catch(() => {});

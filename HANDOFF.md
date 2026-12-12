@@ -7219,6 +7219,20 @@ A **Rules** button next to Controls (not in a lobby round) opens the board and s
 - The placeholder stamp reads "Plate pending" in a condensed system face (an SVG image can't use the page's fonts).
 - `--gr-bits`: a 3 x 20 grid of 4px squares, set or not (120 x 18, both inks), replaces the barcodes on the hero chip, the three game tickets (each from a different point in the strip) and the empty band. The barcode is kept in two places only: under TODAY and the slug down the margin.
 
+## 8.246 Revision: the metal pointer reposed to the photo's own finger
+
+The owner: the mechanical index wasn't lined up with the pencil and the real pointer still showed behind it. A first try that warped a straighter render into the finger's outline (a perspective stretch) was rejected as squashed and was never kept: the plate went back to the committed one before this.
+
+- The real pointer was traced again (`IDX` in `tools/grunge/hand_photo.py`): the old outline sat 20-30 px to the right, so a dark strip of the finger's shaded underside was left along the pencil. That strip was the pointer still showing. The outline is now grown a few pixels before it is filled, so the finger's soft edge goes too.
+- `tools/grunge/hand_fit.py` fits the index's three joints and the camera to that outline by silhouette (the model's own shells through `hand.py`'s own camera), with only one uniform scale and turn between render and photo. It holds the last joint at the skin crease, the tip at the tip, the middle knuckle above the picture in line with the finger, the camera on the finger's flank and the pad towards the pencil (without those it finds end-on views that cover the outline but squash the finger).
+- Result: pose `photo2` (index 22.23, 39.54, -3.46: the last joint a touch over-straight, as a finger pressing a pencil is), camera `HAND_CAMX="-146.56,30.11,317.6,-5.17,13.06,62.56,160"`, rendered at 100 %. The model's middle segment is a little slimmer than the real one, so the leftover is on the lit side, against plain paper, where the fill is just paper.
+- Second round (the owner: the rest of the old finger still showed above the metal one). Two things read as the old finger: the light pool round the hand followed the hand's own shape (a blur of its mask), so the paper-filled strip where the real finger was wider than the metal stayed pale, a finger-shaped glow; and the middle segment's smooth rubber pad, dim and rounded, read as skin.
+  - The paper is now burnt down evenly right up to the hand (`soft = gblur(hand, 6)`, was a 22 px blur pushed up 1.6x, which made a pool and a rim): the filled strip is the same grey as the rest of the paper.
+  - `HAND_PADRIB=1` (new, off by default, so Home's hand is unchanged) ribs the links' pads like the fingertip's. This render uses it.
+- Third round (the owner: "you can literally see the finger beneath it"). That was the photo's own third digit, the pale one lying just beyond the pencil between the two metal digits (never replaced; it was kept as part of `BACK`). Lit, it read as the real pointer under the metal one. It is now put into the hand's shadow (`BEYOND`, darkened by `SHADE` 0.74, feathered, the pencil and the metal digit left alone): only the metal, the pencil and the curled finger with the ring take the light.
+- Reprinted `revision.webp` and `revision-s.webp` (the closer cut). The thumb render is unchanged.
+- Stamp `20261127z` / v157.
+
 ## 8.247 The school moved to Compass: timetables from a calendar link, sign-in by emailed code (version `20261212a`, `CACHE_VERSION` v158)
 
 On 12 December 2026 the school's intranet (`SCHOOL_API_BASE`) stopped answering; the school now uses Compass for everything. The site had used the intranet for two things, so both were replaced. The intranet code is all still there: `SCHOOL_INTRANET=on` in Vercel switches it back.
@@ -7360,4 +7374,20 @@ The owner: "is there any way to access other people's timetables or is it basica
 
 Checked with made-up students: server 37, page 28, before the table exists 47 (the sign-in flow as it was), the card in ten looks.
 
-- Next free stamp: `20261214e` / v164.
+## 8.257 "That's a lot at once" on the calendar card (`20261214e`, `CACHE_VERSION` v164)
+
+The owner met the limit while signing in on several devices: one link could be read 12 times in ten minutes, every sign-in and reload without a saved copy counted, and the card then asked for a link the account already had.
+
+- **A calendar just read is reused** (`feedOf` in `api/timetable.js`): for 90 seconds, and past the limit of 12 for as long as the limit lasts. In memory only, the newest 30. So a change in Compass can take a minute and a half to show.
+- **Signed in, requests are counted by person** (60 in ten minutes), not by address: the whole school shares one, and 400 in ten minutes could run out before the first bell.
+- **A kept calendar that can't be read offers "Try again"** (`#againstep`, `unread`), not the box for a link. A link Compass itself refuses still gets the box.
+
+`images/MSCU-profile.png`: the logo sized for a round crop, for the Google account behind `signin@mscunofficial.com` (Gmail shows that account's picture beside the sign-in email; the owner sets it up, nothing in the code uses it).
+
+## 8.258 Real weeks, not Week A and Week B (same version `20261214e`, `CACHE_VERSION` v164)
+
+The owner: "scroll through actual weeks ... the date that the week starts with a little A or B beside it", as the beta did. `weekOff` alone says which week is showing; its letter comes from its own Monday. A tap on the date comes back to this week. School holidays (`TT.schoolBreak`) and other years have no lessons (`noLessons`), in the grid, Now and Next, and the .ics export.
+
+**Still to do**: look at the label in every theme; in January, before Compass has the new timetable, last year's classes would show in term weeks (the server should say which year its classes are from); Home's next class doesn't pass over holidays when looking ahead.
+
+- Next free stamp: `20261214f` / v165.

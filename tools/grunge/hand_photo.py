@@ -6,11 +6,12 @@ photograph: the pencil, the curled finger with its ring, the back of the hand, t
   py -I tools/grunge/hand_photo.py <photo.jpg> <index render> <thumb render> <out folder> [--check]
 
 <photo.jpg> is Poppy Thomas Hill's "Close-up photo of a pencil" (Pexels 6547044, 5616 x 3744; see PHOTO-LOG.md). The
-render folders each hold hand-photo-x.png and hand-photo-x-mask.png, the index seen from behind its back and the
-thumb from its own side:
+render folders each hold hand-<pose>-x.png and its -mask.png. The index is posed and seen as the photo's own pointer is
+(pose 'photo2' and this camera were fitted to its traced outline by tools/grunge/hand_fit.py: joints, camera, then one
+uniform scale and turn, nothing stretched; its middle knuckle lies above the picture); the thumb from its own side:
 
-  HAND_CAM=x HAND_CAMX="-60,40,760,62,6,30,160" HAND_ONLY=index HAND_WORLD=0.5 HAND_TOP=110 \
-    blender -b --factory-startup -P tools/grunge/hand.py -- <index render> 96 60 render photo
+  HAND_PADRIB=1 HAND_CAM=x HAND_CAMX="-146.56,30.11,317.6,-5.17,13.06,62.56,160" HAND_ONLY=index HAND_WORLD=0.5 HAND_TOP=110 \
+    blender -b --factory-startup -P tools/grunge/hand.py -- <index render> 96 100 render photo2
   HAND_CAM=x HAND_CAMX="-100,12,760,62,6,30,160" HAND_ONLY=thumb HAND_WORLD=0.5 HAND_TOP=110 \
     blender -b --factory-startup -P tools/grunge/hand.py -- <thumb render> 96 60 render photo
 
@@ -29,8 +30,11 @@ WORK_W = 2808                        # the work is done at half the photo's size
 RENDER_W = 1440.0                    # and every render point in the render's own pixels (60 %: 1440 x 1080)
 
 # the photo's parts (outlines)
-IDX = [(345, 0), (560, 0), (610, 70), (655, 150), (685, 230), (698, 300), (703, 335), (690, 354), (655, 358), (620, 342),
-       (560, 296), (480, 236), (420, 166), (375, 90)]
+# the pointer, traced: the top edge, its lit side, the tip, and its shaded underside down to the pencil's top facet
+IDX = [(314, 0), (536, 0), (565, 21), (594, 58), (607, 100), (619, 137), (627, 175), (644, 208), (665, 237), (682, 262),
+       (690, 292), (696, 317), (699, 330), (690, 338), (665, 340), (640, 338), (623, 335), (607, 329), (585, 318),
+       (565, 308), (545, 295), (532, 283), (511, 258), (486, 225), (469, 194), (451, 174), (429, 151), (395, 122),
+       (357, 83), (340, 54), (326, 34)]
 THB = [(0, 268), (120, 272), (230, 280), (330, 286), (430, 300), (520, 320), (600, 345), (650, 360), (674, 385),
        (670, 427), (640, 447), (560, 452), (470, 454), (380, 452), (300, 447), (230, 442), (120, 432), (0, 430)]
 RING = [(0, 432), (120, 434), (230, 444), (300, 449), (380, 454), (470, 456), (540, 462), (565, 478), (548, 502),
@@ -39,8 +43,10 @@ BACK = [(0, 0), (120, 0), (250, 112), (380, 232), (445, 292), (330, 287), (230, 
 PENBAND = [(100, 0), (255, 0), (778, 440), (748, 474), (705, 466)]          # the barrel's run (orange inside it is the pencil)
 TIPCONE = [(745, 442), (770, 470), (862, 572), (850, 576), (742, 486), (720, 452)]     # the sharpened wood and the lead
 # each digit: two render points and where they go in the photo (the knuckle's pivot, the tip)
-FIT = {'index': (((885, 175), (225, -137)), ((1110, 760), (690, 328))),     # (its knuckle is above the picture)
+FIT = {'index': (((360, 270), (420.6, -197.4)), ((1080, 810), (629.4, 459.5))),     # (pose photo2 and its camera, fitted: a uniform scale)
        'thumb': (((225, 510), (-18, 339)), ((1045, 578), (672, 405)))}      # (its root is beyond the picture's edge)
+BEYOND = [(0, -20), (95, -20), (560, 352), (520, 322), (430, 302), (330, 288), (230, 282), (120, 274), (0, 270)]   # the digit beyond the pencil
+SHADE = 0.74                         # how far it is darkened
 PINCH = (680, 370)                   # where the light is: the two mechanical tips on the pencil
 BURN, GAMMA, PAPER_BURN = 0.36, 1.35, 0.42            # how far the paper is burnt down at the band's far end; the print's mid-tones darkened
 EXTEND = 0.20                        # paper added on the side away from the hand, as a share of the photo's width
@@ -133,7 +139,8 @@ def main():
     pen = ((r_ - b_ > 0.28) & (r_ > 0.55) & (g_ > 0.25)).astype(np.float32) * (poly_mask(PENBAND, k, size) > 0.5)   # (skin by it glows orange too)
     pen = np.maximum(pen, poly_mask(TIPCONE, k, size))
     pen = np.asarray(Image.fromarray((pen * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1.2)), np.float32) / 255.0
-    idx = poly_mask(IDX, k, size, 2.0); thb = poly_mask(THB, k, size, 2.0); ring = poly_mask(RING, k, size, 1.5)
+    idx = np.asarray(Image.fromarray((poly_mask(IDX, k, size) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9)), np.float32) / 255.0
+    idx = gblur(idx, 2.0); thb = poly_mask(THB, k, size, 2.0); ring = poly_mask(RING, k, size, 1.5)
 
     orange = ((r_ - b_ > 0.28) & (r_ > 0.55) & (g_ > 0.25) & (poly_mask(PENBAND, k, size) > 0.5)).astype(np.float32)
     fill, hid, band = rebuild_pencil(grey, orange, idx, (TIPCONE[0][0] * k, TIPCONE[0][1] * k))   # (only the fingertip on top hid any)
@@ -151,8 +158,9 @@ def main():
     out_img = base.copy()
     layers = {}
     for name, rdir in (('thumb', tdir), ('index', idir)):
-        ren = np.asarray(Image.open(os.path.join(rdir, 'hand-photo-x.png')), np.float32) / 65535.0
-        m_ = np.asarray(Image.open(os.path.join(rdir, 'hand-photo-x-mask.png')))
+        fn = sorted(f for f in os.listdir(rdir) if f.startswith('hand-') and f.endswith('-x.png'))[0]   # (whichever pose it was)
+        ren = np.asarray(Image.open(os.path.join(rdir, fn)), np.float32) / 65535.0
+        m_ = np.asarray(Image.open(os.path.join(rdir, fn[:-4] + '-mask.png')))
         if m_.ndim == 3: m_ = m_[..., 0]
         m = m_.astype(np.float32) / (255.0 if m_.dtype == np.uint8 else 65535.0)
         rk = ren.shape[1] / RENDER_W
@@ -166,6 +174,11 @@ def main():
     back = poly_mask(BACK, k, size, 1.5)
     keep = np.maximum(np.maximum(ring, back), pen)               # the ring finger, the hand's back and the pencil lie in front of the thumb
     out_img = out_img * (1 - keep) + grey * keep
+    # the pale digit beyond the pencil, between the two metal ones, put into the hand's shadow: lit, it reads as the
+    # real pointer still lying under the metal one
+    tv = layers['thumb'][1] * (1 - keep)
+    shade = gblur(poly_mask(BEYOND, k, size), 28.0) * (1 - pen) * (1 - tv)
+    out_img = out_img * (1 - SHADE * shade)
     r, a = layers['index']; out_img = out_img * (1 - a) + r * a
     hand = np.maximum.reduce([layers['thumb'][1], a, keep, poly_mask(BACK, k, size)])   # everything that is not the paper
 
@@ -191,7 +204,7 @@ def main():
     r = np.hypot(xx - cx, (yy - cy) * 1.3) / Wf
     sm = np.clip((r - 0.16) / (0.80 - 0.16), 0, 1); sm = sm * sm * (3 - 2 * sm)
     full = np.clip(full, 0, 1) * (1 - BURN * sm)
-    soft = np.clip(gblur(hand, 22.0) * 1.6, 0, 1)                  # and the paper burnt down round the hand, so the silver stands off it
+    soft = np.clip(gblur(hand, 6.0), 0, 1)                           # and the paper burnt down evenly, right up to the hand (no pool shaped like it)
     full = full * (1 - PAPER_BURN * (1 - soft))
     full = full ** GAMMA
     Image.fromarray((np.clip(full, 0, 1) * 65535).astype(np.uint16)).save(os.path.join(out, 'hand-plate.png'))

@@ -162,6 +162,8 @@ POSES = {
 # photograph of a hand: the pencil photo's two front digits; see tools/grunge/hand_photo.py)
 POSES['photo'] = {k: v for k, v in POSES['write'].items() if k not in ('solve', 'near')}
 POSES['photo']['thumb'] = (41.12, 4.0, 9.0, 14.0)
+# the Revision photo's pointer, fitted to the photo's own finger (tools/grunge/hand_photo.py): the last joint a touch over-straight, pressing
+POSES['photo2'] = dict(POSES['photo']); POSES['photo2']['index'] = (22.23, 39.54, -3.46)
 
 # ── the pen and the paper (world: z up, the desk at z = 0, millimetres) ──
 Z_PAPER = 1.6                                              # the pad of paper is this thick
@@ -925,6 +927,7 @@ def build_materials():
 
 
 COVER_TONE = float(os.environ.get('HAND_COVER', 0.34))
+PADRIB = bool(os.environ.get('HAND_PADRIB'))                   # the links' pads ribbed like the tips' (close up, a smooth pad reads as skin)
 FRAME_TONE = float(os.environ.get('HAND_FRAME', 0.07))
 KNIT_TONE = 0.075                                          # the jumper: a mid-dark wool
 KNIT_R, KNIT_W, KNIT_C = 25.0, 3.0, 2.5                    # its stitches: mm to a radian round the sleeve; a column's width; a row's height
@@ -1574,7 +1577,7 @@ def build_link(fi, k, T):
         joint_clear(Wd, 0.0, j0, True) + joint_clear(Wd, L, j1, False), 50)
     bevel(sh, 0.22, seg=2, sharp=50, angle=35.0)
     # the pad: rubber, round the underside and up the flanks to the seam, on the frame's underside
-    pd = skin_solid(fi, k, 0.0, Wd, name=name + '-pad', mats=[MAT['rubber']], group=name + '-pad', clash=True)
+    pd = skin_solid(fi, k, 0.0, Wd, name=name + '-pad', mats=[MAT['rubber-rib' if PADRIB else 'rubber']], group=name + '-pad', clash=True)
     cav = skin_solid(fi, k, T_SH, Wd)
     boolean(cav, [halfspace(Wd, [(-10, lerp(zb0, zb1, -10 / L) - G_SH), (L + 10, lerp(zb0, zb1, (L + 10) / L) - G_SH)], True)], 'INTERSECT')
     cut(pd, [cav, halfspace(Wd, [(-10, sz(-10) - SEAM / 2), (L + 10, sz(L + 10) - SEAM / 2)], True),

@@ -7,13 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;700&family=Patrick+Hand&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=20261214d">
+<link rel="stylesheet" href="theme.css?v=20261214e">
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-<script src="theme.js?v=20261214d"></script>
-<script src="icons.js?v=20261214d"></script>
-<script src="suggest.js?v=20261214d"></script>
+<script src="theme.js?v=20261214e"></script>
+<script src="icons.js?v=20261214e"></script>
+<script src="suggest.js?v=20261214e"></script>
 <script src="tour.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -93,8 +93,10 @@ html[data-motion="reduced"] .pollnote{animation:none}
 
 /* centred week switch, sits above the middle column */
 .weekswitch{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:16px}
+.weeklabel small{margin-left:.5em;font-size:.75em;opacity:.7}
+.weeklabel.away{cursor:pointer}
 .weeklabel{
-  min-width:96px;text-align:center;font-weight:700;font-size:1rem;
+  min-width:9.5em;text-align:center;font-weight:700;font-size:1rem;
   font-family:var(--font-display);letter-spacing:var(--display-ls);text-transform:var(--display-tt);
 }
 .arrowbtn{
@@ -483,6 +485,12 @@ dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
       <div class="gateerr" id="linkerr"></div>
       <p class="gatesmall" id="linkkept"></p>
       <p class="gatesmall" id="linksign"><button type="button" class="flinklike" id="gatesign">Sign in instead</button></p>
+    </section>
+    <section id="againstep" hidden>
+      <h2>Your calendar couldn’t be read</h2>
+      <p id="againwhy"></p>
+      <button class="btn primary" type="button" id="againgo">Try again</button>
+      <p class="gatesmall">If your calendar is already saved, there’s no need to paste it again. <button type="button" class="flinklike" id="againlink">Use a different link</button></p>
     </section>
     <section id="sharestep" hidden>
       <h2>Share your timetable?</h2>
@@ -1032,8 +1040,10 @@ const slotLabel = slot => {
 };
 
 /* ═══ state ═══ */
-let viewWeek = null;           /* 'a' | 'b' -- which cycle week is on screen */
-let weekOff = 0;               /* weeks from this one, for the dates Studio shows (the arrows step it with the letter) */
+let weekOff = 0;               /* which week is on screen, counted from this one (the coming one at the weekend) */
+/* no lessons that day: the school holidays, or another year (this timetable is only this year's) */
+const holidayOn = d => window.TT && TT.schoolBreak ? TT.schoolBreak(d) : null;
+const noLessons = d => !!holidayOn(d) || d.getFullYear() !== new Date().getFullYear();
 let viewBase = null;           /* the Monday the shown week counts from (the coming one at the weekend): a new one resets the view */
 let entries = [], slots = [];
 let cycleStart = null, displayName = '';
@@ -1230,10 +1240,11 @@ const colourFor = s => colours[s] || defaultColour(s);
    stays up, with a note saying so. */
 const savedOwn = () => { const c = get(LS.cache, null); return c && c.payload && (c.email || '') === (email || '') ? c : null; };
 const savedAge = () => { const c = savedOwn(); return c && c.payload.source === 'compass' ? Date.now() - c.at : Infinity; };
+let unread = false;            /* the calendar kept with the account couldn't be read just now: the card offers another try, not the box for a link */
 async function load(useCache, events, keep, share){
   if (viewing && !events && !keep && !share) return loadOther(viewing);
   stopViewing();
-  loadError = ''; staleNote = '';
+  loadError = ''; staleNote = ''; unread = false;
   if (!endpoint) return;
   const own = savedOwn();
   if (!events && (!compass || (useCache && savedAge() < 6*60*60*1000))){
@@ -1274,7 +1285,8 @@ async function load(useCache, events, keep, share){
     /* Compass (or the network) can't be reached: keep showing the last copy, however old */
     else if (own && !events){ apply(own.payload); if (!loadError) staleNote = 'Saved copy from ' + savedWhen(own.at) + '. ' + err.message; }
     else if (events && own){ apply(own.payload); loadError = err.message; }
-    else { loadError = err.message; entries = []; slots = []; }
+    else { loadError = err.message; entries = []; slots = [];
+      unread = compass === KEPT && !/^(signin|compass-link|compass-empty)$/.test(err.hint || ''); }
   } finally { loading = false; clearTimeout(slowTimer); if (stall) clearTimeout(stall); }
 }
 /* ── someone else's timetable: they share theirs and you share yours (api/_shared.js). Never saved on this device ── */
@@ -1383,7 +1395,11 @@ function onDay(e, date){
 }
 /* the line above the week: what's on and what has moved on the days showing, from today on */
 function paintChanges(ctx){
-  const box = $('weeknotes'), today = ymd(ctx.now), out = [];
+  const box = $('weeknotes'), today = ymd(ctx.now), out = [], off = ctx.days.map(holidayOn), h = off.find(Boolean);
+  if (off.every(Boolean)) out.push('<b>' + esc(h.name) + '</b> Back ' + esc(h.back.toLocaleDateString('en-AU', { weekday:'long', day:'numeric', month:'long' })));
+  else if (h) out.push('<b>' + ctx.days.filter((d, i) => off[i]).map(d => DAY[d.getDay()].slice(0, 3)).join(', ') + '</b> No school');
+  if (!off.every(Boolean) && ctx.days[4].getFullYear() > ctx.now.getFullYear())
+    out.push(ctx.days[4].getFullYear() + '’s timetable will show here from January, once Compass has it');
   ctx.days.forEach((d, i) => {
     const date = ymd(d), lessons = entries.filter(e => e.dayKey === ctx.cycles[i] && e.kind === 'class' && e.start != null);
     if (date < today) return;
@@ -1974,7 +1990,7 @@ document.getElementById('stterm').addEventListener('click', e => {
   if (!appleOn()) return;
   const b = e.target.closest('.apweek button'); if (!b || b.disabled) return;
   hide();
-  if (b.hasAttribute('data-today')){ viewWeek = null; weekOff = 0; render(); return; }
+  if (b.hasAttribute('data-today')){ weekOff = 0; render(); return; }
   toggleWeek(+b.dataset.d);
 });
 document.addEventListener('click', e => { if (appleOn() && openK && !e.target.closest('#grid')) hide(); });
@@ -2010,18 +2026,15 @@ function render(){
   const realWeek  = refCycle ? refCycle.slice(-1) : null;
   /* a page left open into a new week (Friday night into Saturday, now) starts again on that week */
   const base = ymd(startOfWeek(refDay));
-  if (viewBase && viewBase !== base){ viewWeek = null; weekOff = 0; }
+  if (viewBase && viewBase !== base) weekOff = 0;
   viewBase = base;
-  /* Don't latch a week until the cycle start date has actually arrived --
-     the first render runs before the fetch resolves. */
-  if (viewWeek === null && realWeek) viewWeek = realWeek;
-  const week = viewWeek || realWeek || 'a';
-  const showingCurrentWeek = !!realWeek && week === realWeek && weekOff % 2 === 0 && (weekOff === 0 || !window.studioLike || !studioLike());
+  const days = [0,1,2,3,4].map(i => addDays(startOfWeek(refDay), i + weekOff * 7));
+  const week = (cycleDayFor(days[0], cycleStart) || realWeek || 'a').slice(-1);      // its letter, from its own Monday
+  const showingCurrentWeek = !!realWeek && weekOff === 0;
   const todayKey = realCycle ? realCycle.slice(0, 3) : null;
   const aheadKey = ahead && refCycle ? refCycle.slice(0, 3) : null;
 
-  const days = [0,1,2,3,4].map(i => addDays(startOfWeek(refDay), i + weekOff * 7));
-  const cycles = DAY_KEYS.map(k => k + week);
+  const cycles = days.map((d, i) => noLessons(d) ? null : DAY_KEYS[i] + week);
 
   $('title').textContent = displayName || 'Timetable';
   $('sub').textContent = !loading ? (loadError || staleNote || '')
@@ -2035,7 +2048,11 @@ function render(){
   /* the back button shows while you are looking at someone else's timetable */
   const ownUser = creds && creds.email ? String(creds.email).split('@')[0].toLowerCase() : '';
   $('whoback').hidden = !ownUser || String(email || '').split('@')[0].toLowerCase() === ownUser;
-  $('weeklabel').textContent = 'Week ' + week.toUpperCase();
+  /* the date the week starts, with its letter small beside it; a tap comes back to this week */
+  const wl = $('weeklabel');
+  wl.innerHTML = esc(days[0].toLocaleDateString('en-AU', { day:'numeric', month:'long' }) + (days[0].getFullYear() !== now.getFullYear() ? ' ' + days[0].getFullYear() : '')) +
+    (cycleStart && !days.every(holidayOn) ? '<small>' + week.toUpperCase() + '</small>' : '');
+  wl.classList.toggle('away', weekOff !== 0); wl.title = weekOff ? 'Back to this week' : 'Week ' + week.toUpperCase();
 
   const ds = $('dayswitch');
   ds.innerHTML = '';
@@ -2049,7 +2066,7 @@ function render(){
 
   /* now / next */
   const todayCycle = cycleDayFor(now, cycleStart);
-  const todays = entries.filter(e => e.dayKey === todayCycle && e.kind === 'class' && e.start != null)
+  const todays = entries.filter(e => !noLessons(now) && e.dayKey === todayCycle && e.kind === 'class' && e.start != null)
                         .sort((a,b) => a.start - b.start);
   const current  = todays.find(e => e.start <= nowMin && nowMin < (e.end == null ? e.start+60 : e.end));
 
@@ -2057,22 +2074,17 @@ function render(){
      tomorrow morning rather than giving up. */
   let upcoming = todays.find(e => e.start > nowMin), upcomingDay = now;
   let upcomingWhen = '';
-  const fromCycle = realCycle || (ahead ? refCycle : null);      // at the weekend, counting from Monday itself
-  if (!upcoming && fromCycle){
-    const startIdx = CYCLE_DAYS.indexOf(fromCycle);
-    for (let step = realCycle ? 1 : 0; step <= 10 && !upcoming; step++){
-      const key = CYCLE_DAYS[(startIdx + step) % 10];
+  if (!upcoming && cycleStart){
+    for (let step = 1; step <= 60 && !upcoming; step++){         // real days, so weekends and holidays are passed over
+      const day = addDays(midnight(now), step), key = cycleDayFor(day, cycleStart);
+      if (!key || noLessons(day)) continue;
       const dayLessons = entries
         .filter(e => e.dayKey === key && e.kind === 'class' && e.start != null)
         .sort((a,b) => a.start - b.start);
       if (dayLessons.length){
         upcoming = dayLessons[0];
-        upcomingDay = refDay;                                    // (step school days on from today, or from Monday itself)
-        for (let k = 0; k < step; k++) do upcomingDay = addDays(upcomingDay, 1); while (upcomingDay.getDay() % 6 === 0);
-        const nm = DAY[[1,2,3,4,5][DAY_KEYS.indexOf(key.slice(0,3))]];
-        /* "Tomorrow" only when it really is tomorrow -- the next cycle day
-           after Friday is three calendar days away. */
-        upcomingWhen = (realCycle ? step === 1 && todayKey !== 'fri' : step === 0 && now.getDay() === 0) ? 'Tomorrow' : nm;
+        upcomingDay = day;
+        upcomingWhen = step === 1 ? 'Tomorrow' : step < 7 ? DAY[day.getDay()] : day.toLocaleDateString('en-AU', { weekday:'short', day:'numeric', month:'short' });
       }
     }
   }
@@ -2437,8 +2449,9 @@ function startTour(){
 }
 let alone = false, shareStep = false;                  // going without signing in; asking about sharing
 function paintGate(){
-  const link = signedIn() || alone, share = link && shareStep;
-  $('signin').hidden = link; $('linkstep').hidden = !link || share; $('sharestep').hidden = !share; $('linksign').hidden = signedIn();
+  const link = signedIn() || alone, share = link && shareStep, again = !share && signedIn() && unread;
+  $('againstep').hidden = !again; $('againwhy').textContent = loadError;
+  $('signin').hidden = link; $('linkstep').hidden = !link || share || again; $('sharestep').hidden = !share; $('linksign').hidden = signedIn();
   $('linkwhy').textContent = signedIn() ? 'Your timetable comes from your Compass calendar. You only do this once: it’s saved with your account, so it’s there on every device you sign in on.'
     : 'Your timetable comes from your Compass calendar.';
   $('linkkept').textContent = 'The link shows your own calendar and nothing else. ' + (signedIn() ? 'It’s kept encrypted, used only to read your classes, and you can remove it in Settings.'
@@ -2457,7 +2470,7 @@ function showGate(msg, at){
   gateFocus();
 }
 function gateFocus(){
-  const f = !$('sharestep').hidden ? $('sharestep') : !$('linkstep').hidden ? $('gatelink') : $('codeform').hidden ? $('gateemail') : $('gatecode');
+  const f = !$('sharestep').hidden ? $('sharestep') : !$('againstep').hidden ? $('againgo') : !$('linkstep').hidden ? $('gatelink') : $('codeform').hidden ? $('gateemail') : $('gatecode');
   setTimeout(() => { f.focus({ preventScroll:true }); gate.scrollTop = 0; }, 30);
 }
 /* sharing is asked about once (tt.shareasked follows the account), after your calendar is in; neither answer is picked for you */
@@ -2515,6 +2528,17 @@ $('linkform').onsubmit = async ev => {
   if (askShare()){ showGate('', 'share'); return; }
   gate.hidden = true; startTour();          /* a timetable is on screen: this is the moment to show them around */
 };
+function afterLink(){
+  if (compass && !loadError && askShare()) showGate('', 'share');
+  else if (compass && !loadError){ gate.hidden = true; startTour(); }
+  else showGate(compass ? loadError : '', 'link');          // nothing saved yet: your calendar next
+}
+$('againgo').onclick = async () => {
+  const b = $('againgo'); b.disabled = true; b.textContent = 'Reading Compass…';
+  if (compass) await load(false); else await findLink();
+  b.disabled = false; b.textContent = 'Try again'; render(); afterLink();
+};
+$('againlink').onclick = () => { unread = false; showGate('', 'link'); };
 let codeFor = '';
 function codeStep(on){ $('gateform').hidden = on; $('codeform').hidden = !on; $('gateerr').textContent = ''; }
 $('codeback').onclick = () => { codeStep(false); $('gateemail').focus(); };
@@ -2567,9 +2591,7 @@ $('codeform').onsubmit = async ev => {
     if (compass) await load(false);                         // (read again, so the sign-in learns your classes)
     else { await load(true); await findLink(); }
     render();
-    if (compass && !loadError && askShare()) showGate('', 'share');
-    else if (compass && !loadError){ gate.hidden = true; startTour(); }
-    else showGate(compass ? loadError : '', 'link');        // nothing saved yet: your calendar next
+    afterLink();
   } catch (e){ $('gateerr').textContent = e.message; }
   btn.disabled = false; btn.textContent = 'Sign in';
 };
@@ -2997,7 +3019,7 @@ function buildICS(){
   for (let i = 0; i < 28; i++){
     const day = addDays(start, i);
     const cyc = cycleDayFor(day, cycleStart);
-    if (!cyc) continue;
+    if (!cyc || noLessons(day)) continue;
     entries.filter(e => e.dayKey === cyc && e.kind === 'class' && e.start != null && e.end != null)
       .forEach((e, n) => {
         out.push('BEGIN:VEVENT',
@@ -3072,13 +3094,13 @@ $('resetcolours').onclick = e => { e.preventDefault(); colours = {}; set(LS.colo
 
 /* ═══ controls ═══ */
 function toggleWeek(dir){
-  const shown = viewWeek || (cycleDayFor(new Date(), cycleStart) || 'a').slice(-1);
-  const go = () => { viewWeek = shown === 'a' ? 'b' : 'a'; weekOff += dir === -1 ? -1 : 1; render(); };
+  const go = () => { weekOff += dir === -1 ? -1 : 1; render(); };
   if (window.studioLike && studioLike()){ go(); return; }      /* Studio changes week without animation, as asked */
   turnWeek(go, dir === -1 ? -1 : 1);
 }
 $('weekprev').onclick = () => toggleWeek(-1);
 $('weeknext').onclick = () => toggleWeek(1);
+$('weeklabel').onclick = () => { if (weekOff) turnWeek(() => { weekOff = 0; render(); }, weekOff > 0 ? -1 : 1); };
 addEventListener('keydown', e => {
   if (dlg.open || $('detail').open || !gate.hidden) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') toggleWeek(e.key === 'ArrowLeft' ? -1 : 1);
