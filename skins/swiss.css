@@ -129,7 +129,8 @@
 [data-skin="swiss"] :is(.dayhead.today,.dayhead.focus) .rule{height:8px;background:var(--accent);margin-top:2px}
 [data-skin="swiss"] .breakbar{background:none;border:0;border-top:1px solid var(--line);border-radius:0;opacity:1;justify-content:flex-start;padding:0;text-transform:lowercase;letter-spacing:0;font-weight:700}
 [data-skin="swiss"] .breakbar span{text-transform:lowercase}
-[data-skin="swiss"] .weeklabel{font-size:1.5rem;letter-spacing:-.04em}
+[data-skin="swiss"] .weeklabel{font-size:1.5rem;letter-spacing:-.04em;white-space:nowrap}
+@media (max-width:860px){[data-skin="swiss"] .weeklabel{font-size:1.125rem}}
 /* ── the timetable page's own grid: a column for the times (--tcol), then --sw-n columns; a day is two of them.
       The stripes behind the page, the header, the week and the days are all cut to it. ── */
 [data-skin="swiss"][data-pg="timetable"]{--tcol:58px;--sw-n:10}

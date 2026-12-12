@@ -605,17 +605,17 @@ async function post(req, res) {
       const text = link ? await feedOf(link, limited) : "";
       if (text === null) return slowDown(res);
       const rows = link ? fromIcs(text) : fromJson(body.events);
-      const { timetable, weeks } = toTimetable(rows);
+      const { timetable, weeks, year } = toTimetable(rows);
       if (!timetable.length) return res.status(422).json({ error: "Compass answered, but there were no classes in that calendar.", hint: "compass-empty" });
       await nameCodes(timetable).catch(() => {});
       const y = yearOfClasses(timetable);
       /* signed in too: a fresh sign-in that also says which classes are theirs (only from a link, which Compass itself answered) */
       const read = link && !Array.isArray(body.events) ? me : null;
       const kept = own || (read && body.keep === true ? await keepLink(read.email, link).catch(e => { console.error("calendar link save:", e.message); return false; }) : false);
-      const sharing = read ? await refreshShare(read, timetable, body.share === true) : undefined;
+      const sharing = read ? await refreshShare(read, timetable, body.share === true, year || undefined) : undefined;
       const classes = [...new Map(timetable.map(r => [r.ClassCode, r.CourseName]))];
       const session = read ? mintSession(read.email, read.year, classes) : undefined;
-      return res.status(200).json({ timetable, weeks, changes: changesIn(rows, timetable), bellTimes: BELLS, startDate: CYCLE_START, source: "compass", at: Date.now(),
+      return res.status(200).json({ timetable, weeks, year, changes: changesIn(rows, timetable), bellTimes: BELLS, startDate: CYCLE_START, source: "compass", at: Date.now(),
                                     profile: { groups: y ? ["student", "yr" + y] : ["student"] }, ownLogin: true, session, kept, sharing });
     } catch (e) {
       if (!e.hint) console.error("compass:", e.message);

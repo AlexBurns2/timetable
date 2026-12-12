@@ -369,6 +369,7 @@ html.zen[data-skin="decon"] body::before,[data-skin="decon"][data-pg="hkmahjong"
 [data-skin="decon"] .breakbar{border:0;border-top:1.5px solid var(--dc-steel);border-radius:0;background:color-mix(in srgb,var(--dc-plane) 45%,transparent);opacity:1;justify-content:flex-start;padding:0 8px;letter-spacing:.18em}
 html.zen[data-skin="decon"] .breakbar{background:color-mix(in srgb,var(--dc-plane) 88%,transparent)}
 [data-skin="decon"] .weeklabel{font-family:var(--font-display);font-weight:800;letter-spacing:-.025em;font-size:1.25rem}
+@media (max-width:860px){[data-skin="decon"] .weeklabel{font-size:.8125rem;white-space:nowrap}}
 [data-skin="decon"] .dhead{border-bottom:1.5px solid var(--dc-steel)}
 
 /* ══ pages that are one piece: one big plane, its steel edge doubled and knocked out of line ══ */

@@ -160,7 +160,12 @@ function periodOf(row, day, time) {
   if (hit) return hit[0];
   if (day === "Wed" && t >= mins("10:45") && t < mins("13:00")) return "3";
   const inside = bells.find(b => t >= mins(b[1]) && t < mins(b[2]));
-  return inside ? inside[0] : "";
+  if (inside) return inside[0];
+  /* before the first bell is period 0, after the last one the next number on (Wednesday has no period 6 of its own).
+     Neither is in the bells above, so they go by the lesson's own times. */
+  if (t < mins(bells[0][1])) return "0";
+  const end = mins(bells[bells.length - 1][2]);
+  return t < end ? "" : day === "Wed" && t < mins("15:25") ? "6" : "7";
 }
 const most = list => {                                 // the commonest; the later one when it's even
   const n = new Map(); list.forEach((v, i) => { if (v) { const c = n.get(v) || { n: 0, i }; c.n++; c.i = i; n.set(v, c); } });
@@ -192,7 +197,8 @@ export function toTimetable(rows, now = Date.now()) {
   }
   const order = d => "AB".indexOf(d[3]) * 5 + DAYS.indexOf(d.slice(0, 3));
   timetable.sort((a, b) => order(a.DayName) - order(b.DayName) || +a.Period - +b.Period);
-  return { timetable, weeks: ["A", "B"].filter(w => timetable.some(r => r.DayName[3] === w)) };
+  /* the year these classes are from: over summer it can be last year's still */
+  return { timetable, year: use.length ? +onClock(use[use.length - 1].start).date.slice(0, 4) : null, weeks: ["A", "B"].filter(w => timetable.some(r => r.DayName[3] === w)) };
 }
 /* the year someone's classes are for, for their own copy of the timetable only (never for who may see what) */
 /* What's different on particular days, from this week to five weeks on, for the page to show over the fortnight:

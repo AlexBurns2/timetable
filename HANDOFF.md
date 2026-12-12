@@ -7388,6 +7388,18 @@ The owner met the limit while signing in on several devices: one link could be r
 
 The owner: "scroll through actual weeks ... the date that the week starts with a little A or B beside it", as the beta did. `weekOff` alone says which week is showing; its letter comes from its own Monday. A tap on the date comes back to this week. School holidays (`TT.schoolBreak`) and other years have no lessons (`noLessons`), in the grid, Now and Next, and the .ics export.
 
-**Still to do**: look at the label in every theme; in January, before Compass has the new timetable, last year's classes would show in term weeks (the server should say which year its classes are from); Home's next class doesn't pass over holidays when looking ahead.
+What was left over from this is done in 8.259.
 
-- Next free stamp: `20261214f` / v165.
+## 8.259 Period 0 back, and the rest of real weeks (version `20261214f`, `CACHE_VERSION` v165)
+
+**Period 0.** The owner's friends: "the period 0 row seems to have vanished". The Compass calendar gives times, not period numbers, so `periodOf` (`api/_compass.js`) matches a lesson to the bells, and one that fitted no bell was dropped. Before the first bell is now period 0; after the last, 7 (on a Wednesday, 6 until 3:25pm). They aren't in `BELLS`, so Free periods still doesn't count them, and the full layout takes their times from the lessons. A saved copy from before this (no `year` in it) is read again at once instead of after six hours. Still dropped: a class that starts in recess or lunch.
+
+**Which year the classes are from.** `toTimetable` returns `year`. Early in January Compass can still hold only last year's classes: weeks in the new year then have no lessons and say "2027's timetable will show here once Compass has it", and Home and Now/Next name no class. A shared copy isn't rewritten with last year's classes as if they were this year's (`refreshShare`), and someone who shares is told to wait, not to share again (hint `not-yet`).
+
+**Holidays.** In the April, July and September holidays the timetable opens on the week school goes back, its first day marked, as at weekends. Over summer it shows the holiday's own week. Home and Free periods pass over holidays too, and after the last class of term Home shows the holidays card.
+
+**The label** was measured and looked at in all 47 themes at 1366 and 375 px. The letter is never under 10px; Swiss and Deconstructivism set it smaller on phones so a date with its year fits.
+
+**"Try again" card** (8.257) now also shows when the link is only on this device.
+
+- Next free stamp: `20261214g` / v166.

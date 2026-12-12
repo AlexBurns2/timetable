@@ -29,18 +29,22 @@ const since = () => schoolYear() + "-01-01T00:00:00+11:00";
 
 /* ── keeping it ── */
 /* sharing already? Their copy is brought up to date if their classes changed. on: start sharing.
+   from: the year the classes are from. Early in January that can still be last year, and last year's classes are
+   never put down as this year's: a copy already kept waits for the new ones, a new one is dated to its own year.
    → true (shared) | false (not) | null (the table isn't there: don't ask) */
-export async function refreshShare(me, timetable, on) {
+export async function refreshShare(me, timetable, on, from = schoolYear()) {
   if (!db || !me.year) return null;             // no year: not a student (sign-in is for the student list, and moderators)
   const { data, error } = await db.from("shared_timetable").select("sig, year, updated_at").eq("email", me.email).maybeSingle();
   if (error) { if (!missing(error)) console.error("shared timetable read:", error.message); return null; }
   if (!data && !on) return false;
+  const old = from < schoolYear();
+  if (data && old) return true;
   const rows = timetable.map(r => ({ DayName: r.DayName, Period: r.Period, StartTime: r.StartTime, EndTime: r.EndTime,
     CourseName: r.CourseName, ClassCode: r.ClassCode, TeacherName: r.TeacherName, RoomCode: r.RoomCode }));
   const sig = createHash("sha256").update(JSON.stringify(rows)).digest("base64url").slice(0, 24), year = me.year;
   if (data && data.sig === sig && data.year === year && Date.now() - Date.parse(data.updated_at) < 7 * 864e5) return true;
   const { error: e2 } = await db.from("shared_timetable").upsert({ email: me.email, year, sig, rows,
-    codes: [...new Set(rows.map(r => squash(r.ClassCode)))], updated_at: new Date().toISOString() });
+    codes: [...new Set(rows.map(r => squash(r.ClassCode)))], updated_at: old ? from + "-12-31T00:00:00Z" : new Date().toISOString() });
   if (e2) { console.error("shared timetable save:", e2.message); return !!data; }
   cache.delete(me.email);
   return true;
@@ -114,6 +118,10 @@ export async function asViewer(viewer, path) {
 }
 export async function needShare(email) {
   if (await isSharing(email)) return;
+  if (db && !noTable) {                         // sharing, but with last year's classes still (January)
+    const { data } = await db.from("shared_timetable").select("email").eq("email", String(email || "").toLowerCase()).maybeSingle();
+    if (data) throw fail(404, "Other people's timetables come back once Compass has this year's classes.", "not-yet");
+  }
   throw noTable ? fail(404, NOT_SHARED, "not-shared") : fail(403, NEED_SHARE, "share");
 }
 

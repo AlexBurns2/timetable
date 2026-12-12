@@ -7,13 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;700&family=Patrick+Hand&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=20261214e">
+<link rel="stylesheet" href="theme.css?v=20261214f">
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-<script src="theme.js?v=20261214e"></script>
-<script src="icons.js?v=20261214e"></script>
-<script src="suggest.js?v=20261214e"></script>
+<script src="theme.js?v=20261214f"></script>
+<script src="icons.js?v=20261214f"></script>
+<script src="suggest.js?v=20261214f"></script>
 <script src="tour.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -93,7 +93,7 @@ html[data-motion="reduced"] .pollnote{animation:none}
 
 /* centred week switch, sits above the middle column */
 .weekswitch{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:16px}
-.weeklabel small{margin-left:.5em;font-size:.75em;opacity:.7}
+.weeklabel small{margin-left:.5em;font-size:max(.75em,.625rem);opacity:.7}
 .weeklabel.away{cursor:pointer}
 .weeklabel{
   min-width:9.5em;text-align:center;font-weight:700;font-size:1rem;
@@ -1041,9 +1041,10 @@ const slotLabel = slot => {
 
 /* ═══ state ═══ */
 let weekOff = 0;               /* which week is on screen, counted from this one (the coming one at the weekend) */
-/* no lessons that day: the school holidays, or another year (this timetable is only this year's) */
+let classYear = 0;             /* the year the classes are from: in January, until Compass has the new ones, still last year */
+/* no lessons that day: the school holidays, or another year than the classes are for */
 const holidayOn = d => window.TT && TT.schoolBreak ? TT.schoolBreak(d) : null;
-const noLessons = d => !!holidayOn(d) || d.getFullYear() !== new Date().getFullYear();
+const noLessons = d => !!holidayOn(d) || d.getFullYear() !== (classYear || new Date().getFullYear());
 let viewBase = null;           /* the Monday the shown week counts from (the coming one at the weekend): a new one resets the view */
 let entries = [], slots = [];
 let cycleStart = null, displayName = '';
@@ -1239,8 +1240,8 @@ const colourFor = s => colours[s] || defaultColour(s);
    calendar data itself, pasted in. Until you've added either, the last copy saved from the school's old system
    stays up, with a note saying so. */
 const savedOwn = () => { const c = get(LS.cache, null); return c && c.payload && (c.email || '') === (email || '') ? c : null; };
-const savedAge = () => { const c = savedOwn(); return c && c.payload.source === 'compass' ? Date.now() - c.at : Infinity; };
-let unread = false;            /* the calendar kept with the account couldn't be read just now: the card offers another try, not the box for a link */
+const savedAge = () => { const c = savedOwn(); return c && c.payload.source === 'compass' && c.payload.year ? Date.now() - c.at : Infinity; };      // (no year: saved before period 0 came back, so it's read again)
+let unread = false;            /* a calendar already linked couldn't be read just now: the card offers another try, not the box for a link */
 async function load(useCache, events, keep, share){
   if (viewing && !events && !keep && !share) return loadOther(viewing);
   stopViewing();
@@ -1286,7 +1287,7 @@ async function load(useCache, events, keep, share){
     else if (own && !events){ apply(own.payload); if (!loadError) staleNote = 'Saved copy from ' + savedWhen(own.at) + '. ' + err.message; }
     else if (events && own){ apply(own.payload); loadError = err.message; }
     else { loadError = err.message; entries = []; slots = [];
-      unread = compass === KEPT && !/^(signin|compass-link|compass-empty)$/.test(err.hint || ''); }
+      unread = !!compass && !events && !/^(signin|compass-link|compass-empty)$/.test(err.hint || ''); }
   } finally { loading = false; clearTimeout(slowTimer); if (stall) clearTimeout(stall); }
 }
 /* ── someone else's timetable: they share theirs and you share yours (api/_shared.js). Never saved on this device ── */
@@ -1360,6 +1361,7 @@ function savedWhen(at){
 function apply(payload){
   entries = normalise(payload);
   changes = asArray(payload.changes); moved = new Map();
+  classYear = +payload.year || 0;
   buildSlots();
   cycleStart = toDate(typeof payload.startDate === 'string' ? payload.startDate
     : pick(payload.startDate || {}, ['startDate','StartDate','date','Date']));
@@ -1398,8 +1400,8 @@ function paintChanges(ctx){
   const box = $('weeknotes'), today = ymd(ctx.now), out = [], off = ctx.days.map(holidayOn), h = off.find(Boolean);
   if (off.every(Boolean)) out.push('<b>' + esc(h.name) + '</b> Back ' + esc(h.back.toLocaleDateString('en-AU', { weekday:'long', day:'numeric', month:'long' })));
   else if (h) out.push('<b>' + ctx.days.filter((d, i) => off[i]).map(d => DAY[d.getDay()].slice(0, 3)).join(', ') + '</b> No school');
-  if (!off.every(Boolean) && ctx.days[4].getFullYear() > ctx.now.getFullYear())
-    out.push(ctx.days[4].getFullYear() + '’s timetable will show here from January, once Compass has it');
+  const y = ctx.days[4].getFullYear(), ny = ctx.now.getFullYear();
+  if (!off.every(Boolean) && y > (classYear || ny)) out.push(y + '’s timetable will show here ' + (y > ny ? 'from January, ' : '') + 'once Compass has it');
   ctx.days.forEach((d, i) => {
     const date = ymd(d), lessons = entries.filter(e => e.dayKey === ctx.cycles[i] && e.kind === 'class' && e.start != null);
     if (date < today) return;
@@ -1858,7 +1860,7 @@ function nowNext(ctx){
     h += '<div class="apcard isnow" style="--c:' + esc(colourFor(c.subject)) + '"><div class="aplbl">Now</div><b>' + esc(c.subject) + '</b>' +
       '<span>' + esc([roomLabel(c), c.teacher].filter(Boolean).join(' · ')) + '</span>' +
       '<div class="apbar"><i style="width:' + (p * 100).toFixed(1) + '%"></i></div><small>' + esc(leftTxt(end - nm)) + ' left</small></div>';
-  } else h += '<div class="apcard isnow quiet"><div class="aplbl">Now</div><b>' + (ctx.doneForWeek ? 'Done for the week' : ctx.aheadKey ? 'Weekend' : 'No class') + '</b></div>';
+  } else h += '<div class="apcard isnow quiet"><div class="aplbl">Now</div><b>' + (ctx.doneForWeek ? 'Done for the week' : ctx.holiday ? 'Holidays' : ctx.aheadKey ? 'Weekend' : 'No class') + '</b></div>';
   if (u) h += '<div class="apcard" style="--c:' + esc(colourFor(u.subject)) + '"><div class="aplbl">' + esc(ctx.upcomingWhen || 'Next') + '</div><b>' + esc(u.subject) + '</b>' +
     '<span>' + esc([fm(u.start), roomLabel(u), u.teacher].filter(Boolean).join(' · ')) + '</span></div>';
   box.innerHTML = h;
@@ -2015,14 +2017,17 @@ function render(){
   const isMobile = matchMedia('(max-width:860px)').matches;
   /* The grid is a cycle, not a calendar. Work out which week is really on
      today, then show whichever the user has toggled to. */
-  const realCycle = cycleDayFor(now, cycleStart);
+  /* In the holidays it opens on the week school goes back, as at the weekend below (not over summer: the classes after it
+     aren't known yet, so that's the holiday's own week). */
+  const brk = holidayOn(now), skip = brk && brk.back.getFullYear() === (classYear || now.getFullYear());
+  const realCycle = brk ? null : cycleDayFor(now, cycleStart);
   /* At the weekend the timetable looks ahead (the owner, 30 November 2026: "the next box should show the first [period]
      of the next week on the weekends and the first day of the next week should be highlighted too"): the coming week is
      the one on screen, its Monday is marked like today, and Next is Monday's first class. todayKey stays null, so nothing
      is dimmed as past or shown as running. */
-  const ahead = !realCycle && (now.getDay() === 0 || now.getDay() === 6);
-  const refDay = ahead ? addDays(midnight(now), now.getDay() === 6 ? 2 : 1) : now;
-  const refCycle = ahead ? cycleDayFor(refDay, cycleStart) : realCycle;
+  const ahead = skip || now.getDay() === 0 || now.getDay() === 6;
+  const refDay = skip ? brk.back : ahead ? addDays(midnight(now), now.getDay() === 6 ? 2 : 1) : now;
+  const refCycle = ahead || brk ? cycleDayFor(refDay, cycleStart) : realCycle;
   const realWeek  = refCycle ? refCycle.slice(-1) : null;
   /* a page left open into a new week (Friday night into Saturday, now) starts again on that week */
   const base = ymd(startOfWeek(refDay));
@@ -2094,7 +2099,7 @@ function render(){
   const nowEl = $('now');
   nowEl.hidden = !showNowNext;
   nowEl.innerHTML = '';
-  nowEl.appendChild(nowCard('Now',  nowIn,  nowMin, '', ahead));
+  nowEl.appendChild(nowCard('Now',  nowIn,  nowMin, '', brk || ahead));
   nowEl.appendChild(doneForWeek
     ? weekendCard(upcoming, upcomingWhen)
     : nowCard('Next', nextIn, nowMin, upcomingWhen, false));
@@ -2108,7 +2113,7 @@ function render(){
   grid.innerHTML = '';
 
   grid.style.setProperty('--cell-gap', CELL_GAP + 'px');
-  const ctx = { idx, grid, days, cycles, week, showingCurrentWeek, todayKey, aheadKey, now, nowMin, current:nowIn, upcoming:nextIn, upcomingWhen, doneForWeek };
+  const ctx = { idx, grid, days, cycles, week, showingCurrentWeek, todayKey, aheadKey, now, nowMin, current:nowIn, upcoming:nextIn, upcomingWhen, doneForWeek, holiday:brk };
   paintChanges(ctx);
   if (window.appleRender && appleRender(ctx)) return;
   if (window.studioRender && studioRender(ctx)) return;
@@ -2235,7 +2240,10 @@ function renderFull(ctx){
     const pc = el('div','periodcell' + (isBreak ? ' brk' : ''));
     if (!isBreak){
       /* most days share a time; Wednesday often doesn't */
-      const times = ctx.cycles.map(c => bellFor(c, slot.key)).filter(Boolean);
+      const times = ctx.cycles.map((c, i) => {                    // (a period the bells don't have, like 0, goes by its lessons)
+        const e = c && entryAt(c, slot.key, ctx.days[i]);
+        return bellFor(c, slot.key) || (e && e.start != null && e.end != null ? { start:e.start, end:e.end } : null);
+      }).filter(Boolean);
       const tally = {};
       times.forEach(t => { const k = t.start + '|' + t.end; tally[k] = (tally[k]||0)+1; });
       const best = Object.keys(tally).sort((a,b) => tally[b]-tally[a])[0];
@@ -2288,8 +2296,8 @@ function nowCard(label, e, nowMin, when, weekend){
   }
   if (!e){
     d.innerHTML = '<div class="lbl">' + label + '</div>' +
-      '<div class="subj">' + (weekend ? 'Enjoy the weekend' : 'Nothing scheduled') + '</div>' +
-      '<div class="meta">' + (weekend ? 'No more classes this week' : 'Enjoy the break') + '</div>';
+      '<div class="subj">' + (weekend && weekend.back ? 'Enjoy the holidays' : weekend ? 'Enjoy the weekend' : 'Nothing scheduled') + '</div>' +
+      '<div class="meta">' + (weekend && weekend.back ? 'Back ' + weekend.back.toLocaleDateString('en-AU', { weekday:'long', day:'numeric', month:'long' }) : weekend ? 'No more classes this week' : 'Enjoy the break') + '</div>';
     return d;
   }
   const c = colourFor(e.subject);
