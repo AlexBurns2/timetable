@@ -7280,12 +7280,17 @@ The owner made the Worker on 12 December 2026. It's called `timetable`, so `name
 - **`Strict-Transport-Security`** is added in `cloudflare/rules.js`. Vercel sends it by itself.
 - `/api/timetable` asked for nothing in particular, signed out, said "A valid email address is required" where there's no `SCHOOL_EMAIL`. It asks you to sign in on both hosts now.
 - The nightly jobs run on both hosts until Vercel is dropped. That's safe: the first to save a day's puzzle wins, and neither touches the student directory.
-- The `.workers.dev` address has the owner's name in it: `workers_dev: false` after the switch.
+- The `.workers.dev` address has the owner's name in it, so `workers_dev` goes to `false` now the domain has switched.
+- **`www.mscunofficial.com` moved to the Worker on 12 December 2026** (custom domain, made in the dashboard). Don't list it under `routes` in `wrangler.jsonc` without listing every other custom domain too. `mscunofficial.com` without the www still goes through Vercel until CLOUDFLARE.md's steps 5 and 6 are done.
 
-Tested in Node with the real files (14 checks on parts of files). **The fixes aren't on Cloudflare until they're pushed.**
+Tested in Node with the real files (14 checks on parts of files). All of it was then checked on the real address: version v160, parts of files, security headers, private files, the database.
 
 ## 8.252 Button Pushers: names only for people who've signed in (version `20261214a`, `CACHE_VERSION` v160)
 
 `/api/jim?together=1` gave the top 20's names and years to anyone. Signed out (or with an old school password) it now sends the total, the signed-out count, an empty `top` and `signin: true`, and the board says "Sign in to see the top pressers." Nothing stored changed. The other leaderboards already asked for a sign-in.
 
-- Next free stamp: `20261214b` / v161.
+## 8.253 The "is down" screen off (version `20261214b`, `CACHE_VERSION` v161)
+
+`OUTAGE = false` in `theme.js`; the screen's code stays for next time. Its words are about Compass, so change them before using it again. `workers_dev` is `false` from this push too.
+
+- Next free stamp: `20261214c` / v162.

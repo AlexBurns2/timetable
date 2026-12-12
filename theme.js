@@ -30,7 +30,7 @@ const set = (k, v) => {
 
 /* the version on the shared files this script loads itself (each theme's
    stylesheet in /skins, fx.js and its scenes); the pages carry the same one */
-const ASSET_V = '20261214a';
+const ASSET_V = '20261214b';
 
 /* Every theme, in the picker's order; `custom` last so it lands bottom-right.
    css:  its stylesheet, /skins/<css>.css (Plain, Classic and Glass are in theme.css)
@@ -2060,7 +2060,7 @@ function appleShell(){
    Once a visit (per tab), over whichever page is opened first; a button goes through to the site, since saved timetables
    still work. Not over the sign-in link from an email. */
 (() => {
-const OUTAGE = true;
+const OUTAGE = false;
 const signingIn = /[?&]signin\b/.test(location.search);          // (read now: the timetable page tidies it out of the address)
 function outageScreen(){
   let seen = false; try { seen = !!sessionStorage.getItem('msc.outage'); } catch {}

@@ -87,19 +87,18 @@ Pick a quiet time, like an evening. Expect a few minutes when the site might not
 
 1. In Cloudflare, go to **Workers & Pages > Plans** and choose **Workers Paid** (US$5 a month). A spending limit can be set too, but the site's features stop if it's reached.
 2. Go to **mscunofficial.com > DNS > Records**. Take a screenshot of the `www` record and the `mscunofficial.com` (root) records. That's how you undo this.
-3. Delete the `www` record.
-4. Straight away, open the Worker, then **Settings > Domains & Routes > Add > Custom Domain**, and enter `www.mscunofficial.com`.
-5. Delete the root `A` records that point at Vercel. Add one: type `A`, name `@`, address `192.0.2.0`, **Proxied** (orange cloud). It's a placeholder that lets the next step work.
+3. Delete the `www` record (`CNAME`, pointing at `...vercel-dns-017.com`). The site is now down until the next step is done.
+4. Straight away, open the Worker, then **Settings > Domains & Routes > Add Domain**. Type `mscunofficial.com` **without the `www`** and pick it, then give it the `www` part. (Typing `www.mscunofficial.com` straight in says "No zones match", which only means the box looks for whole domains.) Cloudflare makes the new DNS record by itself. Wait until `https://www.mscunofficial.com` opens.
+5. Now the same for the address without `www`: delete the `mscunofficial.com` record (also a `CNAME` to `...vercel-dns-017.com`), then add `mscunofficial.com` as a second Custom Domain.
 6. **mscunofficial.com > Rules > Redirect Rules**: make a rule from the template **Redirect from root to WWW**, with your domain in it.
 7. **SSL/TLS > Edge Certificates**: turn on **Always Use HTTPS**.
 8. Search the dashboard for **Email Address Obfuscation** and turn it off. It rewrites pages and can break the sign-in box.
 9. Go through the Part 2 checklist again on `https://www.mscunofficial.com`, and check `https://mscunofficial.com` ends up at the `www` address.
-
 10. The `.workers.dev` address has your full name in it and stays open to anyone who has it. Once the switch has worked, set `workers_dev` to `false` in `wrangler.jsonc` and push. (Turning it off in the dashboard alone won't last: the next push turns it back on.)
 
-Leave the Resend records alone throughout.
+Leave the Resend records alone throughout: `rsend`, `send` and `resend._domainkey`.
 
-**To undo it:** remove the custom domain from the Worker, then put back the `www` and root records from your screenshot. Vercel is still running, so the site comes back as it was.
+**To undo it:** remove both custom domains from the Worker, then put back the `www` and root records from your screenshot. Vercel is still running, so the site comes back as it was.
 
 ## Part 4: stop paying Vercel
 

@@ -6,7 +6,8 @@
   "main": "cloudflare/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "workers_dev": true,
+  // off: that address has a person's name in it, and the site has its own
+  "workers_dev": false,
   "preview_urls": false,
   // settings made in the dashboard stay when a new version goes up
   "keep_vars": true,
