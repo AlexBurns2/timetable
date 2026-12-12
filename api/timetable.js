@@ -23,6 +23,17 @@
  *                               the caller's own school login. Class lists, the
  *                               directories, the finder and free periods always do.
  *   EMAIL_DOMAIN      optional  default: the domain of SCHOOL_EMAIL
+ *   SCHOOL_INTRANET   optional  "on" only if the school's old system ever comes back
+ *
+ * 12 December 2026: the school moved to Compass and the old system closed. Until
+ * SCHOOL_INTRANET is "on", nothing here calls it:
+ *   POST {action:"compass", url}         the caller's own Compass calendar, as a
+ *                                        timetable (_compass.js; nothing is kept)
+ *   POST {action:"code", user}           emails a sign-in code (_mail.js)
+ *   POST {action:"verify", user, code}   swaps it for a sign-in (_session.js),
+ *                                        which travels where the password used to
+ * The student directory comes from the copy in student_cache; class lists and other
+ * people's timetables have no source, and say so.
  *
  * Security notes (see HANDOFF "Security"):
  *   - A cached token is only handed back to a request that sent the same password
@@ -33,6 +44,16 @@
  */
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { nameOverrides, renamePerson, renameList, noClassesSet } from "./_names.js";
+import { isSession, readSession, mintSession, checkCode, codeFor, showCode, canSign, yearNow } from "./_session.js";
+import { canMail, sendMail } from "./_mail.js";
+import { fetchFeed, fromIcs, fromJson, toTimetable, BELLS, CYCLE_START, yearOfClasses } from "./_compass.js";
+
+/* ── the old system, closed ────────────────────────────────────────────── */
+export const schoolOpen = () => String(process.env.SCHOOL_INTRANET || "").toLowerCase() === "on";
+export const CLOSED_MESSAGE = "This came from the school's old system, which closed when the school moved to Compass.";
+/* (the hint is the outage one: every page and route already passes that message on) */
+const closedError = () => Object.assign(new Error(CLOSED_MESSAGE), { status: 503, hint: "school-outage" });
+const signInAgain = () => Object.assign(new Error("Sign-in has changed since the school moved to Compass. Sign in again from the timetable page."), { status: 401, hint: "sign-in" });
 /* a class list or directory, wrapped or bare, with overrides written over the names */
 const renameRoster = (map, x) => Array.isArray(x) ? renameList(map, x)
   : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, Array.isArray(v) ? renameList(map, v) : v])) : x;
@@ -165,6 +186,7 @@ export function isOutage(res, body) {
    nobody is told their password is wrong during an outage. */
 function signInFailed(res, e) {
   if (e && e.hint === "too-many-attempts") return res.status(429).json({ error: e.message, hint: e.hint });
+  if (e && e.hint === "sign-in") return res.status(401).json({ error: e.message, hint: e.hint });
   const down = e && (e.hint === "school-outage" || e.hint === "check-api-base" || e.hint === "bad-json");
   if (!down) return res.status(401).json({ error: "Those school sign-in details were not accepted." });
   return res.status(e.status === 503 ? 503 : 502).json({ error: e.message, hint: e.hint });
@@ -213,6 +235,13 @@ export async function getToken(apiBase, emailAddress, password, ip) {
   const now = Date.now();
   const key = String(emailAddress).toLowerCase();
   const tag = pwTag(password);
+  /* signed in with a code (_session.js): no password, nothing to ask the school */
+  if (isSession(password)) {
+    const who = readSession(password);
+    if (!who || who.email !== key) throw signInAgain();
+    return { email: key, session: true, year: who.year, classes: who.classes };
+  }
+  if (!schoolOpen()) throw ip !== undefined ? signInAgain() : closedError();
   const hit = tokenCache.get(key);
   if (hit && hit.exp * 1000 - TOKEN_SKEW_MS > now && sameTag(hit.tag, tag)) return hit;
 
@@ -286,6 +315,7 @@ export async function getToken(apiBase, emailAddress, password, ip) {
 }
 
 async function apiGet(apiBase, path, auth, retry = true) {
+  if (auth.session || !schoolOpen()) throw closedError();
   let res;
   try {
     res = await fetch(apiBase + path, {
@@ -342,6 +372,10 @@ export async function fetchAsCaller(req, path) {
 }
 
 export async function fetchAsOwner(path) {
+  if (!schoolOpen()) {
+    if (path === "/api/group/student") return (await storedDirectory()).map(p => ({ emailAddress: p.email, firstname: p.first, lastname: p.last, groups: ["student", "yr" + p.year] }));
+    throw closedError();
+  }
   const apiBase = (process.env.SCHOOL_API_BASE || "").replace(/\/+$/, "");
   const email = process.env.SCHOOL_EMAIL, password = process.env.SCHOOL_PASSWORD;
   if (!apiBase || !email || !password) throw new Error("Server school credentials are not configured.");
@@ -374,7 +408,13 @@ export function shapeStudent(r) {
   const yr = (Array.isArray(r.groups) ? r.groups : []).map(g => String(g).match(/^yr\.?\s*(\d{1,2})$/i)).find(Boolean);
   return { first, last, email, year: yr ? +yr[1] : null };
 }
+/* the directory as last copied from the old system, with the years moved on since (_names.js) */
+async function storedDirectory() {
+  const { rosterList } = await import("./_names.js");
+  return rosterList();
+}
 export async function studentDirectory() {
+  if (!schoolOpen()) return storedDirectory();
   if (directoryCache.list && Date.now() - directoryCache.at < DIRECTORY_TTL_MS) return directoryCache.list;
   const raw = await fetchAsOwner("/api/group/student");
   const arr = Array.isArray(raw) ? raw : ((raw && (raw.people || raw.users || raw.data)) || []);
@@ -491,6 +531,76 @@ async function eachLimited(items, n, fn) {
   }));
 }
 
+/* ------------------------------------------------- Compass and signing in */
+const DOMAIN = () => (process.env.EMAIL_DOMAIN || (process.env.SCHOOL_EMAIL || "").split("@")[1] || "education.nsw.gov.au").toLowerCase();
+/* Who may be sent a code: students in the stored directory, and the moderators. The
+   answer never says whether someone is on it. */
+async function mayJoin(email) {
+  const { isAdmin } = await import("./_supabase.js");
+  const p = (await storedDirectory().catch(() => [])).find(x => x.email === email);
+  return p ? { year: p.year } : isAdmin(email) ? { year: null } : null;
+}
+async function post(req, res) {
+  const { limited, slowDown, ipOf, crossSite } = await import("./_limit.js");
+  res.setHeader("Cache-Control", "private, no-store");
+  const local = LOCAL_PREVIEW_ORIGINS.includes(String(req.headers.origin || "").toLowerCase());
+  if (crossSite(req) && !local) return res.status(403).json({ error: "Open this from the site itself." });
+  let body = req.body;
+  if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }
+  body = body || {};
+  const ip = ipOf(req), min10 = 10 * 60e3;       // (a whole school shares one network address: those limits are loose)
+
+  if (body.action === "compass") {
+    const link = String(body.url || "").slice(0, 1000);
+    if (limited("compass:" + ip, 400, min10) || (link && limited("compass:" + createHmac("sha256", TAG_KEY).update(link).digest("hex"), 12, min10))) return slowDown(res);
+    try {
+      const rows = Array.isArray(body.events) ? fromJson(body.events) : fromIcs(await fetchFeed(link));
+      const { timetable, weeks } = toTimetable(rows);
+      if (!timetable.length) return res.status(422).json({ error: "Compass answered, but there were no classes in that calendar.", hint: "compass-empty" });
+      const y = yearOfClasses(timetable);
+      /* signed in too: a fresh sign-in that also says which classes are theirs (only from a link, which Compass itself answered) */
+      const me = link && !Array.isArray(body.events) ? readSession(req.headers["x-school-password"]) : null;
+      const classes = [...new Map(timetable.map(r => [r.ClassCode, r.CourseName]))];
+      const session = me && me.email === normaliseEmail(req.headers["x-school-email"], DOMAIN()) ? mintSession(me.email, me.year, classes) : undefined;
+      return res.status(200).json({ timetable, weeks, bellTimes: BELLS, startDate: CYCLE_START, source: "compass", at: Date.now(),
+                                    profile: { groups: y ? ["student", "yr" + y] : ["student"] }, ownLogin: true, session });
+    } catch (e) {
+      if (!e.hint) console.error("compass:", e.message);
+      return res.status(e.status || 502).json({ error: e.hint ? e.message : "That calendar couldn't be read.", hint: e.hint });
+    }
+  }
+
+  const email = normaliseEmail(body.user, DOMAIN());
+  if (!email) return res.status(400).json({ error: "That doesn't look like a school username." });
+
+  if (body.action === "code") {
+    if (!canSign() || !canMail()) return res.status(503).json({ error: "Signing in isn't ready yet. Your timetable works without it.", hint: "no-mail" });
+    if (limited("code:" + ip, 250, min10)) return slowDown(res);
+    if (limited("code:" + email, 3, min10)) return res.status(429).json({ error: "A few codes have gone to that address already. Use the newest one, or try again in ten minutes." });
+    const started = Date.now();
+    let sent = true;
+    if (await mayJoin(email)) {
+      const code = showCode(codeFor(email));
+      try {
+        await sendMail({ to: email, subject: "Your sign-in code: " + code,
+          text: "Your MSC Unofficial sign-in code is\n\n    " + code + "\n\nIt works for ten minutes. If you didn't ask for it, ignore this email: nobody can sign in without it.\n\nMSC Unofficial is made by students. It isn't run by the school or the Department.\n" });
+      } catch (e) { sent = false; console.error("sign-in code:", e.message); }
+    }
+    if (!sent) return res.status(502).json({ error: "The code couldn't be sent. Try again in a minute.", hint: "mail-failed" });
+    await new Promise(r => setTimeout(r, Math.max(0, 2500 - (Date.now() - started))));      // (as long either way: being on the list isn't given away)
+    return res.status(200).json({ ok: true, to: email });
+  }
+
+  if (body.action === "verify") {
+    if (!canSign()) return res.status(503).json({ error: "Signing in isn't ready yet. Your timetable works without it.", hint: "no-mail" });
+    if (limited("verify:" + ip, 500, min10) || limited("verify:" + email, 10, min10)) return slowDown(res);
+    const who = checkCode(email, body.code) && await mayJoin(email);
+    if (!who) return res.status(401).json({ error: "That code isn't right, or it's too old. Check it, or ask for a new one.", hint: "bad-code" });
+    return res.status(200).json({ email, session: mintSession(email, who.year) });
+  }
+  return res.status(400).json({ error: "Unknown action." });
+}
+
 /* ------------------------------------------------------------------ handler */
 
 export default async function handler(req, res) {
@@ -500,18 +610,18 @@ export default async function handler(req, res) {
 
   res.setHeader("Vary", "Origin");
   if (origins.includes(origin)) res.setHeader("Access-Control-Allow-Origin", origin);   // otherwise none: the site's own pages don't need it
-  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers",
                 "Content-Type, X-School-Email, X-School-Password");
 
   if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method === "POST") return post(req, res);
   if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
 
-  const schoolEmail = process.env.SCHOOL_EMAIL;
-  const password = process.env.SCHOOL_PASSWORD;
+  const schoolEmail = process.env.SCHOOL_EMAIL || "", password = process.env.SCHOOL_PASSWORD;
   const apiBase = (process.env.SCHOOL_API_BASE || "").replace(/\/+$/, "");
 
-  if (!schoolEmail || !password || !apiBase) {
+  if (schoolOpen() && (!schoolEmail || !password || !apiBase)) {
     console.error("Missing SCHOOL_EMAIL / SCHOOL_PASSWORD / SCHOOL_API_BASE.");
     return res.status(500).json({ error: "Server authentication is not configured." });
   }
@@ -572,7 +682,7 @@ export default async function handler(req, res) {
   const usingOwn = !!(ownEmail && ownPassword);
   const ip = usingOwn ? clientIp(req) : undefined;      // a visitor's own details: wrong passwords are counted
 
-  const domain = (process.env.EMAIL_DOMAIN || schoolEmail.split("@")[1] || "").toLowerCase();
+  const domain = DOMAIN();
   const authEmail = usingOwn ? normaliseEmail(ownEmail, domain) : schoolEmail;
   if (usingOwn && !authEmail) {
     return res.status(400).json({ error: "That sign-in address is not valid." });
@@ -655,7 +765,7 @@ export default async function handler(req, res) {
       }
     });
     /* the school being down is not "nobody's timetable can be read" */
-    if (outage) return res.status(503).json({ error: OUTAGE_MESSAGE, hint: "school-outage" });
+    if (outage) return res.status(503).json({ error: schoolOpen() ? OUTAGE_MESSAGE : CLOSED_MESSAGE, hint: "school-outage" });
     return res.status(200).json({ people });
   }
 
@@ -687,7 +797,7 @@ export default async function handler(req, res) {
       const status = error.status || 502;
       console.error("Class roster failed:", error.message);
       return res.status(status).json({
-        error: status === 404 ? "No class list was found for that class."
+        error: error.hint === "sign-in" ? error.message : status === 404 ? "No class list was found for that class."
                               : error.hint === "school-outage" ? error.message : "Unable to load the class list from the school API.",
         hint: error.hint || undefined
       });
@@ -703,7 +813,7 @@ export default async function handler(req, res) {
     if (g !== "student" && g !== "teacher") return res.status(400).json({ error: "Unknown group." });
     try {
       let auth = await getToken(apiBase, authEmail, ownPassword, ip);
-      let list = await apiGet(apiBase, `/api/group/${g}`, auth);
+      let list = g === "student" && !schoolOpen() ? await fetchAsOwner("/api/group/student") : await apiGet(apiBase, `/api/group/${g}`, auth);
       if (list === null) {
         auth = await getToken(apiBase, authEmail, ownPassword, ip);
         list = await apiGet(apiBase, `/api/group/${g}`, auth);
@@ -719,11 +829,23 @@ export default async function handler(req, res) {
       const status = error.status || 502;
       console.error("Group directory failed:", error.message);
       return res.status(status).json({
-        error: status === 404 ? "That directory was not found."
+        error: error.hint === "sign-in" ? error.message : status === 404 ? "That directory was not found."
                               : error.hint === "school-outage" ? error.message : "Unable to load the directory from the school API.",
         hint: error.hint || undefined
       });
     }
+  }
+
+  /* The old system has closed: a timetable now comes from its owner's own Compass link, kept in their browser. The
+     games still ask here for your year, so your own answer says that much; nobody else's can be read. */
+  if (!schoolOpen()) {
+    res.setHeader("Cache-Control", "private, no-store");
+    let me;
+    try { me = await getToken(apiBase, authEmail, ownPassword, ip); }
+    catch (e) { return signInFailed(res, e); }
+    if (email !== me.email) return res.status(404).json({ error: "No timetable was found for that address. Compass only shows people their own.", hint: "own-only" });
+    return res.status(200).json({ email, timetable: [], bellTimes: BELLS, startDate: CYCLE_START, ownLogin: true,
+                                  profile: { emailAddress: email, groups: me.year ? ["student", "yr" + me.year] : ["student"] } });
   }
 
   try {

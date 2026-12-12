@@ -127,7 +127,7 @@
 
 import { db, isAdmin } from "./_supabase.js";
 import { withName, rosterList } from "./_names.js";
-import { fetchAsOwner, studentDirectory } from "./timetable.js";
+import { fetchAsOwner, studentDirectory, schoolOpen } from "./timetable.js";
 import { limited, slowDown } from "./_limit.js";
 import { isBanned, bannedFrom } from "./_settings.js";
 
@@ -249,6 +249,7 @@ const titleCase = s => String(s).split(/\s+/).filter(Boolean)
 let teacherCache = { at: 0, list: null };
 async function teachers() {
   if (teacherCache.list && Date.now() - teacherCache.at < 6 * 3600e3) return teacherCache.list;
+  if (!schoolOpen()) return [];                     // the staff list went with the school's old system
   const raw = await fetchAsOwner("/api/group/teacher");
   const arr = Array.isArray(raw) ? raw : ((raw && (raw.people || raw.users || raw.data)) || []);
   const seen = new Set(), list = [];
@@ -271,10 +272,11 @@ async function teachers() {
 
 /* a student's own subjects, from their timetable, kept six hours */
 const classCache = new Map();
-async function classesOf(email) {
+async function classesOf(email, known) {
   const hit = classCache.get(email);
-  if (hit && Date.now() - hit.at < 6 * 3600e3) return hit.list;
-  const raw = await fetchAsOwner("/api/timetable/" + encodeURIComponent(email));
+  if (!known && hit && Date.now() - hit.at < 6 * 3600e3) return hit.list;
+  const raw = known ? known.map(([ClassCode, CourseName]) => ({ ClassCode, CourseName }))        // (what their sign-in carries, _session.js)
+    : await fetchAsOwner("/api/timetable/" + encodeURIComponent(email));
   const rows = Array.isArray(raw) ? raw : (raw && (raw.timetable || raw.Timetable)) || [];
   const set = new Set();
   for (const r of rows) {
@@ -327,7 +329,7 @@ async function optionsFor(poll, me, NAMES) {
   if (kind === "class") {
     if (!me.year) return [];
     const all = new Set(yearSubjects(poll, me.year));
-    for (const o of await classesOf(me.email).catch(() => [])) all.add(o.id);   // always your own, too
+    for (const o of await classesOf(me.email, me.classes).catch(() => [])) all.add(o.id);   // always your own, too
     return [...all].sort((a, b) => a.localeCompare(b)).map(s => ({ id: s, label: s }));
   }
   return [];

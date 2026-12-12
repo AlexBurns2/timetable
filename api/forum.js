@@ -100,13 +100,18 @@ async function hasEdited() {
 const NOT_A_CLASS = /\b(sport|study|wellbeing|mentor|roll ?call|homeroom|pastoral|assembly|tutorial|recess|lunch|break)\b/i;
 const tidySubject = name => String(name || "").replace(/\s*\b(yr|year)\s*\.?\s*\d{1,2}\b\s*$/i, "")
   .replace(/^\d{1,2}\s*[A-Za-z]{2,}[A-Za-z0-9]*(?:\s+[A-Za-z]?\d{1,2})?\s+(?=\S)/, "").replace(/^[\s:\-–—]+/, "").trim();
+/* (class codes are matched without spaces: the old system wrote "11PHYS C6", Compass writes "11PHYSC6") */
+const sqCode = c => String(c == null ? "" : c).replace(/\s+/g, "").toUpperCase();
+class CodeMap extends Map { has(c) { return super.has(sqCode(c)); } get(c) { return super.get(sqCode(c)); } set(c, v) { return super.set(sqCode(c), v); } }
 const classCache = new Map();
-async function classesOf(email) {
-  const hit = classCache.get(email);
-  if (hit && Date.now() - hit.at < 6 * 3600e3) return hit.map;
-  const raw = await fetchAsOwner("/api/timetable/" + encodeURIComponent(email));
+async function classesOf(me) {
+  const email = me.email, hit = classCache.get(email);
+  if (!me.classes && hit && Date.now() - hit.at < 6 * 3600e3) return hit.map;
+  /* since Compass: the classes their sign-in carries (_session.js) */
+  const raw = me.classes ? me.classes.map(([ClassCode, CourseName]) => ({ ClassCode, CourseName }))
+    : await fetchAsOwner("/api/timetable/" + encodeURIComponent(email));
   const rows = Array.isArray(raw) ? raw : (raw && (raw.timetable || raw.Timetable)) || [];
-  const map = new Map();
+  const map = new CodeMap();
   for (const r of rows) {
     const code = String(r.ClassCode || r.classCode || "").trim(), subject = tidySubject(r.CourseName || r.courseName || "");
     if (code && subject && !NOT_A_CLASS.test(subject) && !map.has(code)) map.set(code, subject);
@@ -325,7 +330,7 @@ export default async function handler(req, res) {
     let data = all || [];
     if (scoped && !seeAll && data.some(r => r.scope && r.scope !== "all")) {
       if (!me.year) me.year = await yearOf(me);
-      const mine = data.some(r => String(r.scope).startsWith("class:")) ? await classesOf(me.email).catch(() => new Map()) : new Map();
+      const mine = data.some(r => String(r.scope).startsWith("class:")) ? await classesOf(me).catch(() => new Map()) : new Map();
       data = data.filter(r => !r.scope || r.scope === "all" || r.scope === "year:" + me.year || (String(r.scope).startsWith("class:") && mine.has(String(r.scope).slice(6))));
     }
     /* your notifications (Home): replies in your threads, and posts that tag you, by anyone else, from the last three
@@ -566,7 +571,7 @@ export default async function handler(req, res) {
         scope = p.scope; scope_name = p.scope_name || null;
         if (!isOwner) {
           if (!me.year) me.year = await yearOf(me);
-          const ok = scope === "year:" + me.year || (scope.startsWith("class:") && (await classesOf(me.email).catch(() => new Map())).has(scope.slice(6)));
+          const ok = scope === "year:" + me.year || (scope.startsWith("class:") && (await classesOf(me).catch(() => new Map())).has(scope.slice(6)));
           if (!ok) return res.status(403).json({ error: "That thread isn't for you." });
         }
       }
@@ -577,7 +582,7 @@ export default async function handler(req, res) {
         if (!me.year) return res.status(400).json({ error: "Couldn't work out which year you're in." });
         scope = "year:" + me.year; scope_name = "Year " + me.year;
       } else if (want.startsWith("class:")) {
-        const code = want.slice(6), mine = await classesOf(me.email).catch(() => new Map());
+        const code = want.slice(6), mine = await classesOf(me).catch(() => new Map());
         if (!mine.has(code)) return res.status(403).json({ error: "You can only post to your own classes." });
         scope = "class:" + code; scope_name = mine.get(code);
       }

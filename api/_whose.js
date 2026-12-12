@@ -38,7 +38,7 @@
  */
 
 import { db } from "./_supabase.js";
-import { fetchAsOwner } from "./timetable.js";
+import { fetchAsOwner, schoolOpen } from "./timetable.js";
 import { rosterList, withName } from "./_names.js";
 import { resolveYear, sydneyDate, computeStreak } from "./_daily.js";
 
@@ -368,6 +368,8 @@ export async function ensureWhose(year, date, deadline = Date.now() + 45000) {
   const today = date === sydneyDate();
   if (row && (row.puzzle && row.puzzle.v === VERSION || !today)) return row;
   if (!today) return null;                           // a past day that was never made stays unmade
+  /* every timetable in the year used to come from the school's old system. Not stored, so it picks up again if there's ever a source */
+  if (!schoolOpen()) return { puzzle: { none: "No new timetables since the school moved to Compass. Earlier days are still here to play." } };
   const key = date + "|" + year;
   if (!building.has(key)) building.set(key, (async () => {
     try {

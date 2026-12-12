@@ -7,18 +7,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;700&family=Patrick+Hand&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=20261127y">
-<script src="theme.js?v=20261127y"></script>
-<script src="icons.js?v=20261127y"></script>
+<link rel="stylesheet" href="theme.css?v=20261212a">
+<script src="theme.js?v=20261212a"></script>
+<script src="icons.js?v=20261212a"></script>
 <script src="study.js"></script>
 <script src="tour.js"></script>
 <script src="suggest.js"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-<link rel="stylesheet" href="site.css?v=20261127y">
-<link rel="stylesheet" href="settings.css?v=20261127y">
-<link rel="stylesheet" href="poll.css?v=20261127y">
+<link rel="stylesheet" href="site.css?v=20261212a">
+<link rel="stylesheet" href="settings.css?v=20261212a">
+<link rel="stylesheet" href="poll.css?v=20261212a">
 </head>
 <body>
 <div class="wrap hub">
@@ -112,7 +112,7 @@
       <h3>How it was made</h3>
       <p>Put bluntly, the website was almost entirely coded by large language models with minimal human supervision. We guided the general functionality, look and details of the website; Claude Opus 5.5 wrote and implemented our ideas. Of course, we would much rather be able to proclaim the website as the hard work of humans alone, but with other commitments and the purpose of the website in mind, we felt that the extensive use of AI was justified.</p>
       <h3>What this means for you</h3>
-      <p>AI generated code is prone to mistakes and blind spots. If you catch any such issues, please report them through the "Suggest a feature" button on the homepage. The site stores strictly what is required for it to function, for example: your settings, game scores, forum posts and reactions, poll suggestions, who has voted in each poll and the school's list of students and teachers. Any user can only access their own information or what's public, and what you vote for in polls is completely private to everyone including us. It goes without saying that your passwords and credentials are also completely private and only stored on your device.</p>
+      <p>AI generated code is prone to mistakes and blind spots. If you catch any such issues, please report them through the "Suggest a feature" button on the homepage. The site stores strictly what is required for it to function, for example: your settings, game scores, forum posts and reactions, poll suggestions, who has voted in each poll and the school's list of students and teachers. Any user can only access their own information or what's public, and what you vote for in polls is completely private to everyone including us. The site never asks for a password: you sign in with a code sent to your school email. Your Compass calendar link is only stored on your device.</p>
       <h3>AI and your data</h3>
       <p>No AIs are involved in the actual function and access of the site; AI was ONLY used to code it. Your data is never sent to any kind of AI when you access the site. AI was strictly used for development alone. We can see site statistics (theme popularity, total user count and game popularity), suggestions and bans. Some of this we can see by name: who sent each suggestion, who uses which theme, who has signed in and when, and forum posts in every year and class. We use this to decide what areas need to be developed and what's working well, and to keep the site safe.</p>
       <h3>Technical</h3>
@@ -328,18 +328,18 @@ function paintHub(){
   const brk = window.TT && TT.schoolBreak ? TT.schoolBreak(now) : null;
   let part = signedIn ? greeting(now) : 'Welcome';
   if (signedIn && brk) part = holidayHello(now);
-  const payload = signedIn ? ownPayload() : null;
+  const payload = ownPayload();                       // (a timetable kept on this device shows signed in or not)
   const first = String(profileOf(payload).firstname || '').trim();
   const date = DAYS[now.getDay()] + ' ' + now.getDate() + ' ' + MONTHS[now.getMonth()];
-  if (!signedIn){
+  if (!signedIn && !payload){
     setHello('Welcome');
     if (brk){ const b = brk.back; setSub(brk.name + '. Back ' + DAYS[b.getDay()] + ' ' + b.getDate() + ' ' + MONTHS[b.getMonth()] + '.', brk.name + '. Back ' + DAY3(b) + ' ' + b.getDate() + ' ' + MON3(b) + '.'); }
     $('hubnow').className = 'hubnow';
     $('hubnow').innerHTML =
       '<div class="nowcard hubsign"><div class="hstext"><div class="lbl">Get started</div>' +
       '<div class="subj">See your timetable</div>' +
-      '<div class="meta">Sign in with your school account. Your login is saved only on this device.</div></div>' +
-      '<a class="btn primary" href="./">Sign in</a></div>';
+      '<div class="meta">Link Compass, or sign in by email.</div></div>' +
+      '<a class="btn primary" href="./">Get started</a></div>';
     return;
   }
   setHello(part + (first ? ', ' + first : ''),
@@ -885,18 +885,18 @@ $('fbody').addEventListener('blur', () => setTimeout(() => {
   if (!$('fbody').value.trim() && document.activeElement !== $('fpost') && document.activeElement !== $('fscope') && document.activeElement !== $('fasbox')){ $('fnew').classList.remove('open'); $('fbody').rows = 1; }
 }, 150));
 if (!signedIn){
-  /* posting needs a school login: the button takes you to sign in instead */
+  /* posting needs you signed in: the button takes you to sign in instead */
   $('fbody').placeholder = 'Sign in to post';
   $('fbody').disabled = true;
   $('fpost').textContent = 'Sign in';
   $('fpost').style.display = 'inline-flex';          // the box can't be focused, so the button shows on its own
-  $('fpost').onclick = () => { location.href = './'; };
+  $('fpost').onclick = () => { location.href = './?signin'; };
 }
 loadForum();
 </script>
-<script src="settings.js?v=20261127y"></script>
-<script src="poll.js?v=20261127y"></script>
-<script src="extra.js?v=20261127y"></script>
+<script src="settings.js?v=20261212a"></script>
+<script src="poll.js?v=20261212a"></script>
+<script src="extra.js?v=20261212a"></script>
 <script>
 /* ── Today: the daily games, and where you are with them ─────────────
    From what the games remember (games.js markDay, synced with your account),

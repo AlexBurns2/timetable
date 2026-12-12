@@ -61,7 +61,9 @@ const isTime = v => /^\d{2}:\d{2}$/.test(String(v || ""));
 const MAX_COURSES = 20;
 /* the courses someone takes, as course() names them, from their school timetable (read as the server account), kept 6 hours */
 const courseCache = new Map();
-async function coursesOf(email) {
+async function coursesOf(me) {
+  if (me.classes) return new Set(me.classes.map(([, name]) => course(name)).filter(Boolean));     // what their sign-in carries, since Compass (_session.js)
+  const email = String(me.email).toLowerCase();
   const hit = courseCache.get(email);
   if (hit && Date.now() - hit.at < 6 * 3600e3) return hit.set;
   const raw = await fetchAsOwner("/api/timetable/" + encodeURIComponent(email));
@@ -122,10 +124,10 @@ export async function subjectHandler(req, res) {
   const mod = isAdmin(email);
   const mayChange = async c => {
     if (mod) return true;
-    try { return (await coursesOf(email)).has(c); }
+    try { return (await coursesOf(me)).has(c); }
     catch (e) { console.error("subjectcal classes:", e.message); return null; }
   };
-  const refuse = ok => ok === null ? res.status(502).json({ error: "Couldn't check your classes with the school. Try again soon." })
+  const refuse = ok => ok === null ? res.status(502).json({ error: "Link your Compass calendar on the timetable page first, so the site knows you take this subject." })
     : res.status(403).json({ error: "Only people who take this subject can change its events." });
 
   if (body.action === "delete") {

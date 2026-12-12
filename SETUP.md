@@ -519,6 +519,23 @@ copy too).
 
 ---
 
+## Signing in by email (since the school moved to Compass)
+
+People sign in with a code sent to their school address. The site needs a mail account to send it from:
+
+1. Make a Gmail account for the site (students see its address, so not a personal one).
+2. Turn on 2-Step Verification for it, then make an app password: Google Account, Security, App passwords.
+3. In Vercel, Settings, Environment Variables, add:
+
+| Name | Value |
+|---|---|
+| `MAIL_USER` | the Gmail address |
+| `MAIL_PASS` | the app password (spaces don't matter) |
+
+4. Redeploy, then ask for a code for your own username.
+
+Gmail sends at most about 500 emails a day. Optional: `MAIL_HOST` and `MAIL_PORT` for another provider (TLS, usually 465); `SESSION_SECRET`, 20 characters or more, to sign sign-ins with something other than the Supabase key (changing it signs everyone out); `SCHOOL_INTRANET=on` if the old intranet ever comes back. `SCHOOL_PASSWORD` is no longer used and can be deleted; keep `SCHOOL_EMAIL` or set `EMAIL_DOMAIN`.
+
 ## Environment variables
 
 | Name | Required | Purpose |

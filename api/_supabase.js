@@ -6,11 +6,12 @@
  *   db         a Supabase client built with the SERVICE ROLE key. It bypasses
  *              row-level security, so it must never be imported into anything
  *              that ships to the browser. Only /api/* code may touch it.
- *   whoami()   proves who the caller is. There is no separate app login: the
- *              browser sends the same school credentials it uses for the
- *              timetable, we authenticate them against the school API, and the
- *              email in the resulting JWT becomes the verified identity. A
- *              valid token is proof the caller owns that address.
+ *   whoami()   proves who the caller is. Since the school moved to Compass (12
+ *              December 2026) that is the sign-in earned by a code sent to the
+ *              school address (_session.js), carried in the header the password
+ *              used to be in. Before, the school's system checked the password
+ *              and its JWT named the address; that still works if it's ever back
+ *              (SCHOOL_INTRANET=on, timetable.js).
  *
  * Environment variables (Vercel → Settings → Environment Variables):
  *   SUPABASE_URL                 https://<project-ref>.supabase.co
@@ -56,16 +57,18 @@ export async function whoami(req) {
   if (!rawEmail || !password) return null;
 
   const apiBase = (process.env.SCHOOL_API_BASE || "").replace(/\/+$/, "");
-  if (!apiBase) return null;
 
   const domain = (process.env.EMAIL_DOMAIN ||
-                  (process.env.SCHOOL_EMAIL || "").split("@")[1] || "").toLowerCase();
+                  (process.env.SCHOOL_EMAIL || "").split("@")[1] || "education.nsw.gov.au").toLowerCase();
   const emailAddress = normaliseEmail(rawEmail, domain);
   if (!emailAddress) return null;
 
   try {
     /* the token is only reused for the same password, and wrong ones are counted (timetable.js) */
     const auth = await getToken(apiBase, emailAddress, String(password), clientIp(req));
+    /* signed in with a code: the address is the one the code went to, the year the school's when it was earned */
+    if (auth.session) return { email: auth.email, year: auth.year ? String(auth.year) : null, groups: auth.year ? ["student", "yr" + auth.year] : [],
+                                classes: auth.classes || null };       // [[code, course], …] once they've linked Compass
     const claims = decodeJwtPayload(auth.token) || {};
     const verified = String(claims.emailAddress || emailAddress).toLowerCase();
     const groups = Array.isArray(claims.groups) ? claims.groups : [];

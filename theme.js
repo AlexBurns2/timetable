@@ -30,7 +30,7 @@ const set = (k, v) => {
 
 /* the version on the shared files this script loads itself (each theme's
    stylesheet in /skins, fx.js and its scenes); the pages carry the same one */
-const ASSET_V = '20261127y';
+const ASSET_V = '20261212a';
 
 /* Every theme, in the picker's order; `custom` last so it lands bottom-right.
    css:  its stylesheet, /skins/<css>.css (Plain, Classic and Glass are in theme.css)
@@ -1532,13 +1532,27 @@ function apiHeaders(){
   }
   return h;
 }
+/* Since the school moved to Compass your timetable is read on the timetable page and kept on this device, so asking for
+   your own is answered from there. Class lists and other people's timetables have no source: the first "no" is
+   remembered for the page, so a game doesn't ask once for every class. */
+let noLists = null;
 async function apiGet(params){
+  const bare = s => String(s || '').toLowerCase().split('@')[0], asks = k => params && params[k] !== undefined;
+  if (!['class', 'group', 'find', 'free', 'diag'].some(asks)){
+    const c = get('tt.cache', null), mine = bare(myEmail());
+    if (c && c.payload && mine && bare(c.email) === mine && (!asks('email') || bare(params.email) === mine)) return c.payload;
+  }
+  if (asks('class') && noLists) throw noLists;
   const u = new URL(API_ENDPOINT, location.href);
   for (const k in params) u.searchParams.set(k, params[k]);
   const url = u.origin === location.origin ? u.pathname + u.search : u.toString();
   const res = await fetch(url, { headers: apiHeaders(), cache:'no-store' });
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error((data && data.error) || (res.status + ' ' + res.statusText));
+  if (!res.ok){
+    const err = new Error((data && data.error) || (res.status + ' ' + res.statusText));
+    if (asks('class') && res.status === 503) noLists = err;
+    throw err;
+  }
   return data;
 }
 /* generic call to any /api/* route with the school-login headers attached.
@@ -1693,6 +1707,11 @@ const myEmail = () => {
   const c = get('tt.creds', null);
   return get('tt.email', (c && c.email) || '');
 };
+/* The school's old system closed on 12 December 2026 and passwords went with it: a saved one can't sign anyone in, so it's
+   taken off the device. Who you are stays, and so does everything else; signing in again is a code sent to your school email
+   (index.html, api/_session.js), kept where the password was. */
+{ const c = get('tt.creds', null);
+  if (c && c.password && !/^msc1\./.test(c.password)){ try { localStorage.setItem('tt.creds', JSON.stringify({ email:c.email, password:'' })); } catch {} } }
 markWho(who());          // Years 7 to 9 and staff, from this device's copy, before anything else loads (see who())
 
 /* ── settings sync (Phase 1) ───────────────────────────────────────────
@@ -1701,7 +1720,7 @@ markWho(who());          // Years 7 to 9 and staff, from this device's copy, bef
    cache; the server copy wins on load. Never synced: the password, the
    device-local timetable cache, the raw-string notes, and the local sync
    bookkeeping key. */
-const SYNC_SKIP = new Set(['tt.creds', 'tt.cache', 'tt.notes', 'tt.syncedat']);
+const SYNC_SKIP = new Set(['tt.creds', 'tt.compass', 'tt.cache', 'tt.notes', 'tt.syncedat']);
 
 function hasCreds(){
   const c = get('tt.creds', null);

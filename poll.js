@@ -240,7 +240,7 @@ function draw(first, startAt){
     saveView(data.last, 'last');
     wire(); afterDraw(first, startAt); return;
   }
-  if (p.signedOut){ el.innerHTML = frame(signInHtml(p.phase === 'results'), p, { foot:false }); wireSignIn(); whenText(); afterDraw(first, startAt); return; }
+  if (p.signedOut){ el.innerHTML = frame(signInHtml(p.phase === 'results'), p, { foot:false }); whenText(); afterDraw(first, startAt); return; }
   const state = stateOf(p);
   el.innerHTML = frame(bodyFor(state, p, lsGet(mineKey(p.week))), p, { cls: state === 'final' || state === 'closed' ? 'isresults' : '', chip:chipFor(state) });
   saveView(p, state);
@@ -542,35 +542,8 @@ async function share(kind){
 
 /* ── signed out: the question, and signing in to answer it ────────────── */
 function signInHtml(closed){
-  return (closed ? comeBack() + '<p class="psignp">Sign in with your school login to see the results.</p>'
-                 : '<p class="psignp">Sign in with your school login to vote. Nobody can see what you pick.</p>') +
-    '<form class="psign" id="psign">' +
-      '<input name="username" id="psu" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="first.last1" aria-label="School username">' +
-      '<input name="password" id="psp" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">' +
-      '<button type="submit" class="btn primary">' + (closed ? 'Sign in' : 'Sign in and vote') + '</button>' +
-    '</form><p class="pmeta" id="psmsg">Your login is saved only on this device.</p>';
-}
-function wireSignIn(){
-  const f = document.getElementById('psign'); if (!f) return;
-  f.onsubmit = async e => {
-    e.preventDefault();
-    const user = f.username.value.trim().toLowerCase().split('@')[0], pass = f.password.value;
-    const msg = document.getElementById('psmsg');
-    if (!user || !pass){ msg.textContent = 'Enter your username and password.'; return; }
-    const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Signing in…';
-    const creds = { email: user + '@' + TT.EMAIL_DOMAIN, password: pass };
-    TT.set('tt.creds', creds);
-    if (!TT.get('tt.email', '')) TT.set('tt.email', creds.email);
-    try {
-      const d = await TT.api('/api/forum', { params:{ poll:1 } });
-      if (d && d.poll && d.poll.signedOut) throw new Error('401');      // the login wasn't accepted
-      const u = new URL(location.href); u.searchParams.set('poll', '1'); location.replace(u.toString());
-    } catch (err){
-      TT.set('tt.creds', null);
-      btn.disabled = false; btn.textContent = 'Sign in and vote';
-      msg.innerHTML = '<span class="perr">' + (/sign in|401|credential/i.test(err.message) ? 'That login didn’t work. Check it and try again.' : esc(err.message)) + '</span>';
-    }
-  };
+  return (closed ? comeBack() : '') + '<p class="psignp">' + (closed ? 'Sign in to see the results.' : 'Sign in to vote. Nobody can see what you pick.') + '</p>' +
+    '<p class="psignp"><a class="btn primary" href="./?signin">Sign in</a></p>';
 }
 
 /* ── minimised: just the question in one line, until you open it again.
@@ -872,7 +845,7 @@ function oldHtml(v){
   const p = { question:v.question, kind:v.kind, total:v.total, results:v.results && v.results.length ? v.results : null, pick:v.pick || 1, canVote:true, options:[] };
   if (v.state === 'vote') body = '<div class="pvote"><div class="pinwrap"><div class="pin pfake">' + esc(PLACEHOLDER[v.kind] || 'Type your answer…') + '</div></div>' +
     '<span class="btn primary pgo" style="opacity:.45">Vote</span></div>' + teaseHtml();
-  else if (v.state === 'signin') body = '<p class="psignp">Sign in with your school login to vote.</p>';
+  else if (v.state === 'signin') body = '<p class="psignp">Sign in to vote.</p>';
   else if (v.state === 'voted') body = doneHtml(null) + resultsHtml(p.results, p.total, 0, null, p.pick, true);
   else if (v.state === 'blank') body = '<div class="pblank"></div>';
   else body = resultsHtml(p.results, p.total, 0, null, p.pick, false) + (v.state === 'closed' ? comeBack() : '');

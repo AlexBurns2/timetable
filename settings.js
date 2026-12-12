@@ -68,14 +68,8 @@ host.innerHTML =
       '</div>' +
       '<div class="field"><label>Quick settings</label><div id="s_quick"></div></div>' +
       '<div class="field"><label>Login</label>' +
-        '<div class="crline" id="cr_line"><span>Signed in as <b id="cr_who"></b></span><button class="flinklike" type="button" id="cr_change">Change</button><button class="flinklike danger" type="button" id="cr_clear">Sign out</button></div>' +
-        '<div id="cr_form">' +
-          '<div class="hint" style="margin-top:0;margin-bottom:9px">Stored <b>only on this device</b>.</div>' +
-          '<div class="custrow"><span>School email</span><input type="text" id="cr_email" class="crin" spellcheck="false" autocapitalize="none" autocomplete="off" placeholder="first.last1"></div>' +
-          '<div class="custrow"><span>Password</span><input type="password" id="cr_pass" class="crin" autocomplete="off" placeholder="••••••••"></div>' +
-          '<div class="custrow"><button class="btn primary" type="button" id="cr_save">Sign in</button><button class="btn" type="button" id="cr_cancel">Cancel</button></div>' +
-        '</div>' +
-        '<div class="hint" id="cr_state"></div>' +
+        '<div class="crline" id="cr_line"><span>Signed in as <b id="cr_who"></b></span><button class="flinklike danger" type="button" id="cr_clear">Sign out</button></div>' +
+        '<div class="crline" id="cr_out"><span>Not signed in</span><a class="flinklike" href="./?signin">Sign in</a></div>' +
       '</div>' +
     '</div>' +
     '<div class="dlg-f dlg-f2">' +
@@ -188,32 +182,14 @@ function renderClouds(){
   $('c_reset').onclick = () => { custom = Object.assign({}, CUSTOM_DEFAULTS); set(LS.custom, custom); apply(); renderCustom(); };
 })();
 
-/* ── login: signed in, one line (who, Change, Sign out); the fields only when signing in or changing ── */
-let crEditing = false;
+/* ── login: one line. Signing in (a code to your school email) and linking Compass are on the timetable page ── */
 function renderCreds(){
   creds = get(LS.creds, null);
-  const form = !creds || crEditing;
-  $('cr_line').hidden = form; $('cr_form').hidden = !form;
-  $('cr_who').textContent = creds ? String(creds.email || '').split('@')[0] : '';
-  $('cr_email').value = creds ? String(creds.email || '').split('@')[0] : '';
-  $('cr_pass').value  = creds ? creds.password : '';
-  $('cr_state').textContent = '';
-  $('cr_save').textContent = creds ? 'Save' : 'Sign in';
-  $('cr_cancel').hidden = !creds;
+  const on = !!(creds && creds.email && creds.password);
+  $('cr_line').hidden = !on; $('cr_out').hidden = on;
+  $('cr_who').textContent = on ? String(creds.email).split('@')[0] : '';
 }
-$('cr_change').onclick = () => { crEditing = true; renderCreds(); $('cr_email').focus(); };
-$('cr_cancel').onclick = () => { crEditing = false; renderCreds(); };
-$('cr_save').onclick = () => {
-  const user = $('cr_email').value.trim().toLowerCase().split('@')[0];
-  const pass = $('cr_pass').value;
-  if (!user || !pass){ $('cr_state').textContent = 'Enter both an email and a password.'; return; }
-  creds = { email: user + '@' + EMAIL_DOMAIN, password: pass };
-  set(LS.creds, creds); localStorage.removeItem(LS.cache);
-  if (!get(LS.email, '')) set(LS.email, creds.email);
-  crEditing = false; renderCreds();
-  $('cr_state').textContent = 'Saved. Open the timetable to load it.';
-};
-$('cr_clear').onclick = () => { creds = null; crEditing = false; set(LS.creds, null); localStorage.removeItem(LS.cache); if (TTx.setMod) TTx.setMod(false); renderCreds(); };
+$('cr_clear').onclick = () => { creds = null; set(LS.creds, null); localStorage.removeItem(LS.cache); localStorage.removeItem('tt.compass'); if (TTx.setMod) TTx.setMod(false); renderCreds(); };
 
 /* ── accessibility ── */
 function renderA11y(){
@@ -272,7 +248,7 @@ document.querySelectorAll('.setdlg [data-back]').forEach(b => b.onclick = () => 
 
 function openSettings(){
   renderSkins(); renderCustom(); renderGlass(); renderCreds(); renderModeBtn(); TTx.quickRow($('s_quick'));
-  crEditing = false; TTx.lookRow($('s_look')); TTx.warmSkins(); if ($('c_code').tcRefresh) $('c_code').tcRefresh();
+  TTx.lookRow($('s_look')); TTx.warmSkins(); if ($('c_code').tcRefresh) $('c_code').tcRefresh();
   $('setDlg').showModal();
   /* finding Settings on your own retires the step that points at it */
   /* finding Settings retires the bubble that points at it; no more bubbles inside */

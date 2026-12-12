@@ -7219,4 +7219,31 @@ A **Rules** button next to Controls (not in a lobby round) opens the board and s
 - The placeholder stamp reads "Plate pending" in a condensed system face (an SVG image can't use the page's fonts).
 - `--gr-bits`: a 3 x 20 grid of 4px squares, set or not (120 x 18, both inks), replaces the barcodes on the hero chip, the three game tickets (each from a different point in the strip) and the empty band. The barcode is kept in two places only: under TODAY and the slug down the margin.
 
-- Next free stamp: `20261127z` / v157.
+## 8.247 The school moved to Compass: timetables from a calendar link, sign-in by emailed code (version `20261212a`, `CACHE_VERSION` v158)
+
+On 12 December 2026 the school's intranet (`SCHOOL_API_BASE`) stopped answering; the school now uses Compass for everything. The site had used the intranet for two things, so both were replaced. The intranet code is all still there: `SCHOOL_INTRANET=on` in Vercel switches it back.
+
+**The timetable** comes from the student's own Compass calendar link (Compass: Tools, Sync My Schedule).
+- `api/_compass.js`: fetches only `nbscmanly-nsw.compass.education/download/sharedCalendar.aspx` (no redirects, size and time limits), reads the lessons and folds them into the fortnight in the old system's shape, so every page works unchanged. Week A/B is the old system's own rule (alternate weeks from 3 February 2025). `POST /api/timetable {action:"compass", url}`; also takes `events`, Compass's own calendar JSON. Neither is saved or logged.
+- The link is kept in `tt.compass`, on the device only (in `SYNC_SKIP`, like `tt.creds`). Another device needs it pasted again.
+- **How the feed words its events hasn't been seen yet.** `fromIcs` finds the class code, subject, room and teacher by shape, and was tested on five made-up wordings. The JSON reader was tested on a real week. If a real link gives odd subjects or no teachers, one event from the feed (without the link) is enough to fix it.
+- Bell times are read off a real Compass week. Wednesday's recess, period 3 and lunch weren't in it, so `withSaved()` in `index.html` keeps the old system's full bells when the device has them and they agree with the lessons. It keeps the old other week too when Compass gives only one.
+- Refreshed on opening when the copy is over 20 minutes old (it was every open), and every 30 minutes on screen.
+- Someone whose device still has the old copy sees that, with how old it is and a Link Compass button; nothing is in the way.
+
+**Signing in** is a code emailed to the school address; there are no passwords any more.
+- `api/_session.js`: codes and sign-ins are signed (HMAC), not stored, so there is no table to make. A code is 8 characters, good for 10 to 20 minutes. The sign-in (`msc1.…`, 200 days) sits where the password was in `tt.creds` and travels in the same header, so no page or route needed changing to use it. `whoami()` reads it. It also carries the student's classes once a link has been read, for class threads, the subject calendar and class polls.
+- `api/_mail.js`: a small mail client, no package. Needs `MAIL_USER` and `MAIL_PASS` (SETUP.md, "Signing in by email"). Without them the timetable works and signing in says it isn't ready.
+- Only addresses in `student_cache` (and moderators) are sent a code; the answer is the same either way, so it can't be used to check who is a student. Limits: 3 codes and 10 tries per address in ten minutes, per server instance.
+- `theme.js` takes an old saved password off the device the first time a page opens.
+- The signing key is `SESSION_SECRET`, or comes from the Supabase service key. Changing it signs everyone out.
+
+**The student directory** is now only the copy in `student_cache` (`rosterList()`): it no longer goes stale, the nightly job no longer rewrites it, and years move on by themselves each January. Names, years, the finder, the forum, polls, leaderboards, Daily Guess Who and Triplets run on it. **New students (Year 7 2027, transfers) aren't in it and can't sign in until they're added**; nor can staff.
+
+**Has no source now** (Compass gives students only their own): class lists, other people's timetables, comparing free periods, Whose Timetable?'s new days (old days still play), Guess Who's My classes, Six Degrees, Classroom, the teacher directory, subject and teacher hints in new daily puzzles. Each says so instead of failing. Free periods shows your own.
+
+Not touched: `/andre/`, the database, anyone's saved settings, scores or posts.
+
+Tested with the real routes against a pretend database, mail server and feed: 51 server checks and a 37-step run in Chrome (new student, returning student, wrong links and codes, other pages, six themes). One server check fails: Quartets from names alone with made-up names; with real names it may or may not make a day, and says so if not. Not tested: a real calendar link, and a real email arriving at a school address.
+
+- Next free stamp: `20261213a` / v159.

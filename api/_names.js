@@ -19,6 +19,7 @@
  */
 
 import { db } from "./_supabase.js";
+import { yearNow } from "./_session.js";
 
 const TTL = 60_000;          // a warm function instance re-reads at most once a minute
 let cache = null, cachedAt = 0;
@@ -90,17 +91,22 @@ export async function rosterList() {
      when there are enough of them and they're recent. (A row can exist with just
      an email: an older version noted who has classes before the table was
      filled. Taking those as the roster left every year empty.) */
+  const { studentDirectory, schoolOpen } = await import("./timetable.js");
+  const closed = !schoolOpen();
   const full = rows.filter(r => r.email && r.first && r.last && r.year != null);
   const newest = full.reduce((a, r) => Math.max(a, Date.parse(r.updated_at) || 0), 0);
-  if (full.length >= 50 && Date.now() - newest < ROSTER_STALE) {
-    roster = full.map(r => ({ email: r.email, first: r.first, last: r.last, year: +r.year,
+  if (closed ? full.length : full.length >= 50 && Date.now() - newest < ROSTER_STALE) {
+    /* the old system has closed, so this copy is all there is, however old: everyone's year is moved on from
+       when it was copied, and anyone past Year 12 has finished (_session.js) */
+    roster = full.map(r => ({ email: r.email, first: r.first, last: r.last, year: closed ? yearNow(r.year, Date.parse(r.updated_at)) : +r.year,
                               hasClasses: r.has_classes == null ? null : !!r.has_classes,
                               seen: Date.parse(r.updated_at) || 0 }));   // when the nightly copy last found them (yearTags)
+    if (closed) roster = roster.filter(p => p.year);
     rosterAt = Date.now();
     return roster;
   }
   /* the school directory, with whatever's known about classes from the table */
-  const { studentDirectory } = await import("./timetable.js");
+  if (closed) throw new Error("no stored student directory");
   const has = new Map(rows.filter(r => r.has_classes != null).map(r => [r.email, !!r.has_classes]));
   roster = (await studentDirectory()).map(p => has.has(p.email) ? { ...p, hasClasses: has.get(p.email) } : p);
   rosterAt = Date.now();
@@ -146,7 +152,8 @@ export const withYear = (name, tags, email) => {
 /* the nightly job: copy the school directory into student_cache (adds and updates; never deletes) */
 export async function refreshRosterCache() {
   if (!db) return 0;
-  const { studentDirectory } = await import("./timetable.js");
+  const { studentDirectory, schoolOpen } = await import("./timetable.js");
+  if (!schoolOpen()) return 0;                       // nothing newer to copy, and the dates on what's there say how old it is
   const list = await studentDirectory(), now = new Date().toISOString();
   for (let i = 0; i < list.length; i += 500) {
     const { error } = await db.from("student_cache").upsert(list.slice(i, i + 500)
@@ -195,7 +202,8 @@ export async function markClasses(marks) {
 /* the nightly job: check a batch of students not checked lately (never, or over two weeks ago) */
 export async function checkSomeClasses(budgetMs) {
   if (!db) return 0;
-  const { fetchAsOwner } = await import("./timetable.js");
+  const { fetchAsOwner, schoolOpen } = await import("./timetable.js");
+  if (!schoolOpen()) return 0;
   const since = new Date(Date.now() - 14 * 864e5).toISOString(), until = Date.now() + (budgetMs || 10000);
   const { data, error } = await db.from("student_cache").select("email").or("has_classes.is.null,classes_checked.lt." + since)
     .order("classes_checked", { ascending: true, nullsFirst: true }).limit(600);
