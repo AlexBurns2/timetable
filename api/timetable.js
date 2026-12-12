@@ -581,9 +581,12 @@ async function post(req, res) {
     let sent = true;
     if (await mayJoin(email)) {
       const code = showCode(codeFor(email));
+      /* a tap signs them in: the address and code ride after the #, which no server (or mail scanner's visit) is ever sent.
+         The site's address is written here, never taken from the request. */
+      const tap = (process.env.SITE_URL || "https://www.mscunofficial.com").replace(/\/+$/, "") + "/?signin#in=" + email.split("@")[0] + "." + code.replace("-", "");
       try {
         await sendMail({ to: email, subject: "Your sign-in code: " + code,
-          text: "Your MSC Unofficial sign-in code is\n\n    " + code + "\n\nIt works for ten minutes. If you didn't ask for it, ignore this email: nobody can sign in without it.\n\nMSC Unofficial is made by students. It isn't run by the school or the Department.\n" });
+          text: "Tap to sign in to MSC Unofficial:\n\n" + tap + "\n\nOr type this code on the site:\n\n    " + code + "\n\nBoth work for ten minutes. If you didn't ask for this, ignore it: nobody can sign in without it.\n\nMSC Unofficial is made by students. It isn't run by the school or the Department.\n" });
       } catch (e) { sent = false; console.error("sign-in code:", e.message); }
     }
     if (!sent) return res.status(502).json({ error: "The code couldn't be sent. Try again in a minute.", hint: "mail-failed" });

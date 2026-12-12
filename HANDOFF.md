@@ -7246,4 +7246,18 @@ Not touched: `/andre/`, the database, anyone's saved settings, scores or posts.
 
 Tested with the real routes against a pretend database, mail server and feed: 51 server checks and a 37-step run in Chrome (new student, returning student, wrong links and codes, other pages, six themes). One server check fails: Quartets from names alone with made-up names; with real names it may or may not make a day, and says so if not. Not tested: a real calendar link, and a real email arriving at a school address.
 
-- Next free stamp: `20261213a` / v159.
+## 8.248 Signing in by tapping the link in the email (version `20261213a`, `CACHE_VERSION` v159)
+
+The owner: people liked typing an email and password and being done; anything more is friction. The school password can't come back (the server that checked it is gone), so the code step was cut instead.
+- The email now leads with a link, `/?signin#in=<username>.<code>`: one tap signs you in. The part after `#` never reaches a server, so it isn't in logs and a mail scanner opening the link does nothing. The page takes it out of the address bar at once, and ignores it if you're already signed in. The code is still there for signing in on another device.
+- A code typed or pasted in full submits itself. The username is filled in for anyone who has used the site on that device, and the sign-in lasts 200 days.
+- `MAIL_FROM` (new, `api/_mail.js`): the address students see, separate from the mail service's login name, so it can be sent from `signin@mscunofficial.com` through Resend (SETUP.md, "Signing in by email"). Without it, `MAIL_USER` as before.
+- `SITE_URL` (optional) changes the address in the email; the default is `https://www.mscunofficial.com`.
+
+## 8.249 A temporary "MSC Unofficial is down." screen (same version `20261213a`, `CACHE_VERSION` v159)
+
+The owner's words (12 December 2026), shown over the first page opened in each tab: `outageScreen()` in `theme.js`, a full-screen `<dialog>` in the theme's own colours, nothing moving. "See my timetable" (only with a saved copy on the device) and "Continue to the site" go through; it stays away for the rest of the visit (`msc.outage` in sessionStorage, not synced). It isn't shown over the sign-in link from an email, or on `/andre/`, 404 and `/q`, which don't load `theme.js`.
+
+**It says "by Tuesday latest" (15 December), so it has to be taken down or reworded by then**: `OUTAGE = false` in `theme.js` and a new stamp.
+
+- Next free stamp: `20261214a` / v160.

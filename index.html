@@ -7,13 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;700&family=Patrick+Hand&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=20261212a">
+<link rel="stylesheet" href="theme.css?v=20261213a">
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-<script src="theme.js?v=20261212a"></script>
-<script src="icons.js?v=20261212a"></script>
-<script src="suggest.js?v=20261212a"></script>
+<script src="theme.js?v=20261213a"></script>
+<script src="icons.js?v=20261213a"></script>
+<script src="suggest.js?v=20261213a"></script>
 <script src="tour.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -469,17 +469,17 @@ dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
       <h3>Sign in</h3>
       <div id="signedas" hidden><p>Signed in as <b id="signedwho"></b>.</p></div>
       <div id="signin">
-        <p>For the forum, polls, leaderboards and your saved settings. We email a code to your school address, so there’s no password.</p>
+        <p>For the forum, polls, leaderboards and your saved settings. No password: we email you a link to tap. You stay signed in on this device.</p>
         <form id="gateform">
           <div class="emailrow">
             <input type="text" id="gateemail" autocomplete="username" autocapitalize="none"
                    autocorrect="off" spellcheck="false" placeholder="first.last1" aria-label="School username">
             <span class="dom" id="gatedomain"></span>
           </div>
-          <button class="btn" type="submit" id="gatego">Email me a code</button>
+          <button class="btn" type="submit" id="gatego">Email me a link</button>
         </form>
         <form id="codeform" hidden>
-          <p>If <b id="codeto"></b> is a student’s address, a code is on its way. It can take a minute, and may land in junk.</p>
+          <p>If <b id="codeto"></b> is a student’s address, an email is on its way: tap its link, or type the code here. It can take a minute, and may land in junk.</p>
           <input type="text" id="gatecode" class="gatepass" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false"
                  maxlength="12" placeholder="XXXX-XXXX" aria-label="Sign-in code">
           <button class="btn primary" type="submit" id="codego">Sign in</button>
@@ -2396,8 +2396,21 @@ $('gateform').onsubmit = async ev => {
     codeFor = user; $('codeto').textContent = user + '@' + CONFIG.EMAIL_DOMAIN; $('gatecode').value = '';
     codeStep(true); $('gatecode').focus();
   } catch (e){ $('gateerr').textContent = e.message; }
-  btn.disabled = false; btn.textContent = 'Email me a code';
+  btn.disabled = false; btn.textContent = 'Email me a link';
 };
+/* typed or pasted in full, the code goes by itself */
+const codeLen = () => $('gatecode').value.replace(/[^0-9a-z]/gi, '').length;
+$('gatecode').addEventListener('input', () => { if (codeLen() === 8 && !$('codego').disabled) $('codeform').requestSubmit(); });
+/* the link in the email: ./?signin#in=<username>.<code>. Taken out of the address bar at once; someone already signed in stays as they are */
+function tapped(){
+  const m = location.hash.match(/^#in=([a-z0-9][a-z0-9._-]*)\.([0-9A-Z]{8})$/); if (!/^#in=/.test(location.hash)) return false;
+  try { history.replaceState(null, '', location.pathname); } catch {}
+  if (!m || signedIn()) return false;
+  codeFor = m[1]; showGate('', 'signin'); $('codeto').textContent = codeFor + '@' + CONFIG.EMAIL_DOMAIN; codeStep(true);
+  $('gatecode').value = m[2]; $('codeform').requestSubmit();
+  return true;
+}
+addEventListener('hashchange', tapped);          // (the link opened in a tab that's already here)
 $('codeform').onsubmit = async ev => {
   ev.preventDefault();
   const code = $('gatecode').value.trim(), btn = $('codego');
@@ -2432,7 +2445,7 @@ function paintLinkNote(){
   if (n.dataset.k === key) return;
   n.dataset.k = key;
   $('linknotetext').textContent = old ? 'The school has moved to Compass. This is your last saved timetable: link Compass to keep it up to date.'
-    : out ? 'Sign in to use the forum, polls and leaderboards. There’s no password now: it’s a code to your school email.' : '';
+    : out ? 'Sign in to use the forum, polls and leaderboards. There’s no password now: just a link sent to your school email.' : '';
   $('linknotego').textContent = old ? 'Link Compass' : 'Sign in';
   $('linknotego').onclick = () => showGate('', key);
 }
@@ -3071,6 +3084,7 @@ function growFrom(origin, sheet){
   render();
   const asks = new URLSearchParams(location.search).has('signin');
   if (asks){ try { history.replaceState(null, '', location.pathname + location.hash); } catch {} }
+  if (tapped()) return;
   if (loadError){ showGate(compass ? loadError : '', asks ? 'signin' : ''); return; }
   if (asks && !signedIn()){ showGate('', 'signin'); return; }
   startTour();          /* a real timetable is on screen now, so it can be pointed at */

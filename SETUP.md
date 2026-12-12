@@ -521,20 +521,27 @@ copy too).
 
 ## Signing in by email (since the school moved to Compass)
 
-People sign in with a code sent to their school address. The site needs a mail account to send it from:
+People sign in with a link or code sent to their school address. It's sent from `signin@mscunofficial.com` through Resend (resend.com), which only needs to be allowed to send for the domain; there's no mailbox to make.
 
-1. Make a Gmail account for the site (students see its address, so not a personal one).
-2. Turn on 2-Step Verification for it, then make an app password: Google Account, Security, App passwords.
-3. In Vercel, Settings, Environment Variables, add:
+1. Make a Resend account. Under Domains, add `mscunofficial.com`.
+2. Resend lists a few DNS records. Add them in Cloudflare (the domain's DNS is there), or use Resend's button that does it for you. They are extra records: leave the ones that point at Vercel alone. Wait for Resend to say Verified.
+3. Under API Keys, make a key with **Sending access** only, for this domain.
+4. In Vercel, Settings, Environment Variables, add:
 
 | Name | Value |
 |---|---|
-| `MAIL_USER` | the Gmail address |
-| `MAIL_PASS` | the app password (spaces don't matter) |
+| `MAIL_FROM` | `signin@mscunofficial.com` |
+| `MAIL_HOST` | `smtp.resend.com` |
+| `MAIL_USER` | `resend` (that word) |
+| `MAIL_PASS` | the API key |
 
-4. Redeploy, then ask for a code for your own username.
+5. Redeploy, then ask for a link for your own username.
 
-Gmail sends at most about 500 emails a day. Optional: `MAIL_HOST` and `MAIL_PORT` for another provider (TLS, usually 465); `SESSION_SECRET`, 20 characters or more, to sign sign-ins with something other than the Supabase key (changing it signs everyone out); `SCHOOL_INTRANET=on` if the old intranet ever comes back. `SCHOOL_PASSWORD` is no longer used and can be deleted; keep `SCHOOL_EMAIL` or set `EMAIL_DOMAIN`.
+Leave click tracking off in Resend: it would send the sign-in link through their servers. The free plan stops at 100 emails a day and 3,000 a month (December 2026); the paid one has no daily limit. If signing in starts saying the code couldn't be sent, look there first.
+
+**Gmail instead:** leave out `MAIL_FROM` and `MAIL_HOST`, set `MAIL_USER` to the Gmail address and `MAIL_PASS` to an app password (Google Account, Security, App passwords; needs 2-Step Verification). About 500 a day.
+
+Optional: `MAIL_PORT` (TLS, default 465); `SESSION_SECRET`, 20 characters or more, to sign sign-ins with something other than the Supabase key (changing it signs everyone out); `SCHOOL_INTRANET=on` if the old intranet ever comes back. `SCHOOL_PASSWORD` is no longer used and can be deleted; keep `SCHOOL_EMAIL` or set `EMAIL_DOMAIN`.
 
 ## Environment variables
 

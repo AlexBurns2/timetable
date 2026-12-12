@@ -30,7 +30,7 @@ const set = (k, v) => {
 
 /* the version on the shared files this script loads itself (each theme's
    stylesheet in /skins, fx.js and its scenes); the pages carry the same one */
-const ASSET_V = '20261212a';
+const ASSET_V = '20261213a';
 
 /* Every theme, in the picker's order; `custom` last so it lands bottom-right.
    css:  its stylesheet, /skins/<css>.css (Plain, Classic and Glass are in theme.css)
@@ -2056,6 +2056,37 @@ function appleShell(){
     side.querySelectorAll('.aplist a').forEach(a => { const cur = a.dataset.p === here; a.classList.toggle('on', cur); if (cur) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   } catch {}
 }
+/* The "site is down" screen (HANDOFF 8.249). To take it away: OUTAGE = false, and a new version stamp.
+   Once a visit (per tab), over whichever page is opened first; a button goes through to the site, since saved timetables
+   still work. Not over the sign-in link from an email. */
+(() => {
+const OUTAGE = true;
+const signingIn = /[?&]signin\b/.test(location.search);          // (read now: the timetable page tidies it out of the address)
+function outageScreen(){
+  let seen = false; try { seen = !!sessionStorage.getItem('msc.outage'); } catch {}
+  if (!OUTAGE || seen || document.getElementById('mscDown') || signingIn) return;
+  const c = TT.get('tt.cache', null), saved = !!(c && c.payload && (c.payload.timetable || []).length && (c.email || '') === (TT.get('tt.email', '') || '')), d = document.createElement('dialog');
+  d.id = 'mscDown'; d.setAttribute('aria-labelledby', 'mscDownT');
+  d.innerHTML = '<style>html:has(#mscDown[open]){overflow:hidden}' +
+    '#mscDown{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:24px;box-sizing:border-box;border:0;border-radius:0;box-shadow:none;transform:none;animation:none;overflow:auto;background:var(--bg);color:var(--text);font-family:var(--font-ui)}' +
+    '#mscDown[open]{display:flex}#mscDown::backdrop{background:var(--bg)}#mscDown>div{margin:auto;width:100%;max-width:560px}' +
+    '#mscDown h1{margin:0 0 18px;font:var(--display-w,700) clamp(2rem,6vw,3rem)/1.12 var(--font-display);letter-spacing:var(--display-ls);text-transform:var(--display-tt);color:var(--text)}' +
+    '#mscDown p{margin:0 0 14px;font-size:1.0625rem;line-height:1.6;color:var(--text)}#mscDown nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}' +
+    '#mscDown button{font:600 1rem/1.2 var(--font-ui);padding:13px 20px;border-radius:min(var(--radius),14px);border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer}' +
+    '#mscDown button.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}#mscDown button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}</style>' +
+    '<div><h1 id="mscDownT">MSC Unofficial is down.</h1>' +
+    '<p>The school has switched from their old API to Compass, so the entire backend needs to be rewritten. In the meantime, the cached timetables are still available but many features will be broken.</p>' +
+    '<p>Expect the website to return by Tuesday latest.</p>' +
+    '<nav>' + (saved ? '<button type="button" class="go" data-tt>See my timetable</button>' : '') + '<button type="button"' + (saved ? '' : ' class="go"') + ' data-on>Continue to the site</button></nav></div>';
+  d.addEventListener('close', () => { try { sessionStorage.setItem('msc.outage', '1'); } catch {} d.remove(); });
+  d.querySelector('[data-on]').onclick = () => d.close();
+  const tt = d.querySelector('[data-tt]');
+  if (tt) tt.onclick = () => { try { sessionStorage.setItem('msc.outage', '1'); } catch {} if (/\/(index\.html)?$/.test(location.pathname)) d.close(); else location.href = './'; };
+  document.body.appendChild(d); d.showModal();
+}
+/* as soon as there's a page to cover, so it doesn't flash first */
+(function early(){ if (document.body) outageScreen(); else if (OUTAGE) setTimeout(early, 15); })();
+})();
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', appleShell); else appleShell();
 addEventListener('tt:look', appleShell);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', studioFit); else studioFit();
