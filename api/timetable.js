@@ -693,6 +693,7 @@ export default async function handler(req, res) {
   }
   /* With your own login, the timetable fetched is your own by default. */
   const email = normaliseEmail(req.query.email || authEmail, domain);
+  if (!email && !usingOwn && !req.query.email) return res.status(401).json({ error: "Sign in with your school account.", hint: "sign-in" });
   if (!email) return res.status(400).json({ error: "A valid email address is required." });
 
   /* Without your own login, the server's is used for one thing only: the

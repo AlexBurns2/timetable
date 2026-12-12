@@ -37,12 +37,12 @@ Keep keys out of chats, screenshots and this repo. They go straight into the das
 
 The copy uses the **real database**. Looking around is fine, but posts, votes and scores you make there are real.
 
-1. In the Cloudflare dashboard, go to **Workers & Pages > Create application**, choose **GitHub**, and pick `AlexBurns2/timetable` from the list. Give Cloudflare access to that repo only.
-   - Not in the list? Choose **Add GitHub account** and sign in to GitHub as `AlexBurns2`.
+1. In the Cloudflare dashboard, go to **Workers & Pages > Create application**, choose **GitHub**, and pick `aburns383/timetable` from the list. Give Cloudflare access to that repo only.
+   - Not in the list? Choose **Add GitHub account** and sign in to GitHub as `aburns383`.
    - Don't paste the repo's address. If the page says "A Git repository will be created for you", go **Back**: that makes a separate copy, and later updates to the site would never reach it.
    - If it says "No Wrangler configuration detected", go **Back**: it's the wrong repo, or the Cloudflare files haven't been pushed yet.
 2. Check these, then **Save and Deploy**:
-   - Project name: `msc-unofficial` (it has to be exactly this)
+   - Project name: `timetable` (it has to match `name` in `wrangler.jsonc`)
    - Branch: `main`
    - Build command: leave empty
    - Deploy command: `npx wrangler deploy`
@@ -50,18 +50,27 @@ The copy uses the **real database**. Looking around is fine, but posts, votes an
    - Preview builds: off (they would use the real database)
    - Protect with Cloudflare Access: off
    - API token: **Create new token**. Don't reuse one from another project
-3. Open the Worker, then **Settings > Variables and Secrets**. Add each of these with the type **Secret**:
+3. Open the Worker, then **Settings > Variables and Secrets**. Add each of these with the type **Secret**. Vercel hides its values once they're saved, so get fresh ones rather than copying:
 
-   | Name | Where to get it |
+   | Name | Value |
    |---|---|
-   | `SUPABASE_URL` | copy from Vercel |
-   | `SUPABASE_SERVICE_ROLE_KEY` | copy from Vercel, or Supabase under **Project Settings > API Keys**. It must be the same key, or everyone gets signed out |
-   | `CRON_SECRET` | copy from Vercel, or make up a long random one |
+   | `SUPABASE_URL` | `https://<project id>.supabase.co`. The project id is the part after `/project/` in the address bar when Supabase is open |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Supabase, **Project Settings > API Keys > Secret keys**: copy the `default` one (`sb_secret_...`). Never the publishable one |
+   | `SESSION_SECRET` | a long random value. Put **the same one in Vercel** too, or everyone gets signed out at the switch |
+   | `CRON_SECRET` | another random value. It doesn't have to match Vercel's |
    | `EMAIL_DOMAIN` | `education.nsw.gov.au` |
-   | `MAIL_FROM`, `MAIL_HOST`, `MAIL_USER`, `MAIL_PASS` | the same four as Part 1 |
-   | `OWNER_EMAIL`, `EXTRA_SECRET`, `SESSION_SECRET`, `ALLOWED_ORIGIN` | only the ones that are already in Vercel |
+   | `MAIL_FROM`, `MAIL_HOST`, `MAIL_USER` | the same as Part 1 |
+   | `MAIL_PASS` | a second key from Resend, with **Sending access** only |
 
-   Leave out `SCHOOL_PASSWORD`, `SCHOOL_API_BASE` and `SCHOOL_TOKEN_PATH` (the old system is gone) and `ED_PHOTO` (see the end).
+   This makes a random value and copies it, without showing it. Run it once for each:
+
+   ```powershell
+   $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b) | Set-Clipboard
+   ```
+
+   In Vercel, add `SESSION_SECRET` and redeploy **before** people start signing in again: adding it signs out anyone already in. Leave Vercel's own Supabase key as it is, and don't disable the legacy keys in Supabase until Part 4 is done, because Vercel may be using one.
+
+   Nothing else in Vercel's list is needed. The exception is `OWNER_EMAIL`, if it was set to give someone extra moderator powers. `ED_PHOTO` has to wait (see the end).
 4. Press **Deploy**. Then open the address ending in `.workers.dev`.
 5. Try these there:
    - [ ] The home page, timetable, games and a few themes look right
@@ -86,6 +95,8 @@ Pick a quiet time, like an evening. Expect a few minutes when the site might not
 8. Search the dashboard for **Email Address Obfuscation** and turn it off. It rewrites pages and can break the sign-in box.
 9. Go through the Part 2 checklist again on `https://www.mscunofficial.com`, and check `https://mscunofficial.com` ends up at the `www` address.
 
+10. The `.workers.dev` address has your full name in it and stays open to anyone who has it. Once the switch has worked, set `workers_dev` to `false` in `wrangler.jsonc` and push. (Turning it off in the dashboard alone won't last: the next push turns it back on.)
+
 Leave the Resend records alone throughout.
 
 **To undo it:** remove the custom domain from the Worker, then put back the `www` and root records from your screenshot. Vercel is still running, so the site comes back as it was.
@@ -100,5 +111,6 @@ Leave the Resend records alone throughout.
 
 - Pushing to `main` updates Cloudflare by itself, the way it does with Vercel. Until Part 4, it updates both.
 - **Ed's photo** won't show on Cloudflare yet: it's a setting, and Cloudflare's settings stop at 5 KB. It needs a new private home first.
+- The repo moved from `AlexBurns2` (a school email) to `aburns383` on 12 December 2026. Don't make a new `timetable` repo on the old account: that breaks the links that still point there.
 - Errors are in the Worker under **Logs**.
 - For whoever works on the code: `wrangler.jsonc` is the setup, `cloudflare/worker.js` answers requests, `cloudflare/build.mjs` picks which files are public. Addresses and security headers still come from `vercel.json`, so change them there.

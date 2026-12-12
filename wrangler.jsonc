@@ -1,7 +1,8 @@
 {
   // The site on Cloudflare Workers. How to set it up: CLOUDFLARE.md
   "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
-  "name": "msc-unofficial",
+  // the same as the Worker's name in the dashboard
+  "name": "timetable",
   "main": "cloudflare/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -16,7 +17,9 @@
     "binding": "ASSETS",
     // addresses stay exactly as they are (home.html, not /home); anything that isn't a file goes to worker.js
     "html_handling": "none",
-    "not_found_handling": "none"
+    "not_found_handling": "none",
+    // videos and sounds go through worker.js, which can send part of a file (iPhones need that). The rest are served free, without it
+    "run_worker_first": ["/*.mp4", "/*.webm", "/*.mp3", "/*.m4a", "/*.ogg", "/*.wav"]
   },
   // midnight and after in Sydney (UTC times). The second one is Whose Timetable?: worker.js tells them apart by the time
   "triggers": { "crons": ["5 14 * * *", "25 14 * * *"] },

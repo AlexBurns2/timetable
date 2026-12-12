@@ -40,6 +40,8 @@ export const HEADERS = (vercel.headers || []).map(h => {
   if (!kind) throw new Error("vercel.json: can't read the header rule " + h.source);
   return { kind, path: but ? "/" + but[1].replace(/\\/g, "") : h.source, list: h.headers.map(x => [x.key, x.value]) };
 });
+/* Vercel tells browsers to always use https by itself; here it has to be said */
+HEADERS.push({ kind: "all", path: "/(.*)", list: [["Strict-Transport-Security", "max-age=63072000"]] });
 export const headersFor = path => HEADERS.filter(h => h.kind === "all" || (h.kind === "but" ? path !== h.path : path === h.path)).flatMap(h => h.list);
 
 /* Cloudflare's _headers file. Every matching rule applies there, so a file that's left out of a rule drops it by name ("! Header") */

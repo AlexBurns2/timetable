@@ -18,7 +18,7 @@
  * The shared count is the sum of every "~" row. Each row is only written by
  * its own player, one batch at a time, so a plain read-then-write is safe and
  * it doesn't need the jim_press function (the live database didn't have it).
- * GET  /api/jim?together=1          → { total, anon, top: [{ name, score }, …] }  (anon: signed-out presses)
+ * GET  /api/jim?together=1          → { total, anon, top: [{ name, score }, …] }  (anon: signed-out presses; signed out, top is empty and signin true)
  *      …&me=1 (signed in)           → also me: { name, score }
  * POST /api/jim { together:true, add, anon } → { total, mine, name }
  *
@@ -76,8 +76,9 @@ async function totalCached() {
 }
 const TOP = 20;
 
-/* the shared count and the biggest contributors, by their usual names */
-async function together() {
+/* the shared count and the biggest contributors, by their usual names. Signed out, the count only: students' names need a sign-in */
+async function together(signedIn) {
+  if (!signedIn) { const t = await totalCached(); return { total: t.sum, anon: t.anon, top: [], signin: true }; }
   const [total, { data: rows, error: e2 }] = await Promise.all([
     totalCached(),
     db.from("jim_score").select("name, score").like("name", "~%@%").gt("score", 0)
@@ -112,11 +113,11 @@ export default async function handler(req, res) {
 
   if (req.method === "GET" && req.query && req.query.together) {
     try {
-      const out = await together();
+      const me = await whoami(req).catch(() => null), known = !!(me && me.email);
+      const out = await together(known);
       /* ?me=1: your own row too (signed in), so the page knows your name and share */
       if (req.query.me) {
-        const me = await whoami(req).catch(() => null);
-        if (me && me.email) {
+        if (known) {
           const email = me.email.toLowerCase();
           const { data } = await db.from("jim_score").select("score").eq("name", "~" + email).maybeSingle();
           out.me = { name: await boardName(email), score: Number(data && data.score) || 0 };

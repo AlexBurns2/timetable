@@ -294,7 +294,7 @@ const jtDigit = ch => '<span class="jtdig">' + JT_FONT[ch].join('').split('').ma
 BUILD.jimall = host => {
   let alive = true, pollTimer = null, flushTimer = null, glowTimer = null, tickTimer = null;
   let pending = 0, inflight = 0, sending = false, pressLocked = false, banned = false, lastPoll = 0;
-  let server = 0, shown = 0, mine = 0, myName = null, top = null, anonTotal = 0;
+  let server = 0, shown = 0, mine = 0, myName = null, top = null, anonTotal = 0, namesHidden = false;
   const jimAudio = new Audio(JIM_DIR + 'jim.mp3'), stanleyAudio = new Audio(JIM_DIR + 'stanley.mp3'), nameAudio = new Audio();
   /* muted: the button still presses and counts, just silently (remembered on this device) */
   let muted = !!TT.get('tt.jtmute', false);
@@ -400,6 +400,8 @@ BUILD.jimall = host => {
   function renderLB(){
     const el = $('jtrows'); if (!el) return;
     if (!top){ return; }
+    /* names are for people who've signed in */
+    if (namesHidden){ el.innerHTML = '<p class="how"><a href="/?signin">Sign in</a> to see the top pressers.</p>'; return; }
     const rows = top.slice();
     /* your own presses still on their way */
     if (myName){ const me = rows.find(r => r.name === myName);
@@ -427,7 +429,7 @@ BUILD.jimall = host => {
     try {
       const d = await TT.api('/api/jim', { params:{ together:1 } });
       if (!alive) return;
-      server = Math.max(server, +d.total || 0); top = d.top || []; anonTotal = +d.anon || 0; showTotal(); renderLB();
+      server = Math.max(server, +d.total || 0); top = d.top || []; anonTotal = +d.anon || 0; namesHidden = !!d.signin; showTotal(); renderLB();
     } catch(e){ const el = $('jtrows'); if (el && !top) el.innerHTML = '<p class="how">Couldn’t reach the board (' + esc(e.message) + ').</p>'; }
   }
 

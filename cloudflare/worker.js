@@ -100,9 +100,28 @@ async function api(name, request, url) {
   }
 }
 
+/* Videos and sounds: Cloudflare only ever sends a whole file, and iPhones won't play one unless they can ask for part
+   of it (Range). So those files come through here (run_worker_first in wrangler.jsonc) and this cuts the part out */
+const MEDIA = /\.(mp4|webm|mp3|m4a|ogg|wav)$/i;
+async function part(r, wanted) {
+  const headers = new Headers(r.headers);
+  headers.set("Accept-Ranges", "bytes");
+  const m = String(wanted || "").match(/^bytes=(\d*)-(\d*)$/);
+  if (!m || (!m[1] && !m[2])) return new Response(r.body, { status: 200, headers });      // no part asked for, or several at once: all of it
+  const all = await r.arrayBuffer(), size = all.byteLength;
+  const from = m[1] ? +m[1] : Math.max(0, size - +m[2]), to = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+  headers.delete("content-length");
+  if (from > to || from >= size) { headers.set("Content-Range", "bytes */" + size); return new Response(null, { status: 416, headers }); }
+  headers.set("Content-Range", "bytes " + from + "-" + to + "/" + size);
+  return new Response(all.slice(from, to + 1), { status: 206, headers });
+}
+
 async function file(path, request, env, status) {
   if (request.method !== "GET" && request.method !== "HEAD") return problem(405, "Method not allowed.");
-  const r = await env.ASSETS.fetch(new Request(new URL(path, request.url), { method: request.method, headers: request.headers }));
+  const headers = new Headers(request.headers), wanted = headers.get("range"), given = headers.get("if-range");
+  headers.delete("range"); headers.delete("if-range");
+  const r = await env.ASSETS.fetch(new Request(new URL(path, request.url), { method: request.method, headers }));
+  if (MEDIA.test(path) && r.status === 200) return part(r, request.method === "GET" && (!given || given === r.headers.get("etag")) ? wanted : null);
   return status && r.ok ? new Response(r.body, { status, headers: r.headers }) : r;
 }
 

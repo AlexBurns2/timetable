@@ -1805,7 +1805,7 @@ Hotfix `bd7224b` (index.html only) was pushed to main and was live about 30
 seconds later; a fresh visitor gets the sign-in screen and the console is clean.
 
 **How this folder deploys:** it *is* a git repo (`origin` is
-AlexBurns2/timetable), and Vercel deploys main on every push — commits are made
+aburns383/timetable, moved from AlexBurns2 on 12 December 2026), and Vercel deploys main on every push — commits are made
 from GitHub Desktop. Anything committed here goes to production.
 
 **`pagecheck.mjs`** runs over every page's inline script and fails on exactly
@@ -7273,4 +7273,19 @@ Vercel Pro is too dear for the owner, so the site can now run on Cloudflare Work
 
 Tested by running the worker in Node with Cloudflare's loading rules imitated, against the pretend database: the same browser journeys as 8.247 to 8.249 (36, 21 and 8 checks), both nightly jobs, and 27 addresses and the security headers against the live site. Differences: `/andre` now redirects to `/andre/`. **Not yet run on Cloudflare itself**, so its limits, video seeking and real email are untested.
 
-- Next free stamp: `20261214a` / v160.
+## 8.251 The Cloudflare copy is running, and what it turned up (no new stamp: no page changed)
+
+The owner made the Worker on 12 December 2026. It's called `timetable`, so `name` in `wrangler.jsonc` is now that too. 34 addresses and the security headers were compared with the live site.
+- **Parts of files.** Cloudflare's plain files ignore `Range` and always send the whole file (their documented limit). iPhones ask for a part before they'll play a video or sound, so those six endings go through `worker.js` (`run_worker_first`), where `part()` answers 206. Each one counts as a request; everything else stays free. A new kind of video or sound file needs adding in both places.
+- **`Strict-Transport-Security`** is added in `cloudflare/rules.js`. Vercel sends it by itself.
+- `/api/timetable` asked for nothing in particular, signed out, said "A valid email address is required" where there's no `SCHOOL_EMAIL`. It asks you to sign in on both hosts now.
+- The nightly jobs run on both hosts until Vercel is dropped. That's safe: the first to save a day's puzzle wins, and neither touches the student directory.
+- The `.workers.dev` address has the owner's name in it: `workers_dev: false` after the switch.
+
+Tested in Node with the real files (14 checks on parts of files). **The fixes aren't on Cloudflare until they're pushed.**
+
+## 8.252 Button Pushers: names only for people who've signed in (version `20261214a`, `CACHE_VERSION` v160)
+
+`/api/jim?together=1` gave the top 20's names and years to anyone. Signed out (or with an old school password) it now sends the total, the signed-out count, an empty `top` and `signin: true`, and the board says "Sign in to see the top pressers." Nothing stored changed. The other leaderboards already asked for a sign-in.
+
+- Next free stamp: `20261214b` / v161.
